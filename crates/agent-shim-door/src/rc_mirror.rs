@@ -322,9 +322,7 @@ pub fn start_rc_mirror(deps: RcMirrorDeps) -> RcMirrorHandle {
                             |ev| {
                                 stream_had_event = true;
                                 last_sequence_num = Some(ev.sequence_num);
-                                if let Some(ref eid) = ev.event_id {
-                                    let _ = out_tx.send(OutboundWork::DeliveryAck(eid.clone()));
-                                }
+                                let _ = out_tx.send(OutboundWork::DeliveryAck(ev.event_id.clone()));
                                 if admit_client_event(&ev, &mut delivered, &claims)
                                     && let Some(obj) = ev.payload.as_object()
                                 {
@@ -962,16 +960,7 @@ impl RcMirrorHub {
     }
 }
 
-impl RcSelfHostObserver for RcMirrorHub {
-    fn session_started(&self, _session_id: &str, _identity_id: &str, _title: Option<&str>) {
-        // See free helper / wrapper on Arc<RcMirrorHub>; prefer Arc<RcMirrorHub> wrapper below.
-    }
-
-    fn worker_event(&self, _session_id: &str, _payload: &Map<String, Value>) {}
-
-    fn session_ended(&self, _session_id: &str) {}
-}
-
+/// The hub as the observer a self-hosted surface tells of its sessions, which opens mirrors that outlive the call.
 struct ArcMirrorHubObserver(Arc<RcMirrorHub>);
 
 impl RcSelfHostObserver for ArcMirrorHubObserver {
@@ -1402,7 +1391,6 @@ impl RealRcTapMirror {
                 }
                 tap_ev.worker_event(sid, identity, payload);
             })),
-            ..config.hooks
         };
         config
     }
@@ -1641,9 +1629,9 @@ data: {"event_id":"e3","event_type":"control_response","sequence_num":3,"source"
                             chunks: Some(segments_body(vec![Bytes::from(ev1)])),
                         });
                     }
-                    // Second open hits 404 => SessionEnded
+                    // The second open is refused as a session that has ended.
                     Ok(RcOpenStreamAnswer {
-                        status: 404,
+                        status: 409,
                         chunks: None,
                     })
                 })

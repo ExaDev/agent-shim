@@ -910,7 +910,6 @@ async fn tap_mirror_and_hub_reconcile_grants_and_ignore_idle_expiry() {
             on_transition: Some(Arc::new(move |t| {
                 tap_t.transition(t);
             })),
-            ..RcTrackerHooks::default()
         },
         ..RcTrackerConfig::default()
     });

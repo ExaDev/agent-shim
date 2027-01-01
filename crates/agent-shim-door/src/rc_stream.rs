@@ -1134,7 +1134,7 @@ pub struct RcWorkerBridge {
 /// Decoded `client_event` received by a worker reading `/worker/events/stream`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RcWorkerClientEvent {
-    pub event_id: Option<String>,
+    pub event_id: String,
     pub sequence_num: u64,
     pub event_type: String,
     pub payload: Value,
@@ -1168,18 +1168,32 @@ impl std::fmt::Display for RcUpstreamError {
 impl std::error::Error for RcUpstreamError {}
 
 impl RcUpstreamError {
+    /// What a refused call means to a relay. Only a conflict says the session is over, and only an unauthorised answer that the bridge has to be made again: any other refusal can pass, so the relay tries again.
     fn from_status(resp: &RcUpstreamHttpResponse, action: &str) -> Self {
-        let kind = match resp.status {
-            404 | 409 | 410 => RcUpstreamErrorKind::SessionEnded,
-            401 | 403 => RcUpstreamErrorKind::AuthRefused,
-            429 => RcUpstreamErrorKind::Throttled,
-            _ => RcUpstreamErrorKind::Other,
+        let status = resp.status;
+        let (kind, message) = match status {
+            401 | 409 => (
+                if status == 409 {
+                    RcUpstreamErrorKind::SessionEnded
+                } else {
+                    RcUpstreamErrorKind::AuthRefused
+                },
+                format!("the upstream refused the Remote Control worker call with {status}"),
+            ),
+            429 => (
+                RcUpstreamErrorKind::Throttled,
+                format!("the upstream throttled the Remote Control worker call with {status}"),
+            ),
+            _ => (
+                RcUpstreamErrorKind::Other,
+                format!("the upstream answered {status} to {action}"),
+            ),
         };
         Self {
             kind,
-            status: Some(resp.status),
+            status: Some(status),
             retry_after_seconds: resp.retry_after_seconds,
-            message: format!("{action} answered {}: {}", resp.status, resp.body),
+            message,
         }
     }
 
@@ -1223,15 +1237,13 @@ impl RcUpstreamWorker {
         }
     }
 
-    fn worker_headers(&self, bridge: &RcWorkerBridge, json_body: bool) -> BTreeMap<String, String> {
+    fn worker_headers(&self, bridge: &RcWorkerBridge) -> BTreeMap<String, String> {
         let mut h = self.client_headers.clone();
         h.insert(
             "authorization".to_owned(),
             format!("Bearer {}", bridge.worker_jwt),
         );
-        if json_body {
-            h.insert("content-type".to_owned(), "application/json".to_owned());
-        }
+        h.insert("content-type".to_owned(), "application/json".to_owned());
         h
     }
 
@@ -1243,8 +1255,13 @@ impl RcUpstreamWorker {
 
     /// Creates a new CCR v2 code session under login credentials (`POST /v1/code/sessions`).
     pub async fn create(&self, title: &str) -> Result<String, RcUpstreamError> {
-        let body = serde_json::to_string(&json!({ "title": title }))
-            .map_err(|e| RcUpstreamError::malformed(e.to_string()))?;
+        let body = serde_json::to_string(&json!({
+            "title": title,
+            "tags": ["remote-control-repl"],
+            "bridge": {},
+            "config": {},
+        }))
+        .map_err(|e| RcUpstreamError::malformed(e.to_string()))?;
         let resp = self
             .ports
             .request(RcUpstreamRequest {
@@ -1258,8 +1275,11 @@ impl RcUpstreamWorker {
         if !(200..300).contains(&resp.status) {
             return Err(RcUpstreamError::from_status(&resp, "creating a session"));
         }
-        let parsed: Value = serde_json::from_str(&resp.body)
-            .map_err(|_| RcUpstreamError::malformed("create answered without a session id"))?;
+        let parsed: Value = serde_json::from_str(&resp.body).map_err(|_| {
+            RcUpstreamError::malformed(
+                "the upstream answered a session create without a session id",
+            )
+        })?;
         parsed
             .get("session")
             .and_then(|s| s.get("id"))
@@ -1267,7 +1287,11 @@ impl RcUpstreamWorker {
             .or_else(|| parsed.get("id").and_then(Value::as_str))
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
-            .ok_or_else(|| RcUpstreamError::malformed("create answered without a session id"))
+            .ok_or_else(|| {
+                RcUpstreamError::malformed(
+                    "the upstream answered a session create without a session id",
+                )
+            })
     }
 
     /// Bridges into `session_id` to mint a worker JWT (`POST /v1/code/sessions/{id}/bridge`).
@@ -1289,13 +1313,20 @@ impl RcUpstreamWorker {
         if !(200..300).contains(&resp.status) {
             return Err(RcUpstreamError::from_status(&resp, "bridging a session"));
         }
-        let parsed: Value = serde_json::from_str(&resp.body)
-            .map_err(|_| RcUpstreamError::malformed("bridge answered invalid JSON"))?;
+        let parsed: Value = serde_json::from_str(&resp.body).map_err(|_| {
+            RcUpstreamError::malformed(
+                "the upstream answered a bridge without a worker JWT, epoch and expiry",
+            )
+        })?;
         let worker_jwt = parsed
             .get("worker_jwt")
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| RcUpstreamError::malformed("bridge answered without a worker JWT"))?
+            .ok_or_else(|| {
+                RcUpstreamError::malformed(
+                    "the upstream answered a bridge without a worker JWT, epoch and expiry",
+                )
+            })?
             .to_owned();
         let worker_epoch = match parsed.get("worker_epoch") {
             Some(Value::Number(n)) => n.as_u64(),
@@ -1304,11 +1335,19 @@ impl RcUpstreamWorker {
             }
             _ => None,
         }
-        .ok_or_else(|| RcUpstreamError::malformed("bridge answered without worker_epoch"))?;
+        .ok_or_else(|| {
+            RcUpstreamError::malformed(
+                "the upstream answered a bridge without a worker JWT, epoch and expiry",
+            )
+        })?;
         let expires_in_seconds = parsed
             .get("expires_in")
             .and_then(Value::as_u64)
-            .ok_or_else(|| RcUpstreamError::malformed("bridge answered without expires_in"))?;
+            .ok_or_else(|| {
+                RcUpstreamError::malformed(
+                    "the upstream answered a bridge without a worker JWT, epoch and expiry",
+                )
+            })?;
         Ok(RcWorkerBridge {
             worker_jwt,
             worker_epoch,
@@ -1335,13 +1374,16 @@ impl RcUpstreamWorker {
             .request(RcUpstreamRequest {
                 method: "PUT".to_owned(),
                 path,
-                headers: self.worker_headers(bridge, true),
+                headers: self.worker_headers(bridge),
                 body: Some(body),
             })
             .await
-            .map_err(|e| RcUpstreamError::transport("updating worker state", e))?;
+            .map_err(|e| RcUpstreamError::transport("reporting worker state", e))?;
         if !(200..300).contains(&resp.status) {
-            return Err(RcUpstreamError::from_status(&resp, "updating worker state"));
+            return Err(RcUpstreamError::from_status(
+                &resp,
+                "reporting worker state",
+            ));
         }
         Ok(())
     }
@@ -1367,7 +1409,7 @@ impl RcUpstreamWorker {
             .request(RcUpstreamRequest {
                 method: "POST".to_owned(),
                 path,
-                headers: self.worker_headers(bridge, true),
+                headers: self.worker_headers(bridge),
                 body: Some(body),
             })
             .await
@@ -1403,15 +1445,15 @@ impl RcUpstreamWorker {
             .request(RcUpstreamRequest {
                 method: "POST".to_owned(),
                 path,
-                headers: self.worker_headers(bridge, true),
+                headers: self.worker_headers(bridge),
                 body: Some(body),
             })
             .await
-            .map_err(|e| RcUpstreamError::transport("posting event delivery", e))?;
+            .map_err(|e| RcUpstreamError::transport("acknowledging delivery", e))?;
         if !(200..300).contains(&resp.status) {
             return Err(RcUpstreamError::from_status(
                 &resp,
-                "posting event delivery",
+                "acknowledging delivery",
             ));
         }
         Ok(())
@@ -1424,11 +1466,14 @@ impl RcUpstreamWorker {
         session_id: &str,
         bridge: &RcWorkerBridge,
         idle_seconds: f64,
-        default_interval_seconds: u64,
+        interval_seconds: u64,
     ) -> Result<u64, RcUpstreamError> {
         let body = serde_json::to_string(&json!({
+            "session_id": session_id,
             "worker_epoch": bridge.worker_epoch,
             "idle_seconds": idle_seconds,
+            "current_interval_seconds": interval_seconds,
+            "supports_heartbeat_probe": true,
         }))
         .map_err(|e| RcUpstreamError::malformed(e.to_string()))?;
         let path = format!(
@@ -1440,19 +1485,22 @@ impl RcUpstreamWorker {
             .request(RcUpstreamRequest {
                 method: "POST".to_owned(),
                 path,
-                headers: self.worker_headers(bridge, true),
+                headers: self.worker_headers(bridge),
                 body: Some(body),
             })
             .await
-            .map_err(|e| RcUpstreamError::transport("sending heartbeat", e))?;
+            .map_err(|e| RcUpstreamError::transport("a heartbeat", e))?;
         if !(200..300).contains(&resp.status) {
-            return Err(RcUpstreamError::from_status(&resp, "sending heartbeat"));
+            return Err(RcUpstreamError::from_status(&resp, "a heartbeat"));
         }
-        let next = serde_json::from_str::<Value>(&resp.body)
+        serde_json::from_str::<Value>(&resp.body)
             .ok()
             .and_then(|v| v.get("heartbeat_interval_seconds").and_then(Value::as_u64))
-            .unwrap_or(default_interval_seconds);
-        Ok(next)
+            .ok_or_else(|| {
+                RcUpstreamError::malformed(
+                    "the upstream answered a heartbeat without the next interval",
+                )
+            })
     }
 
     /// Sets session title under login credentials (`PUT /v1/code/sessions/{id}`).
@@ -1507,7 +1555,8 @@ impl RcUpstreamWorker {
         mut on_event: impl FnMut(RcWorkerClientEvent),
         mut cancel: watch::Receiver<bool>,
     ) -> Result<(), RcUpstreamError> {
-        let mut headers = self.worker_headers(bridge, false);
+        let mut headers = self.worker_headers(bridge);
+        headers.insert("accept".to_owned(), "text/event-stream".to_owned());
         let path = match after_sequence_num {
             Some(seq) => {
                 headers.insert("last-event-id".to_owned(), seq.to_string());
@@ -1525,7 +1574,7 @@ impl RcUpstreamWorker {
             .ports
             .open_stream(&path, &headers, cancel.clone())
             .await
-            .map_err(|e| RcUpstreamError::transport("opening worker stream", e))?;
+            .map_err(|e| RcUpstreamError::transport("opening the worker stream", e))?;
         if !(200..300).contains(&open.status) {
             return Err(RcUpstreamError::from_status(
                 &RcUpstreamHttpResponse {
@@ -1533,7 +1582,7 @@ impl RcUpstreamWorker {
                     body: String::new(),
                     retry_after_seconds: None,
                 },
-                "opening worker stream",
+                "opening the worker stream",
             ));
         }
         let Some(mut body) = open.chunks else {
@@ -1579,12 +1628,16 @@ fn parse_worker_client_event(ev: &SseParsedEvent) -> Option<RcWorkerClientEvent>
         }
         _ => return None,
     };
-    let event_type = obj.get("event_type").and_then(Value::as_str)?.to_owned();
-    let event_id = obj
-        .get("event_id")
+    let event_type = obj
+        .get("event_type")
         .and_then(Value::as_str)
-        .map(str::to_owned);
-    let payload = obj.get("payload").cloned().unwrap_or(Value::Null);
+        .unwrap_or_default()
+        .to_owned();
+    let event_id = obj.get("event_id").and_then(Value::as_str)?.to_owned();
+    let payload = obj
+        .get("payload")
+        .filter(|payload| payload.is_object())?
+        .clone();
     Some(RcWorkerClientEvent {
         event_id,
         sequence_num,
@@ -1910,6 +1963,6 @@ mod tests {
             .unwrap();
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].sequence_num, 7);
-        assert_eq!(events[0].event_id.as_deref(), Some("e7"));
+        assert_eq!(events[0].event_id, "e7");
     }
 }

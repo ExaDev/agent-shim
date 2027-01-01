@@ -35,8 +35,14 @@ use crate::state::DoorFs;
 pub const CONFLICT_REASON_HEADER: &str = "x-ccr-conflict-reason";
 /// Authorization prefix distinguishing user OAuth bearers from worker JWTs.
 pub const OAUTH_AUTHORIZATION_PREFIX: &str = "Bearer sk-ant-oat";
-/// Default idle timeout before an inactive tracked session is dropped from memory (`180_000` ms).
-pub const RC_IDLE_EXPIRY_MS: f64 = 180_000.0;
+/// The shortest a session is held with nothing observed of it, and the bound for one that has announced no heartbeat interval: two missed heartbeats at the service's first interval, and the margin.
+pub const RC_IDLE_EXPIRY_MS: f64 = 45_000.0;
+/// How many heartbeats in a row a session may miss before the door stops holding it.
+const RC_MISSED_HEARTBEATS_TOLERATED: f64 = 2.0;
+/// The slack over the missed heartbeats tolerated.
+const RC_IDLE_MARGIN_MS: f64 = 5_000.0;
+/// The most of a session create's answer that is read for the session's id.
+const RC_CREATE_RESPONSE_CAP_BYTES: usize = 8_192;
 /// Maximum simultaneous pending control requests held per session.
 pub const RC_PENDING_PER_SESSION_MAX: usize = 64;
 /// Maximum UTF-16 code units kept verbatim as a pending request ID before hashing for tombstones.
@@ -973,6 +979,8 @@ struct PendingEntry {
     unanswerable: Option<String>,
     oversized: bool,
     observed_at: f64,
+    /// Its place among everything the tracker has seen born, which tells a request a report came before from one it came after.
+    observed_sequence: u64,
 }
 
 impl PendingEntry {
@@ -1064,6 +1072,8 @@ struct SessionEntry {
     anthropic_client_platform: Option<String>,
     worker_state: Option<(String, f64)>,
     worker_idle_seconds: Option<(f64, f64)>,
+    heartbeat_interval_ms: Option<f64>,
+    worker_epoch: Option<f64>,
     identity: Option<String>,
     model: Option<String>,
     cwd: Option<String>,
@@ -1075,6 +1085,24 @@ struct SessionEntry {
 }
 
 impl SessionEntry {
+    /// How long the session is held with nothing observed: longer for one whose own heartbeats are further apart.
+    fn idle_bound_ms(&self, idle_ms: f64) -> f64 {
+        self.heartbeat_interval_ms.map_or(idle_ms, |interval| {
+            idle_ms.max(RC_MISSED_HEARTBEATS_TOLERATED * interval + RC_IDLE_MARGIN_MS)
+        })
+    }
+
+    /// Pending requests, oldest first.
+    fn pending_sorted(&self) -> Vec<&PendingEntry> {
+        let mut pending: Vec<&PendingEntry> = self.pending.iter().collect();
+        pending.sort_by(|a, b| {
+            a.observed_at
+                .total_cmp(&b.observed_at)
+                .then_with(|| a.request_id.cmp(&b.request_id))
+        });
+        pending
+    }
+
     fn to_summary_json(&self) -> Value {
         json!({
             "id": self.id,
@@ -1101,8 +1129,8 @@ impl SessionEntry {
             );
         }
         let pending_vals: Vec<Value> = self
-            .pending
-            .iter()
+            .pending_sorted()
+            .into_iter()
             .map(|p| p.to_summary_json(&self.id))
             .collect();
         obj.insert("pending".to_owned(), Value::Array(pending_vals));
@@ -1133,8 +1161,6 @@ impl SessionEntry {
     }
 }
 
-/// Callback invoked on Remote Control session lifecycle events.
-pub type RcTrackerHookFn = Arc<dyn Fn(&str) + Send + Sync>;
 /// Callback invoked on every [`RcSessionTransition`] produced by the tracker.
 pub type RcTransitionHookFn = Arc<dyn Fn(&RcSessionTransition) + Send + Sync>;
 /// Callback invoked on every accepted `worker/events` payload (`(session_id, identity, payload)`).
@@ -1144,9 +1170,6 @@ pub type RcWorkerEventHookFn = Arc<dyn Fn(&str, Option<&str>, &Map<String, Value
 /// and [`crate::rc_mirror::RcTapMirror`]).
 #[derive(Clone, Default)]
 pub struct RcTrackerHooks {
-    pub on_session_observed: Option<RcTrackerHookFn>,
-    pub on_oauth_refreshed: Option<RcTrackerHookFn>,
-    pub on_session_ended: Option<RcTrackerHookFn>,
     pub on_transition: Option<RcTransitionHookFn>,
     pub on_worker_event: Option<RcWorkerEventHookFn>,
 }
@@ -1176,6 +1199,7 @@ struct TrackerInner {
     sessions: HashMap<String, SessionEntry>,
     tasks: HashMap<String, Vec<LiveTask>>,
     claimed: HashSet<(String, String)>,
+    observation_sequence: u64,
 }
 
 impl TrackerInner {
@@ -1184,6 +1208,7 @@ impl TrackerInner {
             sessions: HashMap::new(),
             tasks: HashMap::new(),
             claimed: HashSet::new(),
+            observation_sequence: 0,
         }
     }
 }
@@ -1201,9 +1226,6 @@ pub struct RcSessionTracker {
 #[derive(Default)]
 struct DeferredEffects {
     transitions: Vec<RcSessionTransition>,
-    observed: Vec<String>,
-    refreshed: Vec<String>,
-    ended: Vec<String>,
     remove_store: Vec<String>,
     write_store: Vec<(String, RcObservedCredential)>,
     worker_events: Vec<(String, Option<String>, Map<String, Value>)>,
@@ -1253,21 +1275,6 @@ impl RcSessionTracker {
                     cb(t);
                 }
             }
-            for id in effects.observed {
-                if let Some(ref cb) = h.on_session_observed {
-                    cb(&id);
-                }
-            }
-            for id in effects.refreshed {
-                if let Some(ref cb) = h.on_oauth_refreshed {
-                    cb(&id);
-                }
-            }
-            for id in effects.ended {
-                if let Some(ref cb) = h.on_session_ended {
-                    cb(&id);
-                }
-            }
             if let Some(ref cb) = h.on_worker_event {
                 for (session_id, identity, payload) in &effects.worker_events {
                     cb(session_id, identity.as_deref(), payload);
@@ -1298,18 +1305,11 @@ impl RcSessionTracker {
         let expired_ids: Vec<String> = inner
             .sessions
             .iter()
-            .filter(|(_, s)| now - s.last_seen_at >= idle_ms)
+            .filter(|(_, s)| now - s.last_seen_at >= s.idle_bound_ms(idle_ms))
             .map(|(id, _)| id.clone())
             .collect();
         for id in expired_ids {
-            Self::remove_session_locked(
-                inner,
-                &id,
-                RcSessionEndReason::Expired,
-                now,
-                false,
-                effects,
-            );
+            Self::remove_session_locked(inner, &id, RcSessionEndReason::Expired, now, effects);
         }
     }
 
@@ -1318,7 +1318,6 @@ impl RcSessionTracker {
         session_id: &str,
         reason: RcSessionEndReason,
         at: f64,
-        delete_persisted: bool,
         effects: &mut DeferredEffects,
     ) {
         let Some(entry) = inner.sessions.remove(session_id) else {
@@ -1326,19 +1325,13 @@ impl RcSessionTracker {
         };
         inner.tasks.remove(session_id);
         inner.claimed.retain(|(sid, _)| sid != session_id);
-        let retire_reason = match reason {
-            RcSessionEndReason::Conflict => RcPendingRetireReason::WorkerStopped,
-            RcSessionEndReason::Expired | RcSessionEndReason::Archived => {
-                RcPendingRetireReason::SessionEnded
-            }
-        };
         for p in entry.pending {
             effects
                 .transitions
                 .push(RcSessionTransition::PendingRetired {
                     session: session_id.to_owned(),
                     request_id: p.request_id,
-                    reason: retire_reason,
+                    reason: RcPendingRetireReason::SessionEnded,
                     at,
                 });
         }
@@ -1347,10 +1340,6 @@ impl RcSessionTracker {
             reason,
             at,
         });
-        effects.ended.push(session_id.to_owned());
-        if delete_persisted {
-            effects.remove_store.push(session_id.to_owned());
-        }
     }
 
     fn touch_or_insert_session(
@@ -1378,6 +1367,8 @@ impl RcSessionTracker {
                         .and_then(|c| c.anthropic_client_platform.clone()),
                     worker_state: None,
                     worker_idle_seconds: None,
+                    heartbeat_interval_ms: None,
+                    worker_epoch: None,
                     identity: facts.identity.clone(),
                     model: None,
                     cwd: None,
@@ -1394,7 +1385,6 @@ impl RcSessionTracker {
                     session: session_id.to_owned(),
                     at: now,
                 });
-            effects.observed.push(session_id.to_owned());
         }
 
         let Some(entry) = inner.sessions.get_mut(session_id) else {
@@ -1404,258 +1394,166 @@ impl RcSessionTracker {
         if let Some(ref ident) = facts.identity {
             entry.identity = Some(ident.clone());
         }
+        let before = entry.credential();
+        // A worker's own token is refused by the client half, so it never stands for the session's bearer.
         if let Some(ref auth) = facts.authorization
             && is_oauth_authorization(auth)
         {
-            let auth_changed = entry.oauth_authorization.as_deref() != Some(auth.as_str())
-                || facts
-                    .anthropic_version
-                    .as_ref()
-                    .is_some_and(|v| entry.anthropic_version.as_ref() != Some(v))
-                || (!facts.is_client_write
-                    && facts
-                        .anthropic_client_platform
-                        .as_ref()
-                        .is_some_and(|p| entry.anthropic_client_platform.as_ref() != Some(p)));
-
             entry.oauth_authorization = Some(auth.clone());
-            if let Some(ref ver) = facts.anthropic_version {
-                entry.anthropic_version = Some(ver.clone());
-            }
-            if !facts.is_client_write
-                && let Some(ref plat) = facts.anthropic_client_platform
-            {
-                entry.anthropic_client_platform = Some(plat.clone());
-            }
-            if auth_changed {
-                effects
-                    .write_store
-                    .push((session_id.to_owned(), entry.credential()));
-                if !is_new {
-                    effects.refreshed.push(session_id.to_owned());
-                }
-            }
+        }
+        if let Some(ref version) = facts.anthropic_version {
+            entry.anthropic_version = Some(version.clone());
+        }
+        // A client's write names the client's platform and not the session's.
+        if !facts.is_client_write
+            && let Some(ref platform) = facts.anthropic_client_platform
+        {
+            entry.anthropic_client_platform = Some(platform.clone());
+        }
+        let after = entry.credential();
+        if after.authorization.is_some() && after != before {
+            effects.write_store.push((session_id.to_owned(), after));
         }
     }
 
-    fn apply_event_payload(
+    /// Files payloads sent together by one side. Requests are added before any is retired, so an answer beside its own request settles it. A cancellation is the worker's alone to make.
+    fn apply_payloads(
         inner: &mut TrackerInner,
         session_id: &str,
-        payload: &Value,
-        raw_byte_len: usize,
+        payloads: &[&Map<String, Value>],
+        from_worker: bool,
+        now: f64,
+        effects: &mut DeferredEffects,
+    ) {
+        for payload in payloads {
+            if let Some(request) = pending_of_control_request(payload) {
+                Self::add_pending_locked(inner, session_id, request, now, effects);
+            }
+        }
+        for payload in payloads {
+            let retired = match payload.get("type").and_then(Value::as_str) {
+                Some("control_response") => payload
+                    .get("response")
+                    .and_then(Value::as_object)
+                    .and_then(|response| non_empty(response, "request_id"))
+                    .or_else(|| non_empty(payload, "request_id"))
+                    .or_else(|| non_empty(payload, "uuid"))
+                    .map(|id| (id, RcPendingRetireReason::Answered)),
+                Some("control_cancel_request") if from_worker => non_empty(payload, "request_id")
+                    .map(|id| (id, RcPendingRetireReason::Withdrawn)),
+                _ => None,
+            };
+            if let Some((request_id, reason)) = retired {
+                Self::retire_pending_locked(inner, session_id, request_id, reason, now, effects);
+            }
+        }
+        for payload in payloads {
+            Self::note_facts_locked(inner, session_id, payload, now);
+        }
+    }
+
+    /// Notes what a payload says of the session itself: its model and directory, and its tasks.
+    fn note_facts_locked(
+        inner: &mut TrackerInner,
+        session_id: &str,
+        payload: &Map<String, Value>,
+        now: f64,
+    ) {
+        let Some(entry) = inner.sessions.get_mut(session_id) else {
+            return;
+        };
+        if payload.get("type").and_then(Value::as_str) != Some("system") {
+            return;
+        }
+        if payload.get("subtype").and_then(Value::as_str) == Some("init") {
+            if let Some(cwd) = non_empty(payload, "cwd") {
+                entry.cwd = Some(cwd.to_owned());
+            }
+            if let Some(model) = non_empty(payload, "model") {
+                entry.model = Some(model.to_owned());
+            }
+        }
+        let tasks = inner.tasks.entry(session_id.to_owned()).or_default();
+        apply_agent_task_event(tasks, session_id, &Value::Object(payload.clone()), now);
+    }
+
+    fn add_pending_locked(
+        inner: &mut TrackerInner,
+        session_id: &str,
+        request: PendingEntry,
         now: f64,
         effects: &mut DeferredEffects,
     ) {
         let Some(entry) = inner.sessions.get_mut(session_id) else {
             return;
         };
-        let Some(p_obj) = payload.as_object() else {
-            return;
-        };
-        let msg_type = p_obj.get("type").and_then(Value::as_str);
-
-        if msg_type == Some("system") {
-            let subtype = p_obj.get("subtype").and_then(Value::as_str);
-            if subtype == Some("init") {
-                if let Some(cwd) = p_obj
-                    .get("cwd")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                {
-                    entry.cwd = Some(cwd.to_owned());
-                }
-                if let Some(model) = p_obj
-                    .get("model")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                {
-                    entry.model = Some(model.to_owned());
-                }
-            }
-            let task_list = inner.tasks.entry(session_id.to_owned()).or_default();
-            apply_agent_task_event(task_list, session_id, payload, now);
+        let id = request.request_id.as_str();
+        if entry.retired.contains(id) || entry.dropped.contains(id) {
             return;
         }
-
-        match msg_type {
-            Some("control_request") => {
-                let Some(req_id) = p_obj
-                    .get("request_id")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                else {
-                    return;
-                };
-                if entry.retired.contains(req_id) || entry.dropped.contains(req_id) {
-                    return;
-                }
-                if entry.pending.iter().any(|p| p.request_id == req_id) {
-                    return;
-                }
-                if utf16_len(req_id) > RC_REQUEST_ID_MAX_CHARS
-                    || entry.pending.len() >= RC_PENDING_PER_SESSION_MAX
-                {
-                    entry.pending_dropped += 1;
-                    entry.dropped.insert(req_id);
-                    return;
-                }
-                let inner_req = p_obj.get("request").and_then(Value::as_object);
-                let subtype = inner_req
-                    .and_then(|r| r.get("subtype"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("control_request");
-                let oversized = raw_byte_len >= RC_REQUEST_PARSE_CAP_BYTES;
-                if subtype == "can_use_tool" {
-                    let tool_name = inner_req
-                        .and_then(|r| r.get("tool_name"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("tool");
-                    let tool_input = inner_req.and_then(|r| r.get("input")).cloned();
-                    let is_question = tool_name == crate::rc_questions::RC_QUESTION_TOOL_NAME;
-                    let (questions, unanswerable, retained_input) = if is_question {
-                        if oversized {
-                            (
-                                Vec::new(),
-                                Some("the question request exceeded the parse cap".to_owned()),
-                                None,
-                            )
-                        } else {
-                            match rc_questions_of_tool_request(tool_name, tool_input.as_ref()) {
-                                RcQuestionParse::Questions(qs) => (qs, None, tool_input),
-                                RcQuestionParse::Invalid(reason) => {
-                                    (Vec::new(), Some(reason), None)
-                                }
-                                RcQuestionParse::NotAskUserQuestion => (Vec::new(), None, None),
-                            }
-                        }
-                    } else {
-                        (Vec::new(), None, None)
-                    };
-                    let summary = summarize_tool_request(tool_name, inner_req);
-                    let kind = tool_name.to_owned();
-                    entry.pending.push(PendingEntry {
-                        request_id: req_id.to_owned(),
-                        kind: kind.clone(),
-                        summary: summary.clone(),
-                        tool_input: retained_input,
-                        is_question,
-                        questions,
-                        unanswerable,
-                        oversized: is_question && oversized,
-                        observed_at: now,
-                    });
-                    effects.transitions.push(RcSessionTransition::PendingBorn {
-                        session: session_id.to_owned(),
-                        request_id: req_id.to_owned(),
-                        kind,
-                        summary,
-                        at: now,
-                    });
-                } else {
-                    let summary = rc_excerpt(subtype, RC_PENDING_SUMMARY_EXCERPT_CHARS);
-                    entry.pending.push(PendingEntry {
-                        request_id: req_id.to_owned(),
-                        kind: subtype.to_owned(),
-                        summary: summary.clone(),
-                        tool_input: None,
-                        is_question: false,
-                        questions: Vec::new(),
-                        unanswerable: None,
-                        oversized: false,
-                        observed_at: now,
-                    });
-                    effects.transitions.push(RcSessionTransition::PendingBorn {
-                        session: session_id.to_owned(),
-                        request_id: req_id.to_owned(),
-                        kind: subtype.to_owned(),
-                        summary,
-                        at: now,
-                    });
-                }
-            }
-            Some("control_response") => {
-                if let Some(req_id) = p_obj
-                    .get("response")
-                    .and_then(|r| r.get("request_id"))
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                {
-                    Self::retire_pending_locked(
-                        entry,
-                        &mut inner.claimed,
-                        req_id,
-                        RcPendingRetireReason::Answered,
-                        now,
-                        effects,
-                    );
-                }
-            }
-            Some("control_cancel_request") => {
-                if let Some(req_id) = p_obj
-                    .get("request_id")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                {
-                    Self::retire_pending_locked(
-                        entry,
-                        &mut inner.claimed,
-                        req_id,
-                        RcPendingRetireReason::Withdrawn,
-                        now,
-                        effects,
-                    );
-                }
-            }
-            _ => {}
+        // The same request on both the wire and the stream is one request, held since it was first seen.
+        if let Some(held) = entry.pending.iter_mut().find(|held| held.request_id == id) {
+            *held = PendingEntry {
+                observed_at: held.observed_at,
+                observed_sequence: held.observed_sequence,
+                ..request
+            };
+            return;
         }
+        if utf16_len(id) > RC_REQUEST_ID_MAX_CHARS
+            || entry.pending.len() >= RC_PENDING_PER_SESSION_MAX
+        {
+            entry.pending_dropped += 1;
+            entry.dropped.insert(id);
+            return;
+        }
+        inner.observation_sequence += 1;
+        effects.transitions.push(RcSessionTransition::PendingBorn {
+            session: session_id.to_owned(),
+            request_id: request.request_id.clone(),
+            kind: request.kind.clone(),
+            summary: request.summary.clone(),
+            at: now,
+        });
+        entry.pending.push(PendingEntry {
+            observed_at: now,
+            observed_sequence: inner.observation_sequence,
+            ..request
+        });
     }
 
     fn retire_pending_locked(
-        entry: &mut SessionEntry,
-        claimed: &mut HashSet<(String, String)>,
+        inner: &mut TrackerInner,
+        session_id: &str,
         request_id: &str,
         reason: RcPendingRetireReason,
         at: f64,
         effects: &mut DeferredEffects,
     ) -> bool {
-        let before = entry.pending.len();
-        entry.pending.retain(|p| p.request_id != request_id);
-        entry.retired.insert(request_id);
-        if entry.pending.len() == before {
+        let Some(entry) = inner.sessions.get_mut(session_id) else {
             return false;
-        }
-        claimed.remove(&(entry.id.clone(), request_id.to_owned()));
+        };
+        let Some(held) = entry
+            .pending
+            .iter()
+            .position(|held| held.request_id == request_id)
+        else {
+            return false;
+        };
+        entry.pending.remove(held);
+        entry.retired.insert(request_id);
+        inner
+            .claimed
+            .remove(&(session_id.to_owned(), request_id.to_owned()));
         effects
             .transitions
             .push(RcSessionTransition::PendingRetired {
-                session: entry.id.clone(),
+                session: session_id.to_owned(),
                 request_id: request_id.to_owned(),
                 reason,
                 at,
             });
         true
-    }
-
-    fn retire_all_pending_locked(
-        entry: &mut SessionEntry,
-        claimed: &mut HashSet<(String, String)>,
-        reason: RcPendingRetireReason,
-        at: f64,
-        effects: &mut DeferredEffects,
-    ) {
-        let removed: Vec<PendingEntry> = std::mem::take(&mut entry.pending);
-        for p in removed {
-            entry.retired.insert(&p.request_id);
-            claimed.remove(&(entry.id.clone(), p.request_id.clone()));
-            effects
-                .transitions
-                .push(RcSessionTransition::PendingRetired {
-                    session: entry.id.clone(),
-                    request_id: p.request_id,
-                    reason,
-                    at,
-                });
-        }
     }
 
     /// Inspects an HTTP request targeting Remote Control endpoints and returns a streaming observer
@@ -1673,10 +1571,31 @@ impl RcSessionTracker {
             input.identity.clone(),
             route.is_client_write,
         );
+        let now = (self.now_ms)();
+        let mut effects = DeferredEffects::default();
+        let started_at = {
+            let mut inner = self.inner.lock().ok()?;
+            // A call is the session's own sign of life when it is made, however long its answer takes to end.
+            if let Some(session_id) = route.kind.session_id()
+                && inner.sessions.contains_key(session_id)
+            {
+                Self::touch_or_insert_session(
+                    &mut inner,
+                    self.store.as_deref(),
+                    session_id,
+                    now,
+                    &facts,
+                    &mut effects,
+                );
+            }
+            inner.observation_sequence
+        };
+        self.flush_effects(effects);
         Some(Arc::new(ExchangeStateObserver {
             tracker: Arc::clone(self),
             route,
             facts,
+            started_at,
             inner: Mutex::new(ExchangeBufs::default()),
         }))
     }
@@ -1696,61 +1615,28 @@ impl RcSessionTracker {
             if let Some(seq) = envelope.get("sequence_num").and_then(parse_envelope_seq)
                 && let Some(entry) = inner.sessions.get_mut(session_id)
             {
-                entry.last_seen_at = now;
                 entry.highest_sequence_num =
                     Some(entry.highest_sequence_num.map_or(seq, |prev| prev.max(seq)));
             }
-            if let Some(payload) = envelope.get("payload") {
-                let estimated_len = serde_json::to_string(payload).map_or(0, |s| s.len());
-                Self::apply_event_payload(
-                    &mut inner,
-                    session_id,
-                    payload,
-                    estimated_len,
-                    now,
-                    &mut effects,
-                );
-            }
-        }
-        self.flush_effects(effects);
-    }
-
-    /// Files one WebSocket message payload observed over a transparent/CONNECT tunnel.
-    pub fn file_ws_payload(&self, session_id: &str, raw_bytes: &[u8]) {
-        if raw_bytes.len() > RC_REQUEST_PARSE_CAP_BYTES {
-            return;
-        }
-        let Ok(text) = std::str::from_utf8(raw_bytes) else {
-            return;
-        };
-        for line in text.lines() {
-            let trimmed = line.trim();
-            if trimmed.is_empty() {
-                continue;
-            }
-            if let Ok(val) = serde_json::from_str::<Value>(trimmed) {
-                let now = (self.now_ms)();
-                let mut effects = DeferredEffects::default();
-                {
-                    let Ok(mut inner) = self.inner.lock() else {
-                        return;
-                    };
-                    if let Some(entry) = inner.sessions.get_mut(session_id) {
-                        entry.last_seen_at = now;
-                    }
-                    let payload = val.get("payload").unwrap_or(&val);
-                    Self::apply_event_payload(
+            if let Some(payload) = envelope.get("payload").and_then(Value::as_object) {
+                let from_worker = envelope.get("source").and_then(Value::as_str) == Some("worker");
+                let asks = payload.get("type").and_then(Value::as_str) == Some("control_request");
+                if asks && !from_worker {
+                    // A client's request, the door's own among them, is the worker's to answer and nobody's here.
+                    Self::note_facts_locked(&mut inner, session_id, payload, now);
+                } else {
+                    Self::apply_payloads(
                         &mut inner,
                         session_id,
-                        payload,
-                        trimmed.len(),
+                        &[payload],
+                        from_worker,
                         now,
                         &mut effects,
                     );
                 }
-                self.flush_effects(effects);
             }
         }
+        self.flush_effects(effects);
     }
 
     #[must_use]
@@ -1760,7 +1646,11 @@ impl RcSessionTracker {
             return Vec::new();
         };
         let mut items: Vec<&SessionEntry> = inner.sessions.values().collect();
-        items.sort_by(|a, b| a.id.cmp(&b.id));
+        items.sort_by(|a, b| {
+            a.created_at
+                .total_cmp(&b.created_at)
+                .then_with(|| a.id.cmp(&b.id))
+        });
         items
             .into_iter()
             .map(SessionEntry::to_summary_json)
@@ -1777,7 +1667,11 @@ impl RcSessionTracker {
             Some(sid) => inner.sessions.get(sid).into_iter().collect(),
             None => inner.sessions.values().collect(),
         };
-        items.sort_by(|a, b| a.id.cmp(&b.id));
+        items.sort_by(|a, b| {
+            a.created_at
+                .total_cmp(&b.created_at)
+                .then_with(|| a.id.cmp(&b.id))
+        });
         items
             .into_iter()
             .map(SessionEntry::to_status_json)
@@ -1794,10 +1688,14 @@ impl RcSessionTracker {
             Some(sid) => inner.sessions.get(sid).into_iter().collect(),
             None => inner.sessions.values().collect(),
         };
-        items.sort_by(|a, b| a.id.cmp(&b.id));
+        items.sort_by(|a, b| {
+            a.created_at
+                .total_cmp(&b.created_at)
+                .then_with(|| a.id.cmp(&b.id))
+        });
         let mut out = Vec::new();
         for s in items {
-            for p in &s.pending {
+            for p in s.pending_sorted() {
                 out.push(p.to_summary_json(&s.id));
             }
         }
@@ -1877,7 +1775,11 @@ impl RcWriteStatePort for RcSessionTracker {
         let key = (session_id.to_owned(), request_id.to_owned());
         {
             let mut inner = self.inner.lock().ok()?;
-            if inner.claimed.contains(&key) {
+            let held = inner
+                .sessions
+                .get(session_id)
+                .is_some_and(|entry| entry.pending.iter().any(|p| p.request_id == request_id));
+            if !held || inner.claimed.contains(&key) {
                 return None;
             }
             inner.claimed.insert(key.clone());
@@ -1897,19 +1799,14 @@ impl RcWriteStatePort for RcSessionTracker {
             let Ok(mut inner) = self.inner.lock() else {
                 return false;
             };
-            let mut tmp_claimed = std::mem::take(&mut inner.claimed);
-            let res = inner.sessions.get_mut(session_id).is_some_and(|entry| {
-                Self::retire_pending_locked(
-                    entry,
-                    &mut tmp_claimed,
-                    request_id,
-                    RcPendingRetireReason::Answered,
-                    now,
-                    &mut effects,
-                )
-            });
-            inner.claimed = tmp_claimed;
-            res
+            Self::retire_pending_locked(
+                &mut inner,
+                session_id,
+                request_id,
+                RcPendingRetireReason::Answered,
+                now,
+                &mut effects,
+            )
         };
         self.flush_effects(effects);
         retired
@@ -1945,16 +1842,46 @@ impl RcWriteStatePort for TrackerWritePort {
 #[derive(Clone, Debug)]
 enum RcExchangeKind {
     CreateSession,
-    SessionBridge { session_id: String },
     WorkerPut { session_id: String },
     WorkerHeartbeat { session_id: String },
     WorkerEvents { session_id: String },
-    WorkerEventsDelivery { session_id: String },
     ClientEvents { session_id: String },
-    TeleportEvents { session_id: String },
     Archive { session_id: String },
-    Unarchive { session_id: String },
-    ReadOrOther { session_id: String },
+    Other { session_id: String },
+}
+
+impl RcExchangeKind {
+    fn session_id(&self) -> Option<&str> {
+        match self {
+            Self::CreateSession => None,
+            Self::WorkerPut { session_id }
+            | Self::WorkerHeartbeat { session_id }
+            | Self::WorkerEvents { session_id }
+            | Self::ClientEvents { session_id }
+            | Self::Archive { session_id }
+            | Self::Other { session_id } => Some(session_id),
+        }
+    }
+
+    /// Whether the request's body says anything the tracker files.
+    fn reads_request(&self) -> bool {
+        matches!(
+            self,
+            Self::WorkerPut { .. }
+                | Self::WorkerHeartbeat { .. }
+                | Self::WorkerEvents { .. }
+                | Self::ClientEvents { .. }
+        )
+    }
+
+    /// The most of the answer's body that is read, for the two whose answer says something.
+    fn answer_cap(&self) -> usize {
+        match self {
+            Self::CreateSession => RC_CREATE_RESPONSE_CAP_BYTES,
+            Self::WorkerHeartbeat { .. } => RC_REQUEST_PARSE_CAP_BYTES,
+            _ => 0,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -2006,11 +1933,9 @@ fn classify_rc_path(method: &str, path: &str) -> Option<ClassifiedRoute> {
     }
     let session_id = raw_id.to_owned();
     let kind = match (method.to_ascii_uppercase().as_str(), rest) {
-        ("POST", "bridge") => RcExchangeKind::SessionBridge { session_id },
         ("PUT", "worker") => RcExchangeKind::WorkerPut { session_id },
         ("POST", "worker/heartbeat") => RcExchangeKind::WorkerHeartbeat { session_id },
         ("POST", "worker/events") => RcExchangeKind::WorkerEvents { session_id },
-        ("POST", "worker/events/delivery") => RcExchangeKind::WorkerEventsDelivery { session_id },
         ("POST", "events") => {
             return Some(ClassifiedRoute {
                 kind: RcExchangeKind::ClientEvents { session_id },
@@ -2019,13 +1944,12 @@ fn classify_rc_path(method: &str, path: &str) -> Option<ClassifiedRoute> {
         }
         ("POST", "teleport-events") => {
             return Some(ClassifiedRoute {
-                kind: RcExchangeKind::TeleportEvents { session_id },
+                kind: RcExchangeKind::Other { session_id },
                 is_client_write: true,
             });
         }
         ("POST", "archive") => RcExchangeKind::Archive { session_id },
-        ("POST", "unarchive") => RcExchangeKind::Unarchive { session_id },
-        _ => RcExchangeKind::ReadOrOther { session_id },
+        _ => RcExchangeKind::Other { session_id },
     };
     Some(ClassifiedRoute {
         kind,
@@ -2067,294 +1991,363 @@ fn extract_exchange_facts(
 
 #[derive(Default)]
 struct ExchangeBufs {
-    req_bytes: Vec<u8>,
-    req_capped: bool,
-    resp_status: Option<u16>,
-    resp_headers: BTreeMap<String, String>,
-    resp_bytes: Vec<u8>,
-    resp_capped: bool,
+    request: Vec<u8>,
+    request_over_cap: bool,
+    request_ended: bool,
+    accepted: bool,
+    answer: Vec<u8>,
+    filed: bool,
     finished: bool,
 }
 
+/// One exchange of a session with the service. What its request says is filed once the service has accepted it and the whole body has gone.
 struct ExchangeStateObserver {
     tracker: Arc<RcSessionTracker>,
     route: ClassifiedRoute,
     facts: ExchangeFacts,
+    /// How much had been observed when the exchange began.
+    started_at: u64,
     inner: Mutex<ExchangeBufs>,
+}
+
+impl ExchangeStateObserver {
+    fn file_request(&self) {
+        let body = {
+            let Ok(mut bufs) = self.inner.lock() else {
+                return;
+            };
+            if bufs.filed
+                || !bufs.accepted
+                || !bufs.request_ended
+                || !self.route.kind.reads_request()
+            {
+                return;
+            }
+            bufs.filed = true;
+            if bufs.request_over_cap {
+                return;
+            }
+            std::mem::take(&mut bufs.request)
+        };
+        let Ok(Value::Object(body)) = serde_json::from_slice::<Value>(&body) else {
+            return;
+        };
+        let now = (self.tracker.now_ms)();
+        let mut effects = DeferredEffects::default();
+        if let Ok(mut inner) = self.tracker.inner.lock() {
+            self.file_body(&mut inner, &body, now, &mut effects);
+        }
+        self.tracker.flush_effects(effects);
+    }
+
+    fn file_body(
+        &self,
+        inner: &mut TrackerInner,
+        body: &Map<String, Value>,
+        now: f64,
+        effects: &mut DeferredEffects,
+    ) {
+        let Some(session_id) = self.route.kind.session_id() else {
+            return;
+        };
+        let Some(entry) = inner.sessions.get_mut(session_id) else {
+            return;
+        };
+        let number = |name: &str| body.get(name).and_then(Value::as_f64);
+        match &self.route.kind {
+            RcExchangeKind::WorkerHeartbeat { .. } => {
+                if let Some(idle) = number("idle_seconds") {
+                    entry.worker_idle_seconds = Some((idle, now));
+                }
+                if let Some(interval) = number("current_interval_seconds").filter(|s| *s > 0.0) {
+                    entry.heartbeat_interval_ms = Some(interval * MS_PER_SECOND);
+                }
+            }
+            RcExchangeKind::WorkerPut { .. } => {
+                if let Some(model) = body
+                    .get("external_metadata")
+                    .and_then(Value::as_object)
+                    .and_then(|metadata| non_empty(metadata, "model"))
+                {
+                    entry.model = Some(model.to_owned());
+                }
+                let status = non_empty(body, "worker_status");
+                if let Some(status) = status {
+                    let previous = entry.worker_state.replace((status.to_owned(), now));
+                    let previous = previous.map(|(state, _)| state);
+                    if previous.as_deref() != Some(status) {
+                        effects.transitions.push(RcSessionTransition::WorkerState {
+                            session: session_id.to_owned(),
+                            state: status.to_owned(),
+                            previous,
+                            at: now,
+                        });
+                    }
+                }
+                let epoch = number("worker_epoch");
+                let replaced =
+                    epoch.is_some() && entry.worker_epoch.is_some() && epoch != entry.worker_epoch;
+                entry.worker_epoch = epoch.or(entry.worker_epoch);
+                // An idle worker, or a new one, waits on nothing asked before its report set out. What was asked since is still open.
+                if replaced || status == Some("idle") {
+                    let stale: Vec<String> = entry
+                        .pending
+                        .iter()
+                        .filter(|held| held.observed_sequence <= self.started_at)
+                        .map(|held| held.request_id.clone())
+                        .collect();
+                    for request_id in stale {
+                        RcSessionTracker::retire_pending_locked(
+                            inner,
+                            session_id,
+                            &request_id,
+                            RcPendingRetireReason::WorkerStopped,
+                            now,
+                            effects,
+                        );
+                    }
+                }
+            }
+            RcExchangeKind::WorkerEvents { .. } | RcExchangeKind::ClientEvents { .. } => {
+                let from_worker = matches!(self.route.kind, RcExchangeKind::WorkerEvents { .. });
+                let identity = entry.identity.clone();
+                let payloads: Vec<&Map<String, Value>> = body
+                    .get("events")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|event| event.get("payload")?.as_object())
+                    .collect();
+                RcSessionTracker::apply_payloads(
+                    inner,
+                    session_id,
+                    &payloads,
+                    from_worker,
+                    now,
+                    effects,
+                );
+                if from_worker {
+                    effects.worker_events.extend(
+                        payloads.into_iter().map(|payload| {
+                            (session_id.to_owned(), identity.clone(), payload.clone())
+                        }),
+                    );
+                }
+            }
+            RcExchangeKind::CreateSession
+            | RcExchangeKind::Archive { .. }
+            | RcExchangeKind::Other { .. } => {}
+        }
+    }
+
+    /// Holds the session an accepted exchange belongs to, which the door may be seeing for the first time.
+    fn hold(&self, session_id: &str) {
+        let now = (self.tracker.now_ms)();
+        let mut effects = DeferredEffects::default();
+        if let Ok(mut inner) = self.tracker.inner.lock() {
+            RcSessionTracker::touch_or_insert_session(
+                &mut inner,
+                self.tracker.store.as_deref(),
+                session_id,
+                now,
+                &self.facts,
+                &mut effects,
+            );
+        }
+        self.tracker.flush_effects(effects);
+    }
+
+    fn end_session(&self, session_id: &str, reason: RcSessionEndReason) {
+        let now = (self.tracker.now_ms)();
+        let mut effects = DeferredEffects::default();
+        effects.remove_store.push(session_id.to_owned());
+        if let Ok(mut inner) = self.tracker.inner.lock() {
+            RcSessionTracker::remove_session_locked(
+                &mut inner,
+                session_id,
+                reason,
+                now,
+                &mut effects,
+            );
+        }
+        self.tracker.flush_effects(effects);
+    }
 }
 
 impl RcExchangeObserver for ExchangeStateObserver {
     fn on_request_chunk(&self, chunk: &[u8]) {
-        let Ok(mut b) = self.inner.lock() else {
-            return;
-        };
-        if b.req_capped {
+        if !self.route.kind.reads_request() {
             return;
         }
-        let room = RC_REQUEST_PARSE_CAP_BYTES.saturating_sub(b.req_bytes.len());
-        if chunk.len() > room {
-            b.req_bytes.extend_from_slice(&chunk[..room]);
-            b.req_capped = true;
-        } else {
-            b.req_bytes.extend_from_slice(chunk);
+        let Ok(mut bufs) = self.inner.lock() else {
+            return;
+        };
+        if bufs.request_over_cap {
+            return;
+        }
+        bufs.request.extend_from_slice(chunk);
+        if bufs.request.len() > RC_REQUEST_PARSE_CAP_BYTES {
+            bufs.request_over_cap = true;
+            bufs.request = Vec::new();
         }
     }
 
-    fn on_request_end(&self) {}
+    fn on_request_end(&self) {
+        if let Ok(mut bufs) = self.inner.lock() {
+            bufs.request_ended = true;
+        }
+        self.file_request();
+    }
 
     fn on_response(&self, status: u16, headers: &BTreeMap<String, String>) {
-        let Ok(mut b) = self.inner.lock() else {
+        let accepted = (200..300).contains(&status);
+        if let Ok(mut bufs) = self.inner.lock() {
+            bufs.accepted = accepted;
+        }
+        let Some(session_id) = self.route.kind.session_id() else {
             return;
         };
-        b.resp_status = Some(status);
-        b.resp_headers = headers.clone();
+        let ended = if header_ci(headers, CONFLICT_REASON_HEADER).is_some() {
+            Some(RcSessionEndReason::Conflict)
+        } else if accepted && matches!(self.route.kind, RcExchangeKind::Archive { .. }) {
+            Some(RcSessionEndReason::Archived)
+        } else {
+            None
+        };
+        if let Some(reason) = ended {
+            if let Ok(mut bufs) = self.inner.lock() {
+                bufs.filed = true;
+            }
+            self.end_session(session_id, reason);
+            return;
+        }
+        if accepted {
+            self.hold(session_id);
+        }
+        self.file_request();
     }
 
     fn on_body_chunk(&self, chunk: &[u8]) {
-        let Ok(mut b) = self.inner.lock() else {
+        let cap = self.route.kind.answer_cap();
+        let Ok(mut bufs) = self.inner.lock() else {
             return;
         };
-        if b.resp_capped {
-            return;
-        }
-        let room = RC_REQUEST_PARSE_CAP_BYTES.saturating_sub(b.resp_bytes.len());
-        if chunk.len() > room {
-            b.resp_bytes.extend_from_slice(&chunk[..room]);
-            b.resp_capped = true;
-        } else {
-            b.resp_bytes.extend_from_slice(chunk);
-        }
+        let room = cap.saturating_sub(bufs.answer.len());
+        bufs.answer
+            .extend_from_slice(&chunk[..chunk.len().min(room)]);
     }
 
     fn on_end(&self) {
-        let bufs = {
-            let Ok(mut b) = self.inner.lock() else {
+        let (accepted, answer) = {
+            let Ok(mut bufs) = self.inner.lock() else {
                 return;
             };
-            if b.finished {
+            if bufs.finished {
                 return;
             }
-            b.finished = true;
-            std::mem::take(&mut *b)
+            bufs.finished = true;
+            (bufs.accepted, std::mem::take(&mut bufs.answer))
         };
-        let status = bufs.resp_status.unwrap_or(0);
-        let ok = (200..300).contains(&status);
-        let now = (self.tracker.now_ms)();
-        let mut effects = DeferredEffects::default();
-
-        {
-            let Ok(mut inner) = self.tracker.inner.lock() else {
-                return;
-            };
-            RcSessionTracker::prune_expired_locked(
-                &mut inner,
-                now,
-                self.tracker.idle_ms,
-                &mut effects,
-            );
-
-            match &self.route.kind {
-                RcExchangeKind::CreateSession => {
-                    if ok
-                        && !bufs.resp_capped
-                        && let Ok(parsed) = serde_json::from_slice::<Value>(&bufs.resp_bytes)
-                        && let Some(id) = parsed
-                            .get("session")
-                            .and_then(|s| s.get("id"))
-                            .and_then(Value::as_str)
-                            .or_else(|| parsed.get("id").and_then(Value::as_str))
-                            .filter(|id| id.starts_with("cse_"))
-                    {
-                        RcSessionTracker::touch_or_insert_session(
-                            &mut inner,
-                            self.tracker.store.as_deref(),
-                            id,
-                            now,
-                            &self.facts,
-                            &mut effects,
-                        );
-                    }
-                }
-                RcExchangeKind::SessionBridge { session_id } => {
-                    if ok {
-                        RcSessionTracker::touch_or_insert_session(
-                            &mut inner,
-                            self.tracker.store.as_deref(),
-                            session_id,
-                            now,
-                            &self.facts,
-                            &mut effects,
-                        );
-                    }
-                }
-                RcExchangeKind::Archive { session_id } => {
-                    if ok {
-                        RcSessionTracker::remove_session_locked(
-                            &mut inner,
-                            session_id,
-                            RcSessionEndReason::Archived,
-                            now,
-                            true,
-                            &mut effects,
-                        );
-                    }
-                }
-                RcExchangeKind::WorkerPut { session_id }
-                | RcExchangeKind::WorkerHeartbeat { session_id }
-                | RcExchangeKind::WorkerEvents { session_id }
-                | RcExchangeKind::WorkerEventsDelivery { session_id } => {
-                    if status == 409
-                        && header_ci(&bufs.resp_headers, CONFLICT_REASON_HEADER).is_some()
-                    {
-                        RcSessionTracker::remove_session_locked(
-                            &mut inner,
-                            session_id,
-                            RcSessionEndReason::Conflict,
-                            now,
-                            true,
-                            &mut effects,
-                        );
-                    } else if ok {
-                        RcSessionTracker::touch_or_insert_session(
-                            &mut inner,
-                            self.tracker.store.as_deref(),
-                            session_id,
-                            now,
-                            &self.facts,
-                            &mut effects,
-                        );
-                        if matches!(self.route.kind, RcExchangeKind::WorkerPut { .. })
-                            && !bufs.req_capped
-                            && let Ok(req_json) = serde_json::from_slice::<Value>(&bufs.req_bytes)
-                        {
-                            let mut became_idle = false;
-                            if let Some(entry) = inner.sessions.get_mut(session_id) {
-                                if let Some(ws) = req_json
-                                    .get("worker_status")
-                                    .and_then(Value::as_str)
-                                    .filter(|s| !s.is_empty())
-                                {
-                                    let prev = entry.worker_state.as_ref().map(|(s, _)| s.clone());
-                                    if prev.as_deref() != Some(ws) {
-                                        entry.worker_state = Some((ws.to_owned(), now));
-                                        effects.transitions.push(
-                                            RcSessionTransition::WorkerState {
-                                                session: session_id.clone(),
-                                                state: ws.to_owned(),
-                                                previous: prev,
-                                                at: now,
-                                            },
-                                        );
-                                    }
-                                    if ws == "idle" {
-                                        became_idle = true;
-                                    }
-                                }
-                                if let Some(model) = req_json
-                                    .get("external_metadata")
-                                    .and_then(|m| m.get("model"))
-                                    .and_then(Value::as_str)
-                                    .filter(|s| !s.is_empty())
-                                {
-                                    entry.model = Some(model.to_owned());
-                                }
-                            }
-                            if became_idle {
-                                let mut tmp_claimed = std::mem::take(&mut inner.claimed);
-                                if let Some(entry) = inner.sessions.get_mut(session_id) {
-                                    RcSessionTracker::retire_all_pending_locked(
-                                        entry,
-                                        &mut tmp_claimed,
-                                        RcPendingRetireReason::WorkerStopped,
-                                        now,
-                                        &mut effects,
-                                    );
-                                }
-                                inner.claimed = tmp_claimed;
-                            }
-                        } else if matches!(self.route.kind, RcExchangeKind::WorkerHeartbeat { .. })
-                            && !bufs.req_capped
-                            && let Ok(req_json) = serde_json::from_slice::<Value>(&bufs.req_bytes)
-                            && let Some(idle_sec) = req_json
-                                .get("idle_seconds")
-                                .and_then(Value::as_f64)
-                                .filter(|v| v.is_finite())
-                            && let Some(entry) = inner.sessions.get_mut(session_id)
-                        {
-                            entry.worker_idle_seconds = Some((idle_sec, now));
-                        } else if matches!(self.route.kind, RcExchangeKind::WorkerEvents { .. })
-                            && let Ok(req_json) = serde_json::from_slice::<Value>(&bufs.req_bytes)
-                            && let Some(events) = req_json.get("events").and_then(Value::as_array)
-                        {
-                            let session_identity = inner
-                                .sessions
-                                .get(session_id)
-                                .and_then(|e| e.identity.clone());
-                            for ev in events {
-                                let payload = ev.get("payload").unwrap_or(ev);
-                                let raw_len = if bufs.req_capped {
-                                    RC_REQUEST_PARSE_CAP_BYTES
-                                } else {
-                                    serde_json::to_string(payload).map_or(0, |s| s.len())
-                                };
-                                RcSessionTracker::apply_event_payload(
-                                    &mut inner,
-                                    session_id,
-                                    payload,
-                                    raw_len,
-                                    now,
-                                    &mut effects,
-                                );
-                                if !bufs.req_capped
-                                    && let Some(obj) = payload.as_object()
-                                {
-                                    effects.worker_events.push((
-                                        session_id.to_owned(),
-                                        session_identity.clone(),
-                                        obj.clone(),
-                                    ));
-                                }
-                            }
-                        }
-                    }
-                }
-                RcExchangeKind::ClientEvents { session_id }
-                | RcExchangeKind::TeleportEvents { session_id }
-                | RcExchangeKind::Unarchive { session_id }
-                | RcExchangeKind::ReadOrOther { session_id } => {
-                    if ok && inner.sessions.contains_key(session_id) {
-                        RcSessionTracker::touch_or_insert_session(
-                            &mut inner,
-                            self.tracker.store.as_deref(),
-                            session_id,
-                            now,
-                            &self.facts,
-                            &mut effects,
-                        );
-                        if matches!(self.route.kind, RcExchangeKind::ClientEvents { .. })
-                            && !bufs.req_capped
-                            && let Ok(req_json) = serde_json::from_slice::<Value>(&bufs.req_bytes)
-                            && let Some(events) = req_json.get("events").and_then(Value::as_array)
-                        {
-                            for ev in events {
-                                let payload = ev.get("payload").unwrap_or(ev);
-                                RcSessionTracker::apply_event_payload(
-                                    &mut inner,
-                                    session_id,
-                                    payload,
-                                    bufs.req_bytes.len(),
-                                    now,
-                                    &mut effects,
-                                );
-                            }
-                        }
-                    }
+        if !accepted || answer.is_empty() {
+            return;
+        }
+        let Ok(answer) = serde_json::from_slice::<Value>(&answer) else {
+            return;
+        };
+        match &self.route.kind {
+            RcExchangeKind::CreateSession => {
+                if let Some(id) = answer
+                    .get("session")
+                    .and_then(|session| session.get("id"))
+                    .or_else(|| answer.get("id"))
+                    .and_then(Value::as_str)
+                    .filter(|id| id.starts_with("cse_"))
+                {
+                    self.hold(id);
                 }
             }
+            RcExchangeKind::WorkerHeartbeat { session_id } => {
+                // The interval the service asks for next, which the worker keeps to from here.
+                if let Some(interval) = answer
+                    .get("heartbeat_interval_seconds")
+                    .and_then(Value::as_f64)
+                    .filter(|seconds| *seconds > 0.0)
+                    && let Ok(mut inner) = self.tracker.inner.lock()
+                    && let Some(entry) = inner.sessions.get_mut(session_id)
+                {
+                    entry.heartbeat_interval_ms = Some(interval * MS_PER_SECOND);
+                }
+            }
+            _ => {}
         }
-
-        self.tracker.flush_effects(effects);
     }
+}
+
+const MS_PER_SECOND: f64 = 1_000.0;
+
+fn non_empty<'a>(object: &'a Map<String, Value>, name: &str) -> Option<&'a str> {
+    object
+        .get(name)
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+}
+
+/// The pending request a `control_request` payload is, or none for any other payload. Its place and time are its holder's to give.
+fn pending_of_control_request(payload: &Map<String, Value>) -> Option<PendingEntry> {
+    if payload.get("type").and_then(Value::as_str) != Some("control_request") {
+        return None;
+    }
+    let request_id = non_empty(payload, "request_id").or_else(|| non_empty(payload, "uuid"))?;
+    let request = payload.get("request").and_then(Value::as_object);
+    let subtype = request.and_then(|request| non_empty(request, "subtype"));
+    let excerpt = |value: &Value| rc_excerpt(&value.to_string(), RC_PENDING_SUMMARY_EXCERPT_CHARS);
+    let mut pending = PendingEntry {
+        request_id: request_id.to_owned(),
+        kind: subtype.unwrap_or("control_request").to_owned(),
+        summary: String::new(),
+        tool_input: None,
+        is_question: false,
+        questions: Vec::new(),
+        unanswerable: None,
+        oversized: false,
+        observed_at: 0.0,
+        observed_sequence: 0,
+    };
+    let Some(request) = request else {
+        return Some(pending);
+    };
+    if subtype != Some("can_use_tool") {
+        pending.summary = excerpt(&Value::Object(request.clone()));
+        return Some(pending);
+    }
+    let tool = non_empty(request, "tool_name");
+    let input = request.get("input");
+    let named = tool.unwrap_or("unknown tool");
+    pending.summary = input.map_or_else(
+        || named.to_owned(),
+        |input| format!("{named} {}", excerpt(input)),
+    );
+    match rc_questions_of_tool_request(tool.unwrap_or_default(), input) {
+        RcQuestionParse::NotAskUserQuestion => return Some(pending),
+        RcQuestionParse::Questions(questions) => {
+            pending.questions = questions;
+            pending.tool_input = input.cloned();
+        }
+        RcQuestionParse::Invalid(reason) => pending.unanswerable = Some(reason),
+    }
+    pending.is_question = true;
+    // A question is answered with its own input, so one too large to hold can only be dismissed.
+    if Value::Object(payload.clone()).to_string().len() > RC_REQUEST_PARSE_CAP_BYTES {
+        pending.oversized = true;
+        pending.questions = Vec::new();
+        pending.tool_input = None;
+        pending.unanswerable.get_or_insert_with(|| {
+            format!(
+                "the request is past the door's parse cap of {RC_REQUEST_PARSE_CAP_BYTES} bytes"
+            )
+        });
+    }
+    Some(pending)
 }
 
 #[must_use]
@@ -2366,35 +2359,6 @@ fn parse_envelope_seq(val: &Value) -> Option<u64> {
         }
         _ => None,
     }
-}
-
-fn summarize_tool_request(tool_name: &str, inner_req: Option<&Map<String, Value>>) -> String {
-    let input = inner_req.and_then(|r| r.get("input"));
-    let detail = match tool_name {
-        "Bash" => input
-            .and_then(|i| i.get("command"))
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        "Read" | "Write" | "Edit" | "MultiEdit" => input
-            .and_then(|i| i.get("file_path"))
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        "AskUserQuestion" => input
-            .and_then(|i| i.get("questions"))
-            .and_then(Value::as_array)
-            .and_then(|qs| qs.first())
-            .and_then(|q| q.get("question"))
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        _ => input
-            .and_then(|i| serde_json::to_string(i).ok())
-            .filter(|s| s != "{}" && s != "null"),
-    };
-    let full = match detail {
-        Some(d) if !d.is_empty() => format!("{tool_name} {d}"),
-        _ => tool_name.to_owned(),
-    };
-    rc_excerpt(&full, RC_PENDING_SUMMARY_EXCERPT_CHARS)
 }
 
 // ===========================================================================
