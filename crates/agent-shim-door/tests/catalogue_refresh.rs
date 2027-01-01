@@ -256,7 +256,9 @@ impl World {
             }),
             owner,
             fetch: Arc::clone(&self.lists) as Arc<dyn CatalogueFetch>,
-            cred_port: Arc::new(RealAsyncCredentialPort::new(false)),
+            cred_port: Arc::new(RealAsyncCredentialPort::without_cache(
+                self.root.to_string_lossy(),
+            )),
             resolver: Arc::new(SharedCredentialResolver::new()),
             env: BTreeMap::from([(
                 "PATH".to_owned(),

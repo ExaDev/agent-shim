@@ -1100,3 +1100,36 @@ fn lending_logins_rc_artifacts_connectors_tool_surfaces_and_web_search() {
         r#"{"tools":[{"type":"custom","name":"web_search_20250305"}]}"#
     ));
 }
+
+#[test]
+fn a_secret_file_that_cannot_be_read_ends_the_search() {
+    let port = MockCredentialPort::new(None);
+    port.files.borrow_mut().insert(
+        "/secret".to_owned(),
+        SecretFileRead::Unreadable("cannot be read (denied)".to_owned()),
+    );
+    let credential = CredentialBlock {
+        target: None,
+        sources: vec![
+            CredentialSource::File {
+                file: "/secret".to_owned(),
+            },
+            CredentialSource::Literal {
+                literal: "another-login".to_owned(),
+            },
+        ],
+        cache: None,
+    };
+    let resolved = resolve_credential(&ResolveCredentialParams {
+        credential: &credential,
+        env: &BTreeMap::new(),
+        port: &port,
+        subject: "provider p",
+        cache_key: None,
+        refresh: false,
+    });
+    assert!(
+        matches!(&resolved, CredentialResolution::Unavailable { message, .. } if message.ends_with("cannot be read (denied)")),
+        "{resolved:?}"
+    );
+}

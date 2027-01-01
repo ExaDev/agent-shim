@@ -1047,7 +1047,9 @@ fn refresh_catalogue_for_cli(
         fetch: Arc::new(UpstreamCatalogueFetch(Arc::new(PooledUpstreamFetch::new(
             Arc::clone(&http_client),
         )))),
-        cred_port: Arc::new(RealAsyncCredentialPort::new(false)),
+        cred_port: Arc::new(RealAsyncCredentialPort::without_cache(
+            home.to_string_lossy(),
+        )),
         resolver: Arc::new(SharedCredentialResolver::new()),
         env: env.clone(),
         codex_logins: CodexLogins::saved(

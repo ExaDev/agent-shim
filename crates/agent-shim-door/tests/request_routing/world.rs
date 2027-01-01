@@ -465,7 +465,7 @@ impl World {
             paths: paths.clone(),
             http_client: client,
             upstream_fetch: fetch.clone(),
-            credentials: Arc::new(RealAsyncCredentialPort::new(false)),
+            credentials: Arc::new(RealAsyncCredentialPort::without_cache("/home/nobody")),
             codex_ports: Arc::new(CodexRoutePorts {
                 codex_cli: codex.clone(),
                 chatgpt_sign_in: codex,

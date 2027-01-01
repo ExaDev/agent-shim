@@ -848,8 +848,9 @@ fn refresh_quotas_real(
             let http_client = Arc::new(PooledHttpClient::new(dialer));
             let upstream_fetch: Arc<dyn UpstreamFetch> =
                 Arc::new(PooledUpstreamFetch::new(http_client));
-            let async_creds: Arc<dyn AsyncCredentialPort> =
-                Arc::new(RealAsyncCredentialPort::new(false));
+            let async_creds: Arc<dyn AsyncCredentialPort> = Arc::new(
+                RealAsyncCredentialPort::without_cache(resolve_home_dir(&env)),
+            );
             let shared_resolver = Arc::new(SharedCredentialResolver::new());
             let record_paths = paths.clone();
             let read_paths = paths.clone();

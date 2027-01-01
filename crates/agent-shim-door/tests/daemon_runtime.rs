@@ -284,6 +284,7 @@ async fn daemon_runtime_end_to_end() {
                 usage_events_cb.lock().expect("lock").push(ev.clone());
             });
 
+    let session_events = assembled.session_events.clone();
     let supervisor_task = tokio::spawn(run_front_door_supervisor(
         15,
         assembled.ports,
@@ -620,6 +621,10 @@ async fn daemon_runtime_end_to_end() {
         .expect("supervisor shutdown timeout")
         .expect("supervisor join");
     assert_eq!(exit_code, 0, "expected clean supervisor shutdown");
+    assert!(
+        session_events.closed(),
+        "a session event stream left open would still be waiting"
+    );
 
     // The supervisor's lines name the door once, and the door leaves the mode of a directory that was there.
     let log = std::fs::read_to_string(&paths.frontdoor_log_path).expect("door log");

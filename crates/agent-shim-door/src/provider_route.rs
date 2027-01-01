@@ -21,7 +21,7 @@ use agent_shim_core::config_store::{
     ConfigFs, ConfigStoreError, FsEntryKind, config_fault_of, is_file_fault_code, system_error_code,
 };
 use agent_shim_core::credentials::cache::{
-    CredentialCacheConfig, CredentialCacheEnv, CredentialCacheStore,
+    CredentialCacheConfig, CredentialCacheEnv, CredentialCachePort, CredentialCacheStore,
 };
 use agent_shim_core::credentials::{
     CredentialBlock, CredentialCommandOptions, CredentialCommandResult, CredentialKeychainSpec,
@@ -239,6 +239,21 @@ impl ConfigFs for DoorConfigFs {
     fn create_dir_private(&self, path: &Path) -> io::Result<()> {
         self.0.mkdir_private(path)
     }
+
+    fn can_enter(&self, path: &Path) -> Result<(), String> {
+        match self.0.readdir(path) {
+            Ok(_) => Ok(()),
+            Err(err) => Err(self.fault_code(&err).unwrap_or_else(|| err.to_string())),
+        }
+    }
+
+    fn same_directory(&self, a: &Path, b: &Path) -> bool {
+        agent_shim_host::same_directory(&a.to_string_lossy(), &b.to_string_lossy()).unwrap_or(false)
+    }
+
+    fn ignores_case(&self, dir: &Path) -> bool {
+        agent_shim_host::ignores_case(&dir.to_string_lossy()).unwrap_or(false)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -331,23 +346,60 @@ pub trait AsyncCredentialPort: Send + Sync {
         argv: &'a [String],
         options: CredentialCommandOptions,
     ) -> Pin<Box<dyn Future<Output = CredentialCommandResult> + Send + 'a>>;
+    /// Whether a person can answer a prompt now. May block: a credential is resolved off the event loop.
     fn person_present(&self) -> bool;
+    /// Where a credential block that asks for caching is cached.
+    fn cache(&self) -> Option<CredentialCacheEnv<'_>> {
+        None
+    }
 }
 
-/// Production [`AsyncCredentialPort`] backed by [`RealAsyncCommandPort`] and `std::fs`.
-#[derive(Clone, Debug, Default)]
+fn epoch_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+        })
+}
+
+/// Where a door keeps the credentials a provider asks to have cached.
+pub type CredentialCache = Arc<dyn CredentialCachePort + Send + Sync>;
+
+/// Production [`AsyncCredentialPort`] over this machine.
+#[derive(Clone)]
 pub struct RealAsyncCredentialPort {
     cmd: RealAsyncCommandPort,
-    interactive: bool,
+    home: String,
+    cache: Option<CredentialCache>,
 }
 
 impl RealAsyncCredentialPort {
+    /// A port for a user whose home directory is `home`, which asks each source anew.
     #[must_use]
-    pub const fn new(interactive: bool) -> Self {
+    pub fn without_cache(home: impl Into<String>) -> Self {
         Self {
             cmd: RealAsyncCommandPort,
-            interactive,
+            home: home.into(),
+            cache: None,
         }
+    }
+
+    /// The same port, keeping in `cache` what a credential block asks to have cached.
+    #[must_use]
+    pub fn with_cache(home: impl Into<String>, cache: Option<CredentialCache>) -> Self {
+        Self {
+            cache,
+            ..Self::without_cache(home)
+        }
+    }
+}
+
+impl fmt::Debug for RealAsyncCredentialPort {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RealAsyncCredentialPort")
+            .field("home", &self.home)
+            .field("cache", &self.cache.is_some())
+            .finish_non_exhaustive()
     }
 }
 
@@ -356,30 +408,7 @@ impl AsyncCredentialPort for RealAsyncCredentialPort {
         &'a self,
         file_path: &'a str,
     ) -> Pin<Box<dyn Future<Output = SecretFileRead> + Send + 'a>> {
-        let owned = file_path.to_owned();
-        Box::pin(async move {
-            let expanded = if let Some(rest) = owned.strip_prefix("~/") {
-                std::env::var_os("HOME")
-                    .map_or_else(|| PathBuf::from(&owned), |h| PathBuf::from(h).join(rest))
-            } else {
-                PathBuf::from(&owned)
-            };
-            match std::fs::read_to_string(&expanded) {
-                Ok(content) => {
-                    #[cfg(unix)]
-                    let mode = {
-                        use std::os::unix::fs::PermissionsExt;
-                        std::fs::metadata(&expanded)
-                            .ok()
-                            .map(|m| m.permissions().mode())
-                    };
-                    #[cfg(not(unix))]
-                    let mode = None;
-                    SecretFileRead::Found { content, mode }
-                }
-                Err(_) => SecretFileRead::Missing,
-            }
-        })
+        Box::pin(async { agent_shim_host::read_secret_file(file_path, &self.home) })
     }
 
     fn run_command<'a>(
@@ -406,7 +435,15 @@ impl AsyncCredentialPort for RealAsyncCredentialPort {
     }
 
     fn person_present(&self) -> bool {
-        self.interactive
+        agent_shim_host::person_present()
+    }
+
+    fn cache(&self) -> Option<CredentialCacheEnv<'_>> {
+        self.cache.as_deref().map(|port| CredentialCacheEnv {
+            port,
+            is_macos: cfg!(target_os = "macos"),
+            now_ms: &epoch_ms,
+        })
     }
 }
 
@@ -434,7 +471,7 @@ impl CredentialPort for SyncBridgeCredentialPort {
     }
 
     fn cache(&self) -> Option<CredentialCacheEnv<'_>> {
-        None
+        self.async_port.cache()
     }
 }
 
@@ -3786,7 +3823,7 @@ mod tests {
             paths,
             http_client: client,
             upstream_fetch: upstream_fetch.clone(),
-            credentials: Arc::new(RealAsyncCredentialPort::new(false)),
+            credentials: Arc::new(RealAsyncCredentialPort::without_cache("/home/nobody")),
             codex_ports: Arc::new(CodexRoutePorts {
                 codex_cli: dummy_upstream.clone(),
                 chatgpt_sign_in: dummy_upstream,

@@ -84,67 +84,77 @@ pub struct RealSecurityRunner;
 
 impl SecurityRunner for RealSecurityRunner {
     fn run(&self, args: &[&str], stdin: Option<&str>, timeout: Duration) -> SecurityOutput {
-        let mut cmd = Command::new("security");
-        cmd.args(args)
-            .stdin(if stdin.is_some() {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+        run_within("security", args, stdin, timeout)
+    }
+}
 
-        let Ok(mut child) = cmd.spawn() else {
-            return SecurityOutput {
-                status: None,
-                stdout: String::new(),
-                stderr: String::new(),
-            };
+/// Runs `program`, giving it `stdin` and killing it when it takes longer than `timeout`.
+pub(crate) fn run_within(
+    program: &str,
+    args: &[&str],
+    stdin: Option<&str>,
+    timeout: Duration,
+) -> SecurityOutput {
+    let mut cmd = Command::new(program);
+    cmd.args(args)
+        .stdin(if stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    let Ok(mut child) = cmd.spawn() else {
+        return SecurityOutput {
+            status: None,
+            stdout: String::new(),
+            stderr: String::new(),
         };
+    };
 
-        if let Some(input) = stdin
-            && let Some(mut child_in) = child.stdin.take()
-        {
-            let _ = child_in.write_all(input.as_bytes());
+    if let Some(input) = stdin
+        && let Some(mut child_in) = child.stdin.take()
+    {
+        let _ = child_in.write_all(input.as_bytes());
+    }
+
+    let mut out_pipe = child.stdout.take();
+    let mut err_pipe = child.stderr.take();
+    let out_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(ref mut pipe) = out_pipe {
+            let _ = pipe.read_to_end(&mut buf);
         }
-
-        let mut out_pipe = child.stdout.take();
-        let mut err_pipe = child.stderr.take();
-        let out_handle = std::thread::spawn(move || {
-            let mut buf = Vec::new();
-            if let Some(ref mut pipe) = out_pipe {
-                let _ = pipe.read_to_end(&mut buf);
-            }
-            String::from_utf8_lossy(&buf).into_owned()
-        });
-        let err_handle = std::thread::spawn(move || {
-            let mut buf = Vec::new();
-            if let Some(ref mut pipe) = err_pipe {
-                let _ = pipe.read_to_end(&mut buf);
-            }
-            String::from_utf8_lossy(&buf).into_owned()
-        });
-
-        let started = Instant::now();
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(st)) => break st.code(),
-                Ok(None) if started.elapsed() >= timeout => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    break None;
-                }
-                Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-                Err(_) => break None,
-            }
-        };
-        let stdout = out_handle.join().unwrap_or_default();
-        let stderr = err_handle.join().unwrap_or_default();
-        SecurityOutput {
-            status,
-            stdout,
-            stderr,
+        String::from_utf8_lossy(&buf).into_owned()
+    });
+    let err_handle = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(ref mut pipe) = err_pipe {
+            let _ = pipe.read_to_end(&mut buf);
         }
+        String::from_utf8_lossy(&buf).into_owned()
+    });
+
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st.code(),
+            Ok(None) if started.elapsed() >= timeout => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            Err(_) => break None,
+        }
+    };
+    let stdout = out_handle.join().unwrap_or_default();
+    let stderr = err_handle.join().unwrap_or_default();
+    SecurityOutput {
+        status,
+        stdout,
+        stderr,
     }
 }
 

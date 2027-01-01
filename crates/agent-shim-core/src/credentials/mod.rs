@@ -488,7 +488,12 @@ pub fn unpack_keyring_token(raw: &str) -> String {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SecretFileRead {
     Missing,
-    Found { content: String, mode: Option<u32> },
+    /// Something is there that could not be read, and why.
+    Unreadable(String),
+    Found {
+        content: String,
+        mode: Option<u32>,
+    },
 }
 
 /// Execution parameters passed to [`CredentialPort::run_command`].
@@ -556,6 +561,7 @@ pub enum CredentialResolution {
 enum SourceOutcome {
     Token(String),
     Declined { reason: String, warn: bool },
+    Failed(String),
 }
 
 fn cache_key_of<'a>(params: &'a ResolveCredentialParams<'a>) -> &'a str {
@@ -653,6 +659,7 @@ fn try_source(source: &CredentialSource, params: &ResolveCredentialParams<'_>) -
                 reason: "does not exist".to_owned(),
                 warn: false,
             },
+            SecretFileRead::Unreadable(reason) => SourceOutcome::Failed(reason),
             SecretFileRead::Found { content, mode } => {
                 if let Some(bits) = mode
                     && (bits & GROUP_OTHER_PERMISSION_BITS) != 0
@@ -734,6 +741,17 @@ pub fn resolve_credential(params: &ResolveCredentialParams<'_>) -> CredentialRes
                     warnings,
                     cached_at: None,
                 });
+            }
+            // The next source could hold another login, so a fault in this one is not passed over.
+            SourceOutcome::Failed(reason) => {
+                return CredentialResolution::Unavailable {
+                    message: format!(
+                        "{} has no usable credential: {} {reason}",
+                        params.subject,
+                        describe_source(source)
+                    ),
+                    exit_code: CREDENTIAL_UNAVAILABLE_EXIT,
+                };
             }
             SourceOutcome::Declined { reason, warn } => {
                 let attempt = format!("{} {reason}", describe_source(source));

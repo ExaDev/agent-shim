@@ -1105,6 +1105,9 @@ impl ConfigFs for MemoryConfigFs {
     fn list_dir(&self, path: &Path) -> std::io::Result<Option<Vec<String>>> {
         let state = self.state.borrow();
         let resolved = Self::resolve_path(&state, path, true)?;
+        if let Some((_, code)) = Self::lookup_key(&state, &state.read_faults, &resolved) {
+            return Err(Self::make_io_error(code));
+        }
         if !Self::has_dir(&state, &resolved) {
             return Ok(None);
         }

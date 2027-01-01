@@ -329,11 +329,17 @@ pub fn list_usage_snapshots(
     fs: &dyn ConfigFs,
     snapshots_dir: &Path,
 ) -> Result<Vec<UsageSnapshot>, UsageSnapshotError> {
-    let entries = fs
-        .list_dir(snapshots_dir)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+    let entries = match fs.list_dir(snapshots_dir) {
+        Ok(entries) => entries.unwrap_or_default(),
+        Err(err) if err.kind() == std::io::ErrorKind::NotADirectory => Vec::new(),
+        Err(err) => {
+            return Err(UsageSnapshotError {
+                file: snapshots_dir.to_path_buf(),
+                detail: err.to_string(),
+                code: fs.fault_code(&err),
+            });
+        }
+    };
     let mut snapshots = Vec::new();
     for entry in entries {
         let Some(identity) = entry.strip_suffix(".json") else {

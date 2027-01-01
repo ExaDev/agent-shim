@@ -938,6 +938,12 @@ fn resets_handled_stamps_and_usage_store_log_and_snapshots() {
         1
     );
 
+    // A directory that cannot be listed is not one with no snapshots in it.
+    let sealed = MemoryConfigFs::new();
+    sealed.inject_read_fault(&paths.usage_snapshots_dir, "EACCES");
+    let refused = list_usage_snapshots(&sealed, Path::new(&paths.usage_snapshots_dir));
+    assert_eq!(refused.expect_err("sealed").code.as_deref(), Some("EACCES"));
+
     // Incomplete trailing line is ignored; invalid lines counted; recent optimization works; old segment pruned.
     let seg_path = Path::new(&paths.usage_log_dir).join(segment_name(&segment_day(T0_MS), 101));
     fs.append_private(&seg_path, "{corrupt\n{\"partial\":true")

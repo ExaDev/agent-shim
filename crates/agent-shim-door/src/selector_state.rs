@@ -45,6 +45,102 @@ impl fmt::Debug for ConfigSelectorState {
     }
 }
 
+/// The provider each pool member's launch from `cwd` would use, as a launch that passes no flag and has no environment of its own resolves it. The door's environment is never a caller's.
+pub struct MemberProviders<'a> {
+    fs: &'a dyn ConfigFs,
+    paths: &'a LayoutPaths,
+    home: &'a str,
+    cwd: &'a str,
+    env: BTreeMap<String, String>,
+    directory_profile: Option<String>,
+    global_profile: Option<String>,
+}
+
+impl fmt::Debug for MemberProviders<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MemberProviders")
+            .field("cwd", &self.cwd)
+            .finish_non_exhaustive()
+    }
+}
+
+fn is_readable(dir: &str) -> bool {
+    std::fs::read_dir(dir).is_ok()
+}
+
+impl<'a> MemberProviders<'a> {
+    /// Reads what the configuration of `cwd` selects.
+    ///
+    /// # Errors
+    ///
+    /// Returns the fault of a configuration file that cannot be read.
+    pub fn load(
+        fs: &'a dyn ConfigFs,
+        paths: &'a LayoutPaths,
+        home: &'a str,
+        cwd: &'a str,
+    ) -> Result<Self, ConfigStoreError> {
+        let loaded = load_cascade_sources(&LoadCascadeSourcesParams {
+            fs,
+            paths,
+            home,
+            cwd,
+            is_time_zone: &is_time_zone,
+            is_readable: &is_readable,
+            base_config_profile: None,
+            cli_override: None,
+        })?;
+        let global_profile = loaded
+            .global_config
+            .as_ref()
+            .and_then(|config| config.get("defaultConfigProfile"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        Ok(Self {
+            fs,
+            paths,
+            home,
+            cwd,
+            env: BTreeMap::new(),
+            directory_profile: read_directory_selections(&loaded.levels).config_profile,
+            global_profile,
+        })
+    }
+
+    /// The provider `member`'s launch would use.
+    #[must_use]
+    pub fn of(&self, member: &str) -> ProviderResolution {
+        let outcome = resolve_member_provider(&MemberProviderParams {
+            fs: self.fs,
+            paths: self.paths,
+            env: &self.env,
+            member,
+            cli_provider: None,
+            cli_flag_config_profile: None,
+            directory_rule_config_profile: self.directory_profile.as_deref(),
+            global_default_config_profile: self.global_profile.as_deref(),
+            home: self.home,
+            cwd: self.cwd,
+            is_time_zone: &is_time_zone,
+            is_readable: &is_readable,
+            parse_url: &parse_url,
+        });
+        match outcome {
+            Ok(MemberProviderOutcome::Selected(None)) => ProviderResolution::ClaudeAccount,
+            Ok(MemberProviderOutcome::Selected(Some(provider))) => {
+                ProviderResolution::Provider(provider)
+            }
+            Ok(MemberProviderOutcome::Unreadable { named, reason }) => {
+                ProviderResolution::Unreadable { named, reason }
+            }
+            Err(error) => ProviderResolution::Unreadable {
+                named: None,
+                reason: config_fault_of(&error),
+            },
+        }
+    }
+}
+
 /// Why the `what` named `name` cannot be used, for a refusal the session's client reads: the class or code of the fault and the command that says more, never the fault's own message, which names files.
 fn reason_of(what: &str, name: &str, error: &ConfigStoreError) -> String {
     if matches!(error, ConfigStoreError::DuplicateIdentityName(_)) {
@@ -135,54 +231,8 @@ impl ConfigSelectorState {
                 .iter()
                 .filter_map(|(pool, value)| Some((pool.clone(), PoolDefinition::from_json(value)?)))
                 .collect();
-        let is_readable = |dir: &str| std::fs::read_dir(dir).is_ok();
-        let loaded = load_cascade_sources(&LoadCascadeSourcesParams {
-            fs: &*self.fs,
-            paths: &self.paths,
-            home: &self.home,
-            cwd: &self.home,
-            is_time_zone: &is_time_zone,
-            is_readable: &is_readable,
-            base_config_profile: None,
-            cli_override: None,
-        })?;
-        let directory_profile = read_directory_selections(&loaded.levels).config_profile;
-        let global_profile = loaded
-            .global_config
-            .as_ref()
-            .and_then(|config| config.get("defaultConfigProfile"))
-            .and_then(Value::as_str);
-        let env = BTreeMap::new();
-        let provider_of = |member: &str| {
-            let outcome = resolve_member_provider(&MemberProviderParams {
-                fs: &*self.fs,
-                paths: &self.paths,
-                env: &env,
-                member,
-                cli_provider: None,
-                cli_flag_config_profile: None,
-                directory_rule_config_profile: directory_profile.as_deref(),
-                global_default_config_profile: global_profile,
-                home: &self.home,
-                cwd: &self.home,
-                is_time_zone: &is_time_zone,
-                is_readable: &is_readable,
-                parse_url: &parse_url,
-            });
-            match outcome {
-                Ok(MemberProviderOutcome::Selected(None)) => ProviderResolution::ClaudeAccount,
-                Ok(MemberProviderOutcome::Selected(Some(provider))) => {
-                    ProviderResolution::Provider(provider)
-                }
-                Ok(MemberProviderOutcome::Unreadable { named, reason }) => {
-                    ProviderResolution::Unreadable { named, reason }
-                }
-                Err(error) => ProviderResolution::Unreadable {
-                    named: None,
-                    reason: config_fault_of(&error),
-                },
-            }
-        };
+        let members = MemberProviders::load(&*self.fs, &self.paths, &self.home, &self.home)?;
+        let provider_of = |member: &str| members.of(member);
         let (sticky, _) = read_sticky_pick(
             &*self.fs,
             Path::new(&self.paths.usage_picks_file),

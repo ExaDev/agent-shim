@@ -20,8 +20,8 @@ use crate::rc_writes::{
     rc_read_headers, url_encode_segment,
 };
 
-/// Exponential backoff sequence (ms) after stream disconnects or transient 401/5xx failures.
-pub const RC_STREAM_BACKOFF_MS: [u64; 5] = [1_000, 2_000, 5_000, 15_000, 30_000];
+/// How long a failed attachment waits before it is tried again: as long as the protocol itself gives a quiet session.
+pub const RC_STREAM_BACKOFF_MS: u64 = 45_000;
 /// Default presence pulse interval (ms) while an attachment stays connected.
 pub const RC_PRESENCE_INTERVAL_MS: u64 = 30_000;
 /// Maximum buffered line bytes inside [`SseParser`] before guarding against unbounded lines (`4 MiB`).
@@ -531,7 +531,7 @@ pub struct RcStreamHubConfig {
     pub fanout: RcEventFanout,
     pub tracker: Arc<RcSessionTracker>,
     pub store: Option<Arc<dyn RcCredentialStore>>,
-    pub backoff_ms: Vec<u64>,
+    pub backoff_ms: u64,
     pub presence_interval_ms: u64,
     pub log: Arc<dyn Fn(&str) + Send + Sync>,
 }
@@ -554,10 +554,7 @@ pub struct RcStreamHub {
 
 impl RcStreamHub {
     #[must_use]
-    pub fn new(mut cfg: RcStreamHubConfig) -> Arc<Self> {
-        if cfg.backoff_ms.is_empty() {
-            cfg.backoff_ms = RC_STREAM_BACKOFF_MS.to_vec();
-        }
+    pub fn new(cfg: RcStreamHubConfig) -> Arc<Self> {
         Arc::new(Self {
             cfg: Arc::new(cfg),
             inner: Arc::new(Mutex::new(HubInner {
@@ -880,8 +877,7 @@ impl Attachment {
     async fn run(&self, cancel: &watch::Receiver<bool>, wake: &Notify) {
         let mut refused: Option<String> = None;
         let mut retried_unauthorized = false;
-        let mut backoff = self.cfg.backoff_ms.iter().copied();
-        let last_backoff = self.cfg.backoff_ms.last().copied().unwrap_or(0);
+        let backoff = Duration::from_millis(self.cfg.backoff_ms);
         loop {
             let tracked = self
                 .cfg
@@ -903,7 +899,7 @@ impl Attachment {
             };
             if refused.as_ref() == Some(&bearer) {
                 tokio::select! {
-                    () = tokio::time::sleep(Duration::from_millis(last_backoff)) => {}
+                    () = tokio::time::sleep(backoff) => {}
                     () = wake.notified() => {}
                 }
                 continue;
@@ -916,7 +912,6 @@ impl Attachment {
                 Ok(AttemptEnd::Dropped) => {
                     self.log("the stream ended of its own accord, reconnecting");
                     retried_unauthorized = false;
-                    backoff = self.cfg.backoff_ms.iter().copied();
                 }
                 // The session's own client can have refreshed the bearer meanwhile, so one refusal is tried again at once.
                 Ok(AttemptEnd::Unauthorized) if !retried_unauthorized => {
@@ -930,9 +925,8 @@ impl Attachment {
                 Err(error) => {
                     self.log(&format!("attachment failed ({error}); backing off"));
                     retried_unauthorized = false;
-                    let wait = backoff.next().unwrap_or(last_backoff);
                     tokio::select! {
-                        () = tokio::time::sleep(Duration::from_millis(wait)) => {}
+                        () = tokio::time::sleep(backoff) => {}
                         () = wake.notified() => {}
                     }
                 }
@@ -1825,7 +1819,7 @@ mod tests {
             fanout,
             tracker: Arc::clone(&tracker),
             store: Some(Arc::clone(&store) as Arc<dyn RcCredentialStore>),
-            backoff_ms: vec![10_000],
+            backoff_ms: 10_000,
             presence_interval_ms: 60_000,
             log: Arc::new(|_| {}),
         });

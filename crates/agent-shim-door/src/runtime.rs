@@ -86,8 +86,8 @@ use crate::door_client::COMPACT_TIMEOUT_MS;
 use crate::ensure::FRONTDOOR_START_TIMEOUT_MS;
 use crate::events::{
     DoorEventHub, DoorEventPublisher, DoorHealthPublisher, DoorListenerKind, IdentityNameLookup,
-    LaunchEventPublisher, QuotaExpiringPublisher, RcEventFanout, RcSessionEventLog,
-    USAGE_EVENT_SOURCE, rc_fanout_on_door_hub, usage_change_event_of,
+    LaunchEventPublisher, QuotaExpiringPublisher, RC_SESSION_EVENT_LOG_CAPACITY, RcEventFanout,
+    RcSessionEventLog, USAGE_EVENT_SOURCE, rc_fanout_on_door_hub, usage_change_event_of,
 };
 #[cfg(unix)]
 use crate::handover::HandoverFds;
@@ -135,8 +135,8 @@ use crate::rc_sessions::{
     RcTrackerConfig, RealRcSessionRegistryFs, rc_observing_resolver, rc_registry_identities_of,
 };
 use crate::rc_stream::{
-    LateRcStreamDial, RC_PRESENCE_INTERVAL_MS, RcStreamDial, RcStreamHub, RcStreamHubConfig,
-    RealRcStreamDial,
+    LateRcStreamDial, RC_PRESENCE_INTERVAL_MS, RC_STREAM_BACKOFF_MS, RcStreamDial, RcStreamHub,
+    RcStreamHubConfig, RealRcStreamDial,
 };
 use crate::rc_writes::{LateRcEventDial, RcDialTarget, RcEventDial, RealRcEventDial};
 use crate::real_port::{
@@ -149,7 +149,7 @@ use crate::replacement::{
     DoorExitFacts, already_handing_over_line, already_retiring_line, exit_now_line, handover_line,
     retire_line,
 };
-use crate::selector_state::ConfigSelectorState;
+use crate::selector_state::{ConfigSelectorState, MemberProviders};
 use crate::state::{
     DoorFs, FrontDoorLaunch, FrontDoorSession, FsMainLoopRouteStore, RealDoorFs,
     remove_front_door_session, write_front_door_session,
@@ -1124,6 +1124,7 @@ pub fn collect_door_pool_pick(
     now_ms: f64,
     pool_name: &str,
     dir: &str,
+    home: &str,
 ) -> Result<Option<Value>, String> {
     let cfg_fs = DoorConfigFs(Arc::clone(fs));
     let raw_pools = read_pools(&cfg_fs, paths, &is_time_zone).map_err(|e| e.to_string())?;
@@ -1140,6 +1141,8 @@ pub fn collect_door_pool_pick(
         read_sticky_pick(&cfg_fs, Path::new(&paths.usage_picks_file), dir);
     let records = read_identity_records(&StdCorePorts, &paths.identities_dir);
     let id_of = |name: &str| identity_id_in(&records, name).ok().flatten();
+    let members = MemberProviders::load(&cfg_fs, paths, home, dir).map_err(|e| e.to_string())?;
+    let provider_of = |member: &str| members.of(member);
     let graph = rank_pool_graph(&RankPoolGraphInput {
         fs: &cfg_fs,
         paths,
@@ -1151,7 +1154,7 @@ pub fn collect_door_pool_pick(
         resume_context_tokens: None,
         committed_context_tokens: None,
         identity_id_of: &id_of,
-        provider_of: None,
+        provider_of: Some(&provider_of),
     })
     .map_err(|e| e.to_string())?;
     let missing_names: Vec<String> = graph.missing.into_iter().map(|m| m.identity).collect();
@@ -1226,6 +1229,8 @@ pub struct FrontDoorRuntimeHooks {
     pub model_targets: Option<ModelTargetsFn>,
     /// Asks a session's supervisor to move it to the login an account target names.
     pub account_moves: Option<crate::provider_route::AccountMovesFn>,
+    /// Where the credential of a provider that asks for caching is kept between requests.
+    pub credential_cache: Option<crate::provider_route::CredentialCache>,
     pub dns_lookup: Option<Arc<DoorLookup>>,
     pub upstream_for: Option<UpstreamForFn>,
     pub retire: Option<watch::Receiver<bool>>,
@@ -1284,6 +1289,7 @@ pub struct AssembledFrontDoor {
     pub usage_store: Arc<DoorUsageStore>,
     pub observations: Arc<TargetObservationStore>,
     pub rc_tracker: Arc<RcSessionTracker>,
+    pub session_events: RcSessionEventLog,
     pub rc_stream_hub: Arc<RcStreamHub>,
     pub rc_self_host: Option<RealRcSelfHostHandle>,
     pub rc_tap_mirror: Arc<RealRcTapMirror>,
@@ -1700,7 +1706,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
 
     let fanout = rc_fanout_on_door_hub(&RcEventFanout::new(), &events);
     let rc_live_usage = Arc::new(RcLiveUsage::new(&events, Arc::clone(&now_f64)));
-    let session_events = RcSessionEventLog::new(generation.clone(), 500)?;
+    let session_events = RcSessionEventLog::new(generation.clone(), RC_SESSION_EVENT_LOG_CAPACITY)?;
 
     let accounts = Arc::new(CachedAccountReader::new(Arc::clone(&fs), &paths));
     let observations = Arc::new(TargetObservationStore::seed(&fs, &paths));
@@ -1727,7 +1733,11 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         &DoorConfigFs(Arc::clone(&fs)),
         Path::new(&paths.usage_snapshots_dir),
     )
-    .unwrap_or_default();
+    .unwrap_or_else(|error| {
+        // The seed only says what was announced before, so the door serves without it.
+        log(&format!("quota announcements start afresh: {error}"));
+        Vec::new()
+    });
     let quota_expiring = Arc::new(QuotaExpiringPublisher::new(
         &events,
         &initial_snapshots,
@@ -1735,7 +1745,13 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         Arc::clone(&name_lookup),
     ));
 
-    let async_creds = Arc::new(RealAsyncCredentialPort::new(false));
+    let async_creds = Arc::new(RealAsyncCredentialPort::without_cache(
+        home_dir.to_string_lossy(),
+    ));
+    let route_creds = RealAsyncCredentialPort::with_cache(
+        home_dir.to_string_lossy(),
+        hooks.credential_cache.clone(),
+    );
     let shared_cred_resolver = Arc::new(SharedCredentialResolver::new());
     let quota_refresher = Arc::new(QuotaRefresher::new(QuotaRefresherDeps {
         lookup: create_provider_lookup(
@@ -1807,6 +1823,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         ..RcTrackerConfig::default()
     };
     let tracker_events = session_events.clone();
+    let closing_log = session_events.clone();
+    let kept_events = session_events.clone();
     tracker_cfg.hooks.on_transition = Some(Arc::new(move |t| {
         tracker_events.append(t.clone());
     }));
@@ -1864,7 +1882,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         fanout: fanout.clone(),
         tracker: Arc::clone(&rc_tracker),
         store: Some(rc_cred_store),
-        backoff_ms: vec![1_000, 2_000, 5_000, 10_000],
+        backoff_ms: RC_STREAM_BACKOFF_MS,
         presence_interval_ms: RC_PRESENCE_INTERVAL_MS,
         log: Arc::clone(&log),
     });
@@ -2122,8 +2140,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         paths: paths.clone(),
         http_client: Arc::clone(&http_client),
         upstream_fetch: Arc::clone(&upstream_fetch),
-        credentials: Arc::clone(&async_creds)
-            as Arc<dyn crate::provider_route::AsyncCredentialPort>,
+        credentials: Arc::new(route_creds),
         codex_ports,
         env: clean_env.clone(),
         direct_port: Arc::new({
@@ -2447,7 +2464,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let f = Arc::clone(&fs);
             let p = paths.clone();
             let n = Arc::clone(&now_f64);
-            Arc::new(move |pool, dir| collect_door_pool_pick(&f, &p, n(), pool, dir))
+            let home = home_dir.to_string_lossy().into_owned();
+            Arc::new(move |pool, dir| collect_door_pool_pick(&f, &p, n(), pool, dir, &home))
         },
         session_list: {
             let f = Arc::clone(&fs);
@@ -2940,8 +2958,11 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         start_direct_listener,
         close_rc_stream_hub: Arc::new(move || {
             let hub = Arc::clone(&close_hub_ref);
+            let log = closing_log.clone();
             Box::pin(async move {
                 hub.close();
+                // An open event stream waits on the log, and would hold a drain open.
+                log.close();
             })
         }),
         start_watchdog,
@@ -2974,6 +2995,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         usage_store,
         observations,
         rc_tracker,
+        session_events: kept_events,
         rc_stream_hub,
         rc_self_host,
         rc_tap_mirror: tap_mirror,

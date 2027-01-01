@@ -41,7 +41,9 @@ use crate::launcher::LaunchError;
 use crate::launcher::claude::resolve_launch_at;
 use crate::launcher::pool::{real_anthropic_usage_refresher, refresh_stale_pool_members};
 use crate::launcher::provider::offered_target_refs;
-use crate::launcher::real_ports::{RealConfigFs, RealFarmFs, now_epoch_ms};
+use crate::launcher::real_ports::{
+    RealConfigFs, RealCredentialCachePort, RealFarmFs, now_epoch_ms,
+};
 use crate::parse::Parsed;
 use crate::supervise::control::{door_launched_rc_lookup, door_supervised_rc_lookup};
 use crate::supervise::ports::real_running_among_set;
@@ -154,6 +156,7 @@ fn door_hooks(ctx: &CliContext<'_>, idle_shutdown_minutes: Option<u64>) -> Front
         refresh_pool_usage: Some(refresh_pool_usage_hook(ctx)),
         model_targets: Some(model_targets_hook(ctx)),
         account_moves: Some(account_moves_hook(ctx)),
+        credential_cache: Some(Arc::new(RealCredentialCachePort::new(ctx.paths.clone()))),
         ..FrontDoorRuntimeHooks::default()
     }
 }

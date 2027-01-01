@@ -1,6 +1,7 @@
 //! What the host machine knows that pure code cannot: the time zone database and the locale's own time and date patterns.
 
 pub mod anchor;
+mod credential_io;
 pub mod keychain;
 mod real_machine;
 mod real_ports;
@@ -13,6 +14,7 @@ pub use anchor::{
     ANCHOR_SYNTAX, Anchor, AnchorError, WEEKDAYS, anchor_instants, due_anchor, format_anchor,
     machine_time_zone, parse_anchor, wall_time_to_utc_ms, zone_offset_ms,
 };
+pub use credential_io::{person_present, read_secret_file};
 pub use keychain::{
     GO_KEYRING_BASE64_PREFIX, INTERACTIVE_LINE_LIMIT, KEYCHAIN_CACHE_SERVICE,
     KEYCHAIN_ITEM_NOT_FOUND_STATUS, KeychainError, KeychainErrorKind, KeychainLoginPlan,

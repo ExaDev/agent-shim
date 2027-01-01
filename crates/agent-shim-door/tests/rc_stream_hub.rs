@@ -151,7 +151,7 @@ fn attached(host: Host) -> Rig {
         fanout: RcEventFanout::new(),
         tracker: Arc::clone(&tracker),
         store: None,
-        backoff_ms: vec![1_000],
+        backoff_ms: 1_000,
         presence_interval_ms: 3_600_000,
         log: {
             let logged = Arc::clone(&logged);

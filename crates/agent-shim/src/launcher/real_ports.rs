@@ -29,7 +29,6 @@ use agent_shim_core::launcher_core::lock::{
     AcquireIdentityLockParams, IdentityLockError, IdentityLockHandle, acquire_identity_lock,
 };
 use agent_shim_core::path_join::{join_path, resolve_absolute};
-use agent_shim_core::path_norm::expand_tilde;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sha256::{hex, sha256};
 use agent_shim_core::spawn_fault;
@@ -53,8 +52,6 @@ use std::os::unix::process::ExitStatusExt;
 const OWNER_ONLY_FILE_MODE: u32 = 0o600;
 const EXECUTABLE_FILE_MODE: u32 = 0o755;
 const EXECUTE_BITS_MASK: u32 = 0o111;
-#[cfg(unix)]
-const MODE_PERM_MASK: u32 = 0o7777;
 const CTRL_C_BYTE: u8 = 0x03;
 
 /// Longest `claude auth status` invocation.
@@ -1055,41 +1052,9 @@ impl RealCredentialPort {
     }
 }
 
-fn has_desktop_session() -> bool {
-    if cfg!(target_os = "macos") {
-        // SSH sessions without a local GUI session cannot prompt GUI password dialogs.
-        return std::env::var_os("SSH_CONNECTION").is_none()
-            || std::env::var_os("TERM_PROGRAM").is_some();
-    }
-    #[cfg(unix)]
-    {
-        std::env::var_os("DISPLAY").is_some_and(|v| !v.is_empty())
-            || std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
-    }
-    #[cfg(windows)]
-    {
-        true
-    }
-}
-
 impl CredentialPort for RealCredentialPort {
     fn read_secret_file(&self, file_path: &str) -> SecretFileRead {
-        let expanded = expand_tilde(file_path, &self.home);
-        let path = Path::new(&expanded);
-        let Ok(meta) = std::fs::metadata(path) else {
-            return SecretFileRead::Missing;
-        };
-        let Ok(content) = std::fs::read_to_string(path) else {
-            return SecretFileRead::Missing;
-        };
-        #[cfg(unix)]
-        let mode = Some(meta.mode() & MODE_PERM_MASK);
-        #[cfg(not(unix))]
-        let mode = {
-            let _ = meta;
-            None
-        };
-        SecretFileRead::Found { content, mode }
+        agent_shim_host::read_secret_file(file_path, &self.home)
     }
 
     fn run_command(
@@ -1133,11 +1098,7 @@ impl CredentialPort for RealCredentialPort {
     }
 
     fn person_present(&self) -> bool {
-        #[cfg(unix)]
-        let tty = agent_shim_os::tty::isatty_stdin();
-        #[cfg(windows)]
-        let tty = agent_shim_win::console::is_console_stdin();
-        tty || has_desktop_session()
+        agent_shim_host::person_present()
     }
 
     fn cache(&self) -> Option<CredentialCacheEnv<'_>> {
