@@ -39,6 +39,7 @@ mod rest_query;
 pub mod route;
 pub mod runtime;
 pub mod selector_state;
+mod shared_work;
 pub mod splice;
 pub mod state;
 pub mod supervisor;

@@ -46,6 +46,7 @@ use crate::request_scan::{CappedBody, read_capped_body};
 use crate::route::{
     FrontDoorRoute, ModelChoice, RoutedRequest, RoutedResponse, parse_provider_path,
 };
+use crate::shared_work::SharedWork;
 
 /// Request body cap for Antigravity translation mounts (`64 MiB`).
 pub const ANTIGRAVITY_MAX_BODY_BYTES: usize = 67_108_864;
@@ -163,10 +164,11 @@ fn is_agy_keychain_source(res: &CredentialResolution) -> bool {
 }
 
 /// Single-flight `go-keyring-base64:` keychain envelope resolver and refresher for `agy` credentials.
+#[derive(Clone)]
 pub struct AgyCredentialResolver {
     cmd: Arc<dyn AsyncCommandPort>,
     now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
-    in_flight: Mutex<Option<watch::Receiver<Option<CredentialResolution>>>>,
+    resolving: Arc<SharedWork<CredentialResolution>>,
 }
 
 impl fmt::Debug for AgyCredentialResolver {
@@ -182,7 +184,7 @@ impl AgyCredentialResolver {
         Self {
             cmd,
             now_ms,
-            in_flight: Mutex::new(None),
+            resolving: Arc::default(),
         }
     }
 
@@ -267,45 +269,10 @@ impl AgyCredentialResolver {
         if !is_agy_keychain_source(&input) {
             return input;
         }
-        enum AgyRole {
-            Leader(watch::Sender<Option<CredentialResolution>>),
-            Follower(watch::Receiver<Option<CredentialResolution>>),
-            Unlocked,
-        }
-        let role = {
-            let mut guard = self.in_flight.lock().ok();
-            match guard.as_deref_mut() {
-                Some(Some(rx)) => AgyRole::Follower(rx.clone()),
-                Some(opt @ None) => {
-                    let (tx, rx) = watch::channel(None);
-                    *opt = Some(rx);
-                    AgyRole::Leader(tx)
-                }
-                None => AgyRole::Unlocked,
-            }
-        };
-        match role {
-            AgyRole::Leader(tx) => {
-                let res = self.resolve_once(input).await;
-                if let Ok(mut clear) = self.in_flight.lock() {
-                    *clear = None;
-                }
-                let _ = tx.send(Some(res.clone()));
-                res
-            }
-            AgyRole::Follower(mut rx) => loop {
-                if let Some(res) = rx.borrow_and_update().clone() {
-                    return res;
-                }
-                if rx.changed().await.is_err() {
-                    return CredentialResolution::Unavailable {
-                        message: "agy credential refresh cancelled".to_owned(),
-                        exit_code: CREDENTIAL_UNAVAILABLE_EXIT,
-                    };
-                }
-            },
-            AgyRole::Unlocked => self.resolve_once(input).await,
-        }
+        let resolver = self.clone();
+        self.resolving
+            .run("", || async move { resolver.resolve_once(input).await })
+            .await
     }
 }
 

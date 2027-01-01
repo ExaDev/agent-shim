@@ -14,7 +14,6 @@ use bytes::Bytes;
 use http::Method;
 use http::header::CONTENT_LENGTH;
 use serde_json::{Value, json};
-use tokio::sync::watch;
 
 use agent_shim_core::antigravity_core::translate::{AUTO_ALIAS, resolve_antigravity_config};
 use agent_shim_core::check_report::provider_connect_timeout_ms;
@@ -89,6 +88,7 @@ use crate::route::{
     RoutedRequest, RoutedResponse, body_too_large_message, encoded_request_message, error_body,
     is_messages_request, parse_provider_path, without_content_length,
 };
+use crate::shared_work::SharedWork;
 use crate::splice::{
     DroppedLogCache, HttpRequestEditDeps, ServedModelResolution, ServedModels, TextEdit,
     edited_segments, editing_http_request,
@@ -496,14 +496,9 @@ fn credential_coalesce_key(block: &Value, subject: &str, env: &BTreeMap<String, 
 
 /// Coalesces concurrent [`resolve_credential_async`] calls sharing the same credential block
 /// (`shareInFlightResolutions`).
+#[derive(Default)]
 pub struct SharedCredentialResolver {
-    in_flight: Mutex<BTreeMap<String, watch::Receiver<Option<CredentialResolution>>>>,
-}
-
-impl Default for SharedCredentialResolver {
-    fn default() -> Self {
-        Self::new()
-    }
+    resolving: SharedWork<CredentialResolution>,
 }
 
 impl fmt::Debug for SharedCredentialResolver {
@@ -516,9 +511,7 @@ impl fmt::Debug for SharedCredentialResolver {
 impl SharedCredentialResolver {
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            in_flight: Mutex::new(BTreeMap::new()),
-        }
+        Self::default()
     }
 
     pub async fn resolve(
@@ -530,48 +523,11 @@ impl SharedCredentialResolver {
         subject: String,
     ) -> CredentialResolution {
         let key = credential_coalesce_key(raw_block, &subject, &env);
-        enum ResolveRole {
-            Leader(watch::Sender<Option<CredentialResolution>>),
-            Follower(watch::Receiver<Option<CredentialResolution>>),
-            Unlocked,
-        }
-        let role = {
-            let mut guard = self.in_flight.lock().ok();
-            match guard.as_deref_mut() {
-                Some(map) => {
-                    if let Some(rx) = map.get(&key) {
-                        ResolveRole::Follower(rx.clone())
-                    } else {
-                        let (tx, rx) = watch::channel(None);
-                        map.insert(key.clone(), rx);
-                        ResolveRole::Leader(tx)
-                    }
-                }
-                None => ResolveRole::Unlocked,
-            }
-        };
-        match role {
-            ResolveRole::Leader(tx) => {
-                let res = resolve_credential_async(credential, env, port, subject).await;
-                if let Ok(mut rm) = self.in_flight.lock() {
-                    rm.remove(&key);
-                }
-                let _ = tx.send(Some(res.clone()));
-                res
-            }
-            ResolveRole::Follower(mut rx) => loop {
-                if let Some(res) = rx.borrow_and_update().clone() {
-                    return res;
-                }
-                if rx.changed().await.is_err() {
-                    return CredentialResolution::Unavailable {
-                        message: "credential resolution cancelled".to_owned(),
-                        exit_code: 64,
-                    };
-                }
-            },
-            ResolveRole::Unlocked => resolve_credential_async(credential, env, port, subject).await,
-        }
+        self.resolving
+            .run(key, || {
+                resolve_credential_async(credential, env, port, subject)
+            })
+            .await
     }
 }
 
@@ -689,11 +645,6 @@ struct CachedFailureEntry {
     outcome: ServedModelResolution,
 }
 
-struct InFlightServed {
-    refresh: bool,
-    rx: watch::Receiver<Option<ServedModelResolution>>,
-}
-
 /// Shared registry resolving `auto` against each provider's live `/v1/models` endpoint cleanly
 /// with `SERVED_MODEL_MAX_AGE_MS` caching, failure backoff, and in-flight coalescing.
 pub struct LiveServedModelsRegistry {
@@ -701,7 +652,8 @@ pub struct LiveServedModelsRegistry {
     now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
     cache: Mutex<BTreeMap<String, CachedServedEntry>>,
     failures: Mutex<BTreeMap<String, CachedFailureEntry>>,
-    in_flight: Mutex<BTreeMap<String, InFlightServed>>,
+    /// Reads of a provider's list, those that must be fresh under a key of their own.
+    reading: SharedWork<ServedModelResolution>,
     refreshed_at: Mutex<BTreeMap<String, f64>>,
 }
 
@@ -720,7 +672,7 @@ impl LiveServedModelsRegistry {
             now_ms,
             cache: Mutex::new(BTreeMap::new()),
             failures: Mutex::new(BTreeMap::new()),
-            in_flight: Mutex::new(BTreeMap::new()),
+            reading: SharedWork::default(),
             refreshed_at: Mutex::new(BTreeMap::new()),
         }
     }
@@ -861,11 +813,12 @@ impl LiveServedModelsRegistry {
     }
 
     pub async fn resolve(
-        &self,
+        self: &Arc<Self>,
         source: &ServedModelSource,
         refresh: bool,
     ) -> ServedModelResolution {
         let key = Self::cache_key_of(source);
+        let fresh_key = format!("{key}\0fresh");
         loop {
             let now = (self.now_ms)();
             if !refresh
@@ -878,28 +831,14 @@ impl LiveServedModelsRegistry {
                 };
             }
 
-            let pending = {
-                let g = self.in_flight.lock().ok();
-                g.and_then(|m| m.get(&key).map(|p| (p.refresh, p.rx.clone())))
-            };
-            if let Some((pend_refresh, mut rx)) = pending {
-                if !refresh || pend_refresh {
-                    loop {
-                        if let Some(res) = rx.borrow_and_update().clone() {
-                            return res;
-                        }
-                        if rx.changed().await.is_err() {
-                            break;
-                        }
-                    }
+            if let Some(read) = self.reading.join(&fresh_key).await {
+                return read;
+            }
+            if let Some(read) = self.reading.join(&key).await {
+                if refresh {
                     continue;
                 }
-                while rx.borrow_and_update().is_none() {
-                    if rx.changed().await.is_err() {
-                        break;
-                    }
-                }
-                continue;
+                return read;
             }
 
             if let Ok(mut fg) = self.failures.lock()
@@ -927,24 +866,14 @@ impl LiveServedModelsRegistry {
                 }
             }
 
-            let tx = {
-                let Ok(mut ig) = self.in_flight.lock() else {
-                    return self.read_live(source, &key, refresh).await;
-                };
-                if ig.contains_key(&key) {
-                    continue;
-                }
-                let (tx, rx) = watch::channel(None);
-                ig.insert(key.clone(), InFlightServed { refresh, rx });
-                tx
-            };
-
-            let res = self.read_live(source, &key, refresh).await;
-            if let Ok(mut ig) = self.in_flight.lock() {
-                ig.remove(&key);
-            }
-            let _ = tx.send(Some(res.clone()));
-            return res;
+            let (registry, source) = (Arc::clone(self), source.clone());
+            let read_key = if refresh { fresh_key } else { key.clone() };
+            return self
+                .reading
+                .run(read_key, || async move {
+                    registry.read_live(&source, &key, refresh).await
+                })
+                .await;
         }
     }
 }
@@ -3707,6 +3636,7 @@ mod tests {
     use http::HeaderMap;
     use http_body_util::BodyExt;
     use std::net::Ipv4Addr;
+    use tokio::sync::watch;
 
     struct FakeCredPort(Mutex<usize>);
 

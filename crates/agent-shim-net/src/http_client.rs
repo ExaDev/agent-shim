@@ -102,6 +102,38 @@ pub fn channel_body(rx: tokio::sync::mpsc::Receiver<Result<Bytes, io::Error>>) -
     BoxBody::new(ChannelBody { rx })
 }
 
+struct DeadlineBody {
+    body: BoxBody,
+    deadline: Pin<Box<tokio::time::Sleep>>,
+    reason: String,
+}
+
+impl Body for DeadlineBody {
+    type Data = Bytes;
+    type Error = io::Error;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        if self.deadline.as_mut().poll(cx).is_ready() {
+            let late = io::Error::new(io::ErrorKind::TimedOut, self.reason.clone());
+            return Poll::Ready(Some(Err(late)));
+        }
+        Pin::new(&mut self.body).poll_frame(cx)
+    }
+}
+
+/// Wraps `body` so that it fails with `reason` when it has not been read to its end by `deadline`.
+#[must_use]
+pub fn body_by(body: BoxBody, deadline: tokio::time::Instant, reason: String) -> BoxBody {
+    BoxBody::new(DeadlineBody {
+        body,
+        deadline: Box::pin(tokio::time::sleep_until(deadline)),
+        reason,
+    })
+}
+
 /// A streamed body that ends only when its producer says it is complete. When every sender has gone without `ended` having been set, the body fails instead of ending, so the peer sees a truncated response as broken and never as whole.
 struct EndedBody {
     chunks: ChannelBody,

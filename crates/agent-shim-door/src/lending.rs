@@ -12,7 +12,6 @@ use bytes::Bytes;
 use http::header::{AUTHORIZATION, CONTENT_TYPE};
 use http::{HeaderMap, HeaderValue, Method, Request, Response, StatusCode};
 use serde_json::{Map, Value, json};
-use tokio::sync::watch;
 
 use agent_shim_core::credentials::lending::{
     ARTIFACTS_MCP_PATH, ArtifactRoute, CREDENTIALS_FILE, ConnectorEntry, ConnectorLenderList,
@@ -35,6 +34,7 @@ use agent_shim_net::http_client::{BoxBody, empty_body, full_body};
 use crate::codex::{UpstreamFetch, UpstreamRequest};
 use crate::pipeline::MergeConnectorListFn;
 use crate::request_scan::{CappedBody, LendWebSearchFn, read_capped_body};
+use crate::shared_work::SharedWork;
 use crate::state::DoorFs;
 
 /// Maximum request body size read when routing or rewriting an artifact request (`8 MiB`).
@@ -545,8 +545,7 @@ async fn discover_owners(
 #[must_use]
 pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> RewriteForwardedFn {
     let owners = Arc::new(Mutex::new(ArtifactOwnerCache::default()));
-    let discovering: Arc<Mutex<BTreeMap<String, watch::Receiver<bool>>>> =
-        Arc::new(Mutex::new(BTreeMap::new()));
+    let discovering = Arc::new(SharedWork::default());
 
     Arc::new(move |host, req, tunnel_token| {
         let deps = Arc::clone(&deps);
@@ -599,51 +598,24 @@ pub fn artifact_authorization_rewriter(deps: Arc<ArtifactLendingDeps>) -> Rewrit
                         return cached.to_owned();
                     }
 
-                    // Coalesce concurrent discovery per borrower without holding MutexGuard across .await.
-                    enum DiscoveryRole {
-                        Leader(watch::Sender<bool>),
-                        Follower(watch::Receiver<bool>),
-                        Unlocked,
-                    }
-                    let role = {
-                        let mut g = discovering.lock().ok();
-                        match g.as_deref_mut() {
-                            Some(map) => {
-                                if let Some(rx) = map.get(&borrower_id) {
-                                    DiscoveryRole::Follower(rx.clone())
-                                } else {
-                                    let (tx, rx) = watch::channel(false);
-                                    map.insert(borrower_id.clone(), rx);
-                                    DiscoveryRole::Leader(tx)
-                                }
-                            }
-                            None => DiscoveryRole::Unlocked,
-                        }
-                    };
-                    match role {
-                        DiscoveryRole::Leader(tx) => {
-                            discover_owners(
-                                &deps,
-                                &owners,
-                                &borrower_id,
-                                &lenders,
-                                &req_headers,
-                                &own_auth,
-                            )
+                    {
+                        let deps = Arc::clone(&deps);
+                        let owners = Arc::clone(&owners);
+                        let borrower_id = borrower_id.clone();
+                        let lenders = lenders.clone();
+                        discovering
+                            .run(borrower_id.clone(), || async move {
+                                discover_owners(
+                                    &deps,
+                                    &owners,
+                                    &borrower_id,
+                                    &lenders,
+                                    &req_headers,
+                                    &own_auth,
+                                )
+                                .await;
+                            })
                             .await;
-                            if let Ok(mut rm) = discovering.lock() {
-                                rm.remove(&borrower_id);
-                            }
-                            let _ = tx.send(true);
-                        }
-                        DiscoveryRole::Follower(mut rx) => {
-                            while !*rx.borrow_and_update() {
-                                if rx.changed().await.is_err() {
-                                    break;
-                                }
-                            }
-                        }
-                        DiscoveryRole::Unlocked => {}
                     }
 
                     let resolved = owners

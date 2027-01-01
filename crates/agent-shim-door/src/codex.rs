@@ -1,6 +1,6 @@
 //! Codex OAuth (`auth.json`), Sign in with ChatGPT (PKCE / JWKS RS256 / token lifecycle), `codex app-server` JSON-RPC client, upstream client, and Anthropic Messages translation mount.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::future::Future;
 use std::net::Ipv4Addr;
@@ -25,7 +25,7 @@ use agent_shim_core::codex_core::auth::{
     merge_refreshed_tokens, parse_codex_auth_file, parse_token_grant, refresh_token_of_auth,
 };
 use agent_shim_core::codex_core::events::{
-    CodexErrorDetail, SseJsonParser, parse_codex_error_envelope, parse_codex_event,
+    CodexErrorDetail, CodexEvent, SseJsonParser, parse_codex_error_envelope, parse_codex_event,
 };
 use agent_shim_core::codex_core::quota::{
     build_usage_snapshot, quota_headers, retry_after_seconds, unified_quota_headers,
@@ -38,13 +38,14 @@ use agent_shim_core::sha256::{hex, sha256};
 use agent_shim_core::spawn_fault;
 use agent_shim_host::dial_target_of;
 use agent_shim_net::http_client::{
-    BoxBody, HttpTarget, ListenSource, PooledHttpClient, empty_body, full_body,
+    BoxBody, HttpTarget, ListenSource, PooledHttpClient, body_by, empty_body, full_body,
 };
 use agent_shim_net::http_server::{HttpServerHandle, random_uuid_v4, start_http_server};
 use agent_shim_net::x509::{decode_base64url, random_bytes, verify_rs256_jwk};
 
 use crate::request_scan::{CappedBody, read_capped_body};
 use crate::route::{FrontDoorRoute, RoutedRequest, RoutedResponse, parse_provider_path};
+use crate::shared_work::SharedWork;
 
 /// ChatGPT's Codex Responses endpoint.
 pub const CODEX_RESPONSES_URL: &str = "https://chatgpt.com/backend-api/codex/responses";
@@ -302,32 +303,38 @@ impl UpstreamFetch for PooledUpstreamFetch {
                 .map_err(|err| FetchError::Failed(err.to_string()))?;
 
             let send_fut = self.client.send(&target, req);
-            let timeout_dur = init.timeout_ms.map(Duration::from_millis);
+            // The one deadline holds for the head and the body together.
+            let deadline = init.timeout_ms.map(|ms| {
+                let at = tokio::time::Instant::now() + Duration::from_millis(ms);
+                (at, format!("upstream request timed out after {ms}ms"))
+            });
 
             let resp = tokio::select! {
                 biased;
                 () = wait_abort(init.abort.clone()) => {
                     return Err(FetchError::Aborted("request aborted".to_owned()));
                 }
-                () = async {
-                    match timeout_dur {
-                        Some(d) => tokio::time::sleep(d).await,
-                        None => std::future::pending::<()>().await,
+                late = async {
+                    match &deadline {
+                        Some((at, reason)) => {
+                            tokio::time::sleep_until(*at).await;
+                            reason.clone()
+                        }
+                        None => std::future::pending().await,
                     }
-                } => {
-                    return Err(FetchError::Failed(format!(
-                        "upstream request timed out after {}ms",
-                        timeout_dur.map_or(0, |d| d.as_millis())
-                    )));
-                }
+                } => return Err(FetchError::Failed(late)),
                 res = send_fut => res.map_err(|err| FetchError::Failed(err.to_string()))?,
             };
             let status = resp.status().as_u16();
             let headers = btreemap_from_hyper_headers(resp.headers());
+            let body = match deadline {
+                Some((at, reason)) => body_by(resp.into_body(), at, reason),
+                None => resp.into_body(),
+            };
             Ok(UpstreamResponse {
                 status,
                 headers,
-                body: resp.into_body(),
+                body,
             })
         })
     }
@@ -557,53 +564,6 @@ pub trait CodexAuthStore: Send + Sync {
 }
 
 type SharedCredResult = Result<CodexCredentials, CodexAuthError>;
-type InFlightCredSlot = Mutex<Option<watch::Receiver<Option<SharedCredResult>>>>;
-
-async fn coalesce_cred_refresh<F, Fut>(slot: &InFlightCredSlot, work: F) -> SharedCredResult
-where
-    F: FnOnce() -> Fut,
-    Fut: Future<Output = SharedCredResult>,
-{
-    enum RefreshRole {
-        Leader(watch::Sender<Option<SharedCredResult>>),
-        Follower(watch::Receiver<Option<SharedCredResult>>),
-        Unlocked,
-    }
-
-    let role = {
-        let mut guard = slot.lock().ok();
-        match guard.as_deref_mut() {
-            Some(Some(rx)) => RefreshRole::Follower(rx.clone()),
-            Some(opt @ None) => {
-                let (tx, rx) = watch::channel(None);
-                *opt = Some(rx);
-                RefreshRole::Leader(tx)
-            }
-            None => RefreshRole::Unlocked,
-        }
-    };
-
-    match role {
-        RefreshRole::Leader(tx) => {
-            let result = work().await;
-            if let Ok(mut clear) = slot.lock() {
-                *clear = None;
-            }
-            let _ = tx.send(Some(result.clone()));
-            result
-        }
-        RefreshRole::Follower(mut rx) => loop {
-            if let Some(res) = rx.borrow_and_update().clone() {
-                return res;
-            }
-            if rx.changed().await.is_err() {
-                return Err(CodexAuthError("Codex auth refresh cancelled".to_owned()));
-            }
-        },
-        RefreshRole::Unlocked => work().await,
-    }
-}
-
 /// Ports for [`CodexCliAuthStore`].
 pub struct CodexCliAuthPorts {
     pub fs: Arc<dyn CodexAuthFs>,
@@ -621,10 +581,11 @@ impl fmt::Debug for CodexCliAuthPorts {
 }
 
 /// Auth store over `~/.codex/auth.json` with single in-flight refresh coalescing and race detection.
+#[derive(Clone)]
 pub struct CodexCliAuthStore {
     auth_path: PathBuf,
-    ports: CodexCliAuthPorts,
-    in_flight: InFlightCredSlot,
+    ports: Arc<CodexCliAuthPorts>,
+    refreshes: Arc<SharedWork<SharedCredResult>>,
 }
 
 impl fmt::Debug for CodexCliAuthStore {
@@ -640,9 +601,17 @@ impl CodexCliAuthStore {
     pub fn new(auth_path: PathBuf, ports: CodexCliAuthPorts) -> Self {
         Self {
             auth_path,
-            ports,
-            in_flight: Mutex::new(None),
+            ports: Arc::new(ports),
+            refreshes: Arc::default(),
         }
+    }
+
+    /// Refreshes once for every caller that asks while the refresh runs.
+    async fn refresh_once(&self, rejected: &str) -> SharedCredResult {
+        let (store, rejected) = (self.clone(), rejected.to_owned());
+        self.refreshes
+            .run("", || async move { store.do_refresh(&rejected).await })
+            .await
     }
 
     fn read_file(&self) -> Result<Value, CodexAuthError> {
@@ -779,7 +748,7 @@ impl CodexAuthStore for CodexCliAuthStore {
             if let Some(creds) = credentials_of_auth(&doc) {
                 return Ok(creds);
             }
-            coalesce_cred_refresh(&self.in_flight, || self.do_refresh("")).await
+            self.refresh_once("").await
         })
     }
 
@@ -787,9 +756,7 @@ impl CodexAuthStore for CodexCliAuthStore {
         &'a self,
         rejected: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<CodexCredentials, CodexAuthError>> + Send + 'a>> {
-        Box::pin(async move {
-            coalesce_cred_refresh(&self.in_flight, || self.do_refresh(rejected)).await
-        })
+        Box::pin(self.refresh_once(rejected))
     }
 }
 
@@ -1398,12 +1365,13 @@ pub fn format_siwc_file(file: &SiwcFile) -> String {
 }
 
 /// Durable Sign in with ChatGPT credential store over `chatgpt-sign-in.json`.
+#[derive(Clone)]
 pub struct SiwcStore {
     file_path: PathBuf,
     fs: Arc<dyn CodexAuthFs>,
     siwc: Arc<SiwcPorts>,
     temp_suffix: String,
-    in_flight: InFlightCredSlot,
+    refreshes: Arc<SharedWork<SharedCredResult>>,
 }
 
 impl fmt::Debug for SiwcStore {
@@ -1427,8 +1395,19 @@ impl SiwcStore {
             fs,
             siwc,
             temp_suffix: temp_suffix.into(),
-            in_flight: Mutex::new(None),
+            refreshes: Arc::default(),
         }
+    }
+
+    /// Refreshes once for every caller that asks while the refresh runs.
+    async fn refresh_once(&self, rejected: Option<&str>) -> SharedCredResult {
+        let (store, rejected) = (self.clone(), rejected.map(str::to_owned));
+        self.refreshes
+            .run(
+                "",
+                || async move { store.do_refresh(rejected.as_deref()).await },
+            )
+            .await
     }
 
     /// Reads `chatgpt-sign-in.json` if present, validating strictly.
@@ -1544,7 +1523,7 @@ impl CodexAuthStore for SiwcStore {
         Box::pin(async move {
             let (_, grant) = self.load_signed_in()?;
             if grant.expires_at - SIWC_REFRESH_MARGIN_MS <= (self.siwc.now_ms)() {
-                return coalesce_cred_refresh(&self.in_flight, || self.do_refresh(None)).await;
+                return self.refresh_once(None).await;
             }
             Ok(CodexCredentials {
                 access_token: grant.access_token,
@@ -1557,9 +1536,7 @@ impl CodexAuthStore for SiwcStore {
         &'a self,
         rejected: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<CodexCredentials, CodexAuthError>> + Send + 'a>> {
-        Box::pin(async move {
-            coalesce_cred_refresh(&self.in_flight, || self.do_refresh(Some(rejected))).await
-        })
+        Box::pin(self.refresh_once(Some(rejected)))
     }
 }
 
@@ -2942,14 +2919,12 @@ impl CodexRoute {
             if !is_count_tokens_request(&raw_val) {
                 return codex_error_response(400, "not a count_tokens request", BTreeMap::new());
             }
-            let obj = raw_val.as_object();
-            let summary = json!({
-                "system": obj.and_then(|o| o.get("system")).cloned().unwrap_or(Value::Null),
-                "messages": obj.and_then(|o| o.get("messages")).cloned().unwrap_or(Value::Null),
-                "tools": obj.and_then(|o| o.get("tools")).cloned().unwrap_or(Value::Null),
-            })
-            .to_string();
-            let input_tokens = summary.len().div_ceil(CHARS_PER_TOKEN);
+            let counted: Map<String, Value> = ["system", "messages", "tools"]
+                .into_iter()
+                .filter_map(|key| Some((key.to_owned(), raw_val.get(key)?.clone())))
+                .collect();
+            let length = Value::Object(counted).to_string().encode_utf16().count();
+            let input_tokens = length.div_ceil(CHARS_PER_TOKEN);
             let mut h = BTreeMap::new();
             h.insert("Content-Type".to_owned(), "application/json".to_owned());
             return CodexRouteResponse {
@@ -3066,125 +3041,26 @@ impl CodexRoute {
 
         let mut quota = quota_headers(&up_headers);
         quota.extend(unified_quota_headers(&up_headers, false, None));
-        let mut relay = CodexRelay::new(requested_model, translated.tool_names);
-        let random_id = Arc::clone(&upstream_ports.random_id);
-        let log = Arc::clone(&self.ports.log);
-        let now_ms = Arc::clone(&self.ports.now_ms);
-        let streaming = messages_req.stream == Some(true);
-
-        if streaming {
-            let mut headers = quota;
+        let answer = CodexAnswer {
+            events: CodexEvents::new(upstream.body),
+            relay: CodexRelay::new(requested_model, translated.tool_names),
+            random_id: Arc::clone(&upstream_ports.random_id),
+            log: Arc::clone(&self.ports.log),
+            now_ms: Arc::clone(&self.ports.now_ms),
+            started,
+            model: upstream_model,
+            effort: effort_label,
+            abort,
+        };
+        let mut headers = quota;
+        if messages_req.stream == Some(true) {
             headers.insert("Content-Type".to_owned(), "text/event-stream".to_owned());
             headers.insert("Cache-Control".to_owned(), "no-cache".to_owned());
             headers.insert("Connection".to_owned(), "keep-alive".to_owned());
             let (tx, rx) = tokio::sync::mpsc::channel(32);
-            let mut up_body = upstream.body;
-            let abort_rx = abort;
             tokio::spawn(async move {
-                let mut parser = SseJsonParser::new();
-                let mut completed = false;
-                let mut fallback = || format!("msg_{}", random_id());
-                loop {
-                    let next_frame = tokio::select! {
-                        biased;
-                        () = wait_abort(Some(abort_rx.clone())) => return,
-                        f = up_body.frame() => f,
-                    };
-                    match next_frame {
-                        Some(Ok(frame)) => {
-                            let Some(data) = frame.data_ref() else {
-                                continue;
-                            };
-                            for raw in parser.push(data) {
-                                let Some(event) = parse_codex_event(&raw) else {
-                                    continue;
-                                };
-                                let step = relay.push(&event, &mut fallback);
-                                for sse in &step.frames {
-                                    if tx.send(render_sse_frame(sse)).await.is_err() {
-                                        return;
-                                    }
-                                }
-                                if let Some(done) = step.completed {
-                                    let elapsed = (now_ms() - started).max(0.0);
-                                    let stop_reason = done
-                                        .message
-                                        .get("stop_reason")
-                                        .and_then(Value::as_str)
-                                        .unwrap_or("end_turn");
-                                    let u = done.usage.unwrap_or_default();
-                                    log(&format!(
-                                        "{upstream_model} ok {elapsed}ms effort={effort_label} stop={stop_reason} in={} cached={} cache_write={} out={}",
-                                        u.input_tokens,
-                                        u.cached_tokens,
-                                        u.cache_write_tokens,
-                                        u.output_tokens,
-                                    ));
-                                    completed = true;
-                                    break;
-                                }
-                                if let Some(failed) = step.failed {
-                                    log(&format!(
-                                        "{upstream_model} stream error: {}",
-                                        failed.message
-                                    ));
-                                    let (st, msg) =
-                                        relay_failure(&failed.message, failed.code.as_deref());
-                                    let _ = tx.send(error_frame(st, &msg)).await;
-                                    completed = true;
-                                    break;
-                                }
-                            }
-                            if completed {
-                                break;
-                            }
-                        }
-                        Some(Err(err)) => {
-                            if *abort_rx.borrow() {
-                                return;
-                            }
-                            log(&format!("{upstream_model} stream relay failed: {err}"));
-                            let _ = tx
-                                .send(error_frame(502, &format!("stream relay failed: {err}")))
-                                .await;
-                            return;
-                        }
-                        None => break,
-                    }
-                }
-                if !completed {
-                    for raw in parser.finish() {
-                        let Some(event) = parse_codex_event(&raw) else {
-                            continue;
-                        };
-                        let step = relay.push(&event, &mut fallback);
-                        for sse in &step.frames {
-                            if tx.send(render_sse_frame(sse)).await.is_err() {
-                                return;
-                            }
-                        }
-                        if step.completed.is_some() || step.failed.is_some() {
-                            if let Some(failed) = step.failed {
-                                let (st, msg) =
-                                    relay_failure(&failed.message, failed.code.as_deref());
-                                let _ = tx.send(error_frame(st, &msg)).await;
-                            }
-                            completed = true;
-                            break;
-                        }
-                    }
-                }
-                if !completed {
-                    let elapsed = (now_ms() - started).max(0.0);
-                    log(&format!(
-                        "{upstream_model} stream ended without completing after {elapsed}ms"
-                    ));
-                    let _ = tx
-                        .send(error_frame(
-                            502,
-                            "codex backend stream ended without completing",
-                        ))
-                        .await;
+                if let CodexEnd::Failed { status, message } = answer.relay_to(Some(&tx)).await {
+                    let _ = tx.send(error_frame(status, &message)).await;
                 }
             });
             return CodexRouteResponse {
@@ -3194,107 +3070,157 @@ impl CodexRoute {
                 requested_model: None,
             };
         }
-
-        // Non-streaming accumulation.
-        let mut parser = SseJsonParser::new();
-        let mut up_body = upstream.body;
-        let mut fallback = || format!("msg_{}", random_id());
-        loop {
-            let next_frame = tokio::select! {
-                biased;
-                () = wait_abort(Some(abort.clone())) => {
-                    return codex_error_response(499, "client disconnected", BTreeMap::new());
-                }
-                f = up_body.frame() => f,
-            };
-            match next_frame {
-                Some(Ok(frame)) => {
-                    let Some(data) = frame.data_ref() else {
-                        continue;
-                    };
-                    for raw in parser.push(data) {
-                        let Some(event) = parse_codex_event(&raw) else {
-                            continue;
-                        };
-                        let step = relay.push(&event, &mut fallback);
-                        if let Some(done) = step.completed {
-                            let elapsed = (now_ms() - started).max(0.0);
-                            let stop_reason = done
-                                .message
-                                .get("stop_reason")
-                                .and_then(Value::as_str)
-                                .unwrap_or("end_turn");
-                            let u = done.usage.unwrap_or_default();
-                            log(&format!(
-                                "{upstream_model} ok {elapsed}ms effort={effort_label} stop={stop_reason} in={} cached={} cache_write={} out={}",
-                                u.input_tokens,
-                                u.cached_tokens,
-                                u.cache_write_tokens,
-                                u.output_tokens,
-                            ));
-                            let mut headers = quota;
-                            headers
-                                .insert("Content-Type".to_owned(), "application/json".to_owned());
-                            return CodexRouteResponse {
-                                status: 200,
-                                headers,
-                                body: CodexRouteBody::Text(done.message.to_string()),
-                                requested_model: None,
-                            };
-                        }
-                        if let Some(failed) = step.failed {
-                            log(&format!(
-                                "{upstream_model} stream error: {}",
-                                failed.message
-                            ));
-                            let (st, msg) = relay_failure(&failed.message, failed.code.as_deref());
-                            return codex_error_response(st, &msg, BTreeMap::new());
-                        }
-                    }
-                }
-                Some(Err(err)) => {
-                    if *abort.borrow() {
-                        return codex_error_response(499, "client disconnected", BTreeMap::new());
-                    }
-                    log(&format!("{upstream_model} stream relay failed: {err}"));
-                    return codex_error_response(
-                        502,
-                        &format!("stream relay failed: {err}"),
-                        BTreeMap::new(),
-                    );
-                }
-                None => break,
-            }
-        }
-        for raw in parser.finish() {
-            let Some(event) = parse_codex_event(&raw) else {
-                continue;
-            };
-            let step = relay.push(&event, &mut fallback);
-            if let Some(done) = step.completed {
-                let mut headers = quota;
+        match answer.relay_to(None).await {
+            CodexEnd::Completed(message) => {
                 headers.insert("Content-Type".to_owned(), "application/json".to_owned());
-                return CodexRouteResponse {
+                CodexRouteResponse {
                     status: 200,
                     headers,
-                    body: CodexRouteBody::Text(done.message.to_string()),
+                    body: CodexRouteBody::Text(message.to_string()),
                     requested_model: None,
-                };
+                }
             }
-            if let Some(failed) = step.failed {
-                let (st, msg) = relay_failure(&failed.message, failed.code.as_deref());
-                return codex_error_response(st, &msg, BTreeMap::new());
+            CodexEnd::Failed { status, message } => {
+                codex_error_response(status, &message, BTreeMap::new())
+            }
+            CodexEnd::ClientGone => {
+                codex_error_response(499, "client disconnected", BTreeMap::new())
             }
         }
-        let elapsed = (now_ms() - started).max(0.0);
-        log(&format!(
-            "{upstream_model} stream ended without completing after {elapsed}ms"
-        ));
-        codex_error_response(
-            502,
-            "codex backend stream ended without completing",
-            BTreeMap::new(),
-        )
+    }
+}
+
+/// The events of a Codex answer in order, the last of them read though no blank line follows it.
+struct CodexEvents {
+    body: BoxBody,
+    parser: SseJsonParser,
+    read: VecDeque<CodexEvent>,
+    ended: bool,
+}
+
+impl CodexEvents {
+    fn new(body: BoxBody) -> Self {
+        Self {
+            body,
+            parser: SseJsonParser::new(),
+            read: VecDeque::new(),
+            ended: false,
+        }
+    }
+
+    async fn next(&mut self) -> Result<Option<CodexEvent>, String> {
+        loop {
+            if let Some(event) = self.read.pop_front() {
+                return Ok(Some(event));
+            }
+            if self.ended {
+                return Ok(None);
+            }
+            let parsed = match self.body.frame().await {
+                Some(Ok(frame)) => frame
+                    .data_ref()
+                    .map_or_else(Vec::new, |data| self.parser.push(data)),
+                Some(Err(err)) => return Err(err.to_string()),
+                None => {
+                    self.ended = true;
+                    self.parser.finish()
+                }
+            };
+            self.read
+                .extend(parsed.iter().filter_map(parse_codex_event));
+        }
+    }
+}
+
+/// How a Codex answer ended for its client.
+enum CodexEnd {
+    Completed(Value),
+    Failed { status: u16, message: String },
+    ClientGone,
+}
+
+/// A Codex answer being turned into an Anthropic one.
+struct CodexAnswer {
+    events: CodexEvents,
+    relay: CodexRelay,
+    random_id: Arc<dyn Fn() -> String + Send + Sync>,
+    log: Arc<dyn Fn(&str) + Send + Sync>,
+    now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
+    started: f64,
+    model: String,
+    effort: String,
+    abort: watch::Receiver<bool>,
+}
+
+impl CodexAnswer {
+    fn elapsed(&self) -> f64 {
+        ((self.now_ms)() - self.started).max(0.0)
+    }
+
+    fn log(&self, line: &str) {
+        (self.log)(&format!("{} {line}", self.model));
+    }
+
+    /// Reads the answer to its end, sending each frame it becomes to `frames`, and says how it ended.
+    async fn relay_to(mut self, frames: Option<&tokio::sync::mpsc::Sender<String>>) -> CodexEnd {
+        let random_id = Arc::clone(&self.random_id);
+        let mut fallback = || format!("msg_{}", random_id());
+        loop {
+            let event = tokio::select! {
+                biased;
+                () = wait_abort(Some(self.abort.clone())) => return CodexEnd::ClientGone,
+                event = self.events.next() => event,
+            };
+            let event = match event {
+                Ok(Some(event)) => event,
+                Ok(None) => {
+                    let elapsed = self.elapsed();
+                    self.log(&format!(
+                        "stream ended without completing after {elapsed}ms"
+                    ));
+                    return CodexEnd::Failed {
+                        status: 502,
+                        message: "codex backend stream ended without completing".to_owned(),
+                    };
+                }
+                Err(err) => {
+                    let message = format!("stream relay failed: {err}");
+                    self.log(&message);
+                    return CodexEnd::Failed {
+                        status: 502,
+                        message,
+                    };
+                }
+            };
+            let step = self.relay.push(&event, &mut fallback);
+            if let Some(frames) = frames {
+                for frame in &step.frames {
+                    if frames.send(render_sse_frame(frame)).await.is_err() {
+                        return CodexEnd::ClientGone;
+                    }
+                }
+            }
+            if let Some(done) = step.completed {
+                let stop = done.message.get("stop_reason").and_then(Value::as_str);
+                let usage = done.usage.unwrap_or_default();
+                self.log(&format!(
+                    "ok {}ms effort={} stop={} in={} cached={} cache_write={} out={}",
+                    self.elapsed(),
+                    self.effort,
+                    stop.unwrap_or("end_turn"),
+                    usage.input_tokens,
+                    usage.cached_tokens,
+                    usage.cache_write_tokens,
+                    usage.output_tokens,
+                ));
+                return CodexEnd::Completed(done.message);
+            }
+            if let Some(failed) = step.failed {
+                self.log(&format!("stream error: {}", failed.message));
+                let (status, message) = relay_failure(&failed.message, failed.code.as_deref());
+                return CodexEnd::Failed { status, message };
+            }
+        }
     }
 }
 
@@ -3369,6 +3295,16 @@ pub(crate) async fn write_route_response_body(
     }
 }
 
+/// Answers a request whose body could not be read as the invalid request it is.
+async fn refuse_body(response: &dyn RoutedResponse, status: u16, message: &str) {
+    let headers = [("Content-Type".to_owned(), "application/json".to_owned())];
+    response.start(status, headers.into());
+    let error = json!({ "type": "invalid_request_error", "message": message });
+    let body = json!({ "type": "error", "error": error }).to_string();
+    response.write(Bytes::from(body)).await;
+    response.end().await;
+}
+
 impl FrontDoorRoute for CodexRouteMount {
     fn name(&self) -> &str {
         &self.name
@@ -3391,23 +3327,11 @@ impl FrontDoorRoute for CodexRouteMount {
             let body_bytes = match read_capped_body(request.body, CODEX_MAX_BODY_BYTES).await {
                 Ok(CappedBody::Read(b)) => b,
                 Ok(CappedBody::TooLarge) => {
-                    let mut h = BTreeMap::new();
-                    h.insert("Content-Type".to_owned(), "application/json".to_owned());
-                    response.start(413, h);
-                    response
-                        .write(Bytes::from(codex_error_body(413, "request body too large")))
-                        .await;
-                    response.end().await;
+                    refuse_body(response.as_ref(), 413, "request body too large").await;
                     return;
                 }
                 Err(err) => {
-                    let mut h = BTreeMap::new();
-                    h.insert("Content-Type".to_owned(), "application/json".to_owned());
-                    response.start(400, h);
-                    response
-                        .write(Bytes::from(codex_error_body(400, &err)))
-                        .await;
-                    response.end().await;
+                    refuse_body(response.as_ref(), 400, &err).await;
                     return;
                 }
             };

@@ -55,13 +55,13 @@ use agent_shim_host::{dial_target_of, parse_url};
 use http::Method;
 use http_body_util::BodyExt;
 use serde_json::{Map, Value, json};
-use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
 use crate::codex::{CodexAuthStore, UpstreamFetch, UpstreamRequest, extract_pathname};
 use crate::provider_route::{
     AsyncCredentialPort, DoorConfigFs, SharedCredentialResolver, parse_credential_block,
 };
+use crate::shared_work::SharedWork;
 use crate::state::{
     DoorFs, is_transient_read_error, read_front_door_codex_record, read_front_door_state,
 };
@@ -2485,10 +2485,11 @@ pub struct QuotaRefresherDeps {
 }
 
 /// Deduplicated, cooldown-guarded provider quota refresher.
+#[derive(Clone)]
 pub struct QuotaRefresher {
     deps: Arc<QuotaRefresherDeps>,
-    in_flight: Mutex<BTreeMap<String, watch::Receiver<Option<QuotaRefreshOutcome>>>>,
-    failed_at: Mutex<BTreeMap<String, f64>>,
+    refreshing: Arc<SharedWork<QuotaRefreshOutcome>>,
+    failed_at: Arc<Mutex<BTreeMap<String, f64>>>,
 }
 
 impl fmt::Debug for QuotaRefresher {
@@ -2502,8 +2503,8 @@ impl QuotaRefresher {
     pub fn new(deps: QuotaRefresherDeps) -> Self {
         Self {
             deps: Arc::new(deps),
-            in_flight: Mutex::new(BTreeMap::new()),
-            failed_at: Mutex::new(BTreeMap::new()),
+            refreshing: Arc::default(),
+            failed_at: Arc::default(),
         }
     }
 
@@ -2570,65 +2571,44 @@ impl QuotaRefresher {
         };
         let key = format!("{identity}\0{provider}");
 
-        let (owner_tx, mut peer_rx) = {
-            let Ok(mut guard) = self.in_flight.lock() else {
-                return QuotaRefreshOutcome::Failed("quota refresher lock poisoned".to_owned());
-            };
-            if let Some(rx) = guard.get(&key) {
-                (None, Some(rx.clone()))
-            } else {
-                if !force {
-                    let now = (self.deps.now_ms)();
-                    if let Ok(failed) = self.failed_at.lock()
-                        && let Some(&at) = failed.get(&key)
-                        && now - at < (QUOTA_REQUEST_TIMEOUT_MS as f64)
+        if let Some(outcome) = self.refreshing.join(&key).await {
+            return outcome;
+        }
+        if !force {
+            let now = (self.deps.now_ms)();
+            if let Ok(failed) = self.failed_at.lock()
+                && let Some(&at) = failed.get(&key)
+                && now - at < (QUOTA_REQUEST_TIMEOUT_MS as f64)
+            {
+                return QuotaRefreshOutcome::Fresh;
+            }
+            match (self.deps.read_quota)(identity, provider) {
+                Ok(Some(stored)) => {
+                    if let Some(obs_ms) = parse_iso_ms(&stored.observed_at)
+                        && now - obs_ms < quota_freshness_ms(&stored)
                     {
                         return QuotaRefreshOutcome::Fresh;
                     }
-                    match (self.deps.read_quota)(identity, provider) {
-                        Ok(Some(stored)) => {
-                            if let Some(obs_ms) = parse_iso_ms(&stored.observed_at)
-                                && now - obs_ms < quota_freshness_ms(&stored)
-                            {
-                                return QuotaRefreshOutcome::Fresh;
-                            }
-                        }
-                        Ok(None) => {}
-                        Err(message) => {
-                            (self.deps.log)(&format!(
-                                "usage: quota refresh for {identity} via {provider} failed: {message}"
-                            ));
-                            return QuotaRefreshOutcome::Failed(message);
-                        }
-                    }
                 }
-                let (tx, rx) = watch::channel(None);
-                guard.insert(key.clone(), rx);
-                (Some(tx), None)
-            }
-        };
-
-        if let Some(ref mut rx) = peer_rx {
-            loop {
-                if let Some(outcome) = rx.borrow_and_update().clone() {
-                    return outcome;
-                }
-                if rx.changed().await.is_err() {
-                    return QuotaRefreshOutcome::Failed("quota refresh cancelled".to_owned());
+                Ok(None) => {}
+                Err(message) => {
+                    (self.deps.log)(&format!(
+                        "usage: quota refresh for {identity} via {provider} failed: {message}"
+                    ));
+                    return QuotaRefreshOutcome::Failed(message);
                 }
             }
         }
 
-        let outcome = self
-            .fetch_now(identity, provider, &lookup, adapter, &key)
-            .await;
-        if let Ok(mut guard) = self.in_flight.lock() {
-            guard.remove(&key);
-        }
-        if let Some(tx) = owner_tx {
-            let _ = tx.send(Some(outcome.clone()));
-        }
-        outcome
+        let refresher = self.clone();
+        let (identity, provider) = (identity.to_owned(), provider.to_owned());
+        self.refreshing
+            .run(key.clone(), || async move {
+                refresher
+                    .fetch_now(&identity, &provider, &lookup, adapter, &key)
+                    .await
+            })
+            .await
     }
 }
 
@@ -2833,10 +2813,11 @@ pub struct AnthropicUsageRefresherDeps {
 }
 
 /// Refreshes stale Anthropic rate-limit windows up to configured concurrency.
+#[derive(Clone)]
 pub struct AnthropicUsageRefresher {
     deps: Arc<AnthropicUsageRefresherDeps>,
-    in_flight: Mutex<BTreeMap<String, watch::Receiver<Option<AnthropicRefreshOutcome>>>>,
-    failed_at: Mutex<BTreeMap<String, f64>>,
+    refreshing: Arc<SharedWork<AnthropicRefreshOutcome>>,
+    failed_at: Arc<Mutex<BTreeMap<String, f64>>>,
 }
 
 impl fmt::Debug for AnthropicUsageRefresher {
@@ -2851,8 +2832,8 @@ impl AnthropicUsageRefresher {
     pub fn new(deps: AnthropicUsageRefresherDeps) -> Self {
         Self {
             deps: Arc::new(deps),
-            in_flight: Mutex::new(BTreeMap::new()),
-            failed_at: Mutex::new(BTreeMap::new()),
+            refreshing: Arc::default(),
+            failed_at: Arc::default(),
         }
     }
 
@@ -2897,40 +2878,13 @@ impl AnthropicUsageRefresher {
 
     /// Probes and records one identity regardless of freshness, coalescing concurrent calls.
     pub async fn refresh(&self, identity: &str) -> AnthropicRefreshOutcome {
-        let (owner_tx, mut peer_rx) = {
-            let Ok(mut guard) = self.in_flight.lock() else {
-                return AnthropicRefreshOutcome::Failed("refresher lock poisoned".to_owned());
-            };
-            if let Some(rx) = guard.get(identity) {
-                (None, Some(rx.clone()))
-            } else {
-                let (tx, rx) = watch::channel(None);
-                guard.insert(identity.to_owned(), rx);
-                (Some(tx), None)
-            }
-        };
-
-        if let Some(ref mut rx) = peer_rx {
-            loop {
-                if let Some(outcome) = rx.borrow_and_update().clone() {
-                    return outcome;
-                }
-                if rx.changed().await.is_err() {
-                    return AnthropicRefreshOutcome::Failed(
-                        "Anthropic usage refresh cancelled".to_owned(),
-                    );
-                }
-            }
-        }
-
-        let outcome = self.fetch_now(identity).await;
-        if let Ok(mut guard) = self.in_flight.lock() {
-            guard.remove(identity);
-        }
-        if let Some(tx) = owner_tx {
-            let _ = tx.send(Some(outcome.clone()));
-        }
-        outcome
+        let (refresher, member) = (self.clone(), identity.to_owned());
+        self.refreshing
+            .run(
+                identity,
+                || async move { refresher.fetch_now(&member).await },
+            )
+            .await
     }
 
     /// Refreshes all stale members in `members` (up to `concurrency` concurrent probes).
