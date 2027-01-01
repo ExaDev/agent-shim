@@ -410,6 +410,9 @@ impl CachedAntigravityQuotaSource {
 // Cloud Code / Gemini / Vertex AI Upstream
 // ---------------------------------------------------------------------------
 
+/// How long the backend may say nothing, before its first byte or between two, which is what Node's `fetch` allows. An answer may take any time in all.
+const UPSTREAM_SILENCE: Duration = Duration::from_secs(300);
+
 /// HTTP refusal from Google Cloud Code / Gemini / Vertex AI.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AntigravityUpstreamError {
@@ -536,18 +539,25 @@ pub async fn call_cloud_antigravity(
     let request_id = format!("agent/{}/{ts_int}/1", random_uuid_v4());
     let body = build_cloud_request_body(config, model, request, &request_id);
 
-    let resp = fetch
-        .fetch(
-            &url,
-            UpstreamRequest {
-                method: Method::POST,
-                headers,
-                body: Some(body),
-                timeout_ms: Some(300_000),
-                abort: abort.clone(),
-            },
-        )
+    let calling = fetch.fetch(
+        &url,
+        UpstreamRequest {
+            method: Method::POST,
+            headers,
+            body: Some(body),
+            timeout_ms: None,
+            abort: abort.clone(),
+        },
+    );
+    let silent = || {
+        AntigravityCallError::Transport(format!(
+            "the backend said nothing for {}s",
+            UPSTREAM_SILENCE.as_secs()
+        ))
+    };
+    let resp = tokio::time::timeout(UPSTREAM_SILENCE, calling)
         .await
+        .map_err(|_| silent())?
         .map_err(|e| match e {
             FetchError::Aborted(_) => AntigravityCallError::Aborted,
             FetchError::Failed(msg) => AntigravityCallError::Transport(msg),
@@ -577,6 +587,11 @@ pub async fn call_cloud_antigravity(
                 biased;
                 () = wait_abort(abort.clone()) => {
                     let _ = tx.send(Err(AntigravityCallError::Aborted)).await;
+                    return;
+                }
+                () = tx.closed() => return,
+                () = tokio::time::sleep(UPSTREAM_SILENCE) => {
+                    let _ = tx.send(Err(silent())).await;
                     return;
                 }
                 f = up_body.frame() => f,
@@ -851,7 +866,7 @@ pub async fn call_local_antigravity(
     }
     .map_err(AntigravityCallError::Transport)?;
 
-    conn.send(json!({
+    let initialize = json!({
         "jsonrpc": "2.0",
         "id": 1,
         "method": "initialize",
@@ -859,11 +874,8 @@ pub async fn call_local_antigravity(
             "protocolVersion": "1.0",
             "clientInfo": { "name": "agent-shim", "version": "1.0" },
         }
-    }))
-    .await
-    .map_err(AntigravityCallError::Transport)?;
-
-    conn.send(json!({
+    });
+    let prompt = json!({
         "jsonrpc": "2.0",
         "id": 2,
         "method": "session/prompt",
@@ -871,9 +883,13 @@ pub async fn call_local_antigravity(
             "model": model,
             "request": request,
         }
-    }))
-    .await
-    .map_err(AntigravityCallError::Transport)?;
+    });
+    for message in [initialize, prompt] {
+        if let Err(err) = conn.send(message).await {
+            conn.close().await;
+            return Err(AntigravityCallError::Transport(err));
+        }
+    }
 
     let (tx, rx) = mpsc::channel(32);
     tokio::spawn(async move {
@@ -881,6 +897,8 @@ pub async fn call_local_antigravity(
             let line = tokio::select! {
                 biased;
                 () = wait_abort(abort.clone()) => break,
+                // The answer is complete, and the agent may keep its side open.
+                () = tx.closed() => break,
                 l = conn.next_line() => l,
             };
             let Some(line) = line else {
