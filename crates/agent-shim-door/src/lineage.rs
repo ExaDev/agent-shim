@@ -291,4 +291,34 @@ mod tests {
 
         assert!(lineage_of(br#"{"model":"x"}"#).is_none());
     }
+
+    #[test]
+    fn a_body_no_conversation_could_be_has_no_lineage() {
+        let body = |messages: &str| format!(r#"{{"model":"m","messages":[{messages}]}}"#);
+        let said = |content: &str| body(&format!(r#"{{"role":"user","content":{content}}}"#));
+        let repeated = |item: &str, count: usize| vec![item; count].join(",");
+
+        let many = lineage_of(body(&repeated("{}", 90_000)).as_bytes()).unwrap();
+        assert!(many.parent_key.is_some_and(|parent| parent != many.own_key));
+        for (what, body) in [
+            (
+                "nesting",
+                said(&format!("{}{}", "[".repeat(100_000), "]".repeat(100_000))),
+            ),
+            (
+                "messages",
+                body(&repeated("{}", MESSAGES_PER_REQUEST_LIMIT + 1)),
+            ),
+            (
+                "bytes",
+                said(&format!("\"{}\"", "a".repeat(LINEAGE_BODY_BYTES_LIMIT))),
+            ),
+            (
+                "tokens",
+                said(&format!("[{}]", repeated("1", CONTEXT_WINDOW_TOKENS + 1))),
+            ),
+        ] {
+            assert!(lineage_of(body.as_bytes()).is_none(), "too much {what}");
+        }
+    }
 }

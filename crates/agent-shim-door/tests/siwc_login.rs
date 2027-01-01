@@ -12,10 +12,10 @@ use agent_shim_core::doctor::checks::{SiwcFile, SiwcGrant};
 #[cfg(unix)]
 use agent_shim_door::codex::RealCodexAuthFs;
 use agent_shim_door::codex::{
-    CallbackListener, CodexAuthFs, FetchError, LoopbackCallbackListener, SIWC_JWKS_URL,
-    SIWC_PLAN_SCOPE, SIWC_REVOKE_URL, SIWC_TOKEN_URL, SiwcError, SiwcLoginPorts, SiwcPorts,
-    SiwcStore, UpstreamFetch, UpstreamRequest, UpstreamResponse, parse_callback, run_siwc_login,
-    run_siwc_logout, verify_id_token,
+    CallbackListener, CodexAuthFs, CodexAuthStore, FetchError, LoopbackCallbackListener,
+    SIWC_JWKS_URL, SIWC_PLAN_SCOPE, SIWC_REVOKE_URL, SIWC_TOKEN_URL, SiwcError, SiwcLoginPorts,
+    SiwcPorts, SiwcStore, UpstreamFetch, UpstreamRequest, UpstreamResponse, parse_callback,
+    run_siwc_login, run_siwc_logout, verify_id_token,
 };
 use bytes::Bytes;
 use serde_json::{Value, json};
@@ -616,4 +616,127 @@ fn the_sign_in_file_is_owner_only_and_its_directory_is_left_as_it_is() {
         Err("EISDIR: illegal operation on a directory, read".to_owned())
     );
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+const SIGN_IN: &str = "/state/chatgpt-sign-in.json";
+
+/// A stored sign-in whose access token is `access` and lasts until `expires_at`.
+fn signed_in(access: &str, expires_at: f64) -> SiwcFile {
+    SiwcFile {
+        registered_client_id: Some("registered".to_owned()),
+        grant: Some(SiwcGrant {
+            client_id: "registered".to_owned(),
+            sub: "subject".to_owned(),
+            email: None,
+            id_token: "id".to_owned(),
+            access_token: access.to_owned(),
+            refresh_token: "fake-refresh-old".to_owned(),
+            scopes: vec![SIWC_PLAN_SCOPE.to_owned()],
+            expires_at,
+        }),
+    }
+}
+
+/// A store over `fs` whose refresh is answered by `answer`.
+fn stored(
+    fs: &Arc<MemFs>,
+    answer: impl Fn() -> (u16, String) + Send + Sync + 'static,
+) -> (SiwcStore, Arc<Issuer>) {
+    let fetch = issuer(move |_, _| Ok(answer()));
+    let files = Arc::clone(fs) as Arc<dyn CodexAuthFs>;
+    let store = SiwcStore::new(SIGN_IN.into(), files, siwc_ports(Arc::clone(&fetch)), "s1");
+    (store, fetch)
+}
+
+fn refreshed() -> (u16, String) {
+    (200, grant_answer("id-new", SIWC_PLAN_SCOPE, ""))
+}
+
+#[tokio::test]
+async fn a_login_is_refreshed_once_for_everyone_and_only_when_it_runs_out() {
+    let fs = Arc::new(MemFs::default());
+    let (store, fetch) = stored(&fs, refreshed);
+    store
+        .write(&signed_in("fake-access-old", NOW_MS + 3_600_000.0))
+        .unwrap();
+    let fresh = store.current().await.unwrap();
+    assert_eq!(
+        (fresh.access_token.as_str(), fresh.account_id),
+        ("fake-access-old", None)
+    );
+    assert!(fetch.calls.lock().unwrap().is_empty());
+
+    store.write(&signed_in("fake-access-old", NOW_MS)).unwrap();
+    let (one, two) = tokio::join!(store.current(), store.current());
+    assert_eq!(one.unwrap().access_token, "fake-access");
+    assert_eq!(two.unwrap().access_token, "fake-access");
+    assert_eq!(fetch.calls.lock().unwrap().len(), 1);
+    let kept = store.read().unwrap().unwrap();
+    assert_eq!(kept.registered_client_id.as_deref(), Some("registered"));
+    assert_eq!(kept.grant.unwrap().refresh_token, "fake-refresh");
+
+    // A token another process has already replaced is not refreshed again.
+    let replaced = store.refresh("fake-access-old").await.unwrap();
+    assert_eq!(replaced.access_token, "fake-access");
+    assert_eq!(fetch.calls.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_sign_in_or_out_during_a_refresh_outlives_it() {
+    let other = signed_in("fake-access-other", NOW_MS + 3_600_000.0);
+    let signed_out = SiwcFile {
+        grant: None,
+        ..signed_in("", 0.0)
+    };
+    for (meanwhile, expected) in [(other, Some("fake-access-other")), (signed_out, None)] {
+        let fs = Arc::new(MemFs::default());
+        let (store, _) = stored(&fs, refreshed);
+        store.write(&meanwhile).unwrap();
+        let written = fs.files.lock().unwrap()[Path::new(SIGN_IN)].clone();
+        let (during, text) = (Arc::clone(&fs), written.clone());
+        let (store, _) = stored(&fs, move || {
+            during
+                .files
+                .lock()
+                .unwrap()
+                .insert(SIGN_IN.into(), text.clone());
+            refreshed()
+        });
+        store.write(&signed_in("fake-access-old", NOW_MS)).unwrap();
+        let answer = store.refresh("fake-access-old").await;
+        match expected {
+            Some(token) => assert_eq!(answer.unwrap().access_token, token),
+            None => assert!(
+                answer
+                    .unwrap_err()
+                    .0
+                    .contains("no Sign in with ChatGPT login")
+            ),
+        }
+        assert_eq!(fs.files.lock().unwrap()[Path::new(SIGN_IN)], written);
+    }
+}
+
+#[tokio::test]
+async fn a_login_that_cannot_be_used_says_to_sign_in_and_shows_no_token() {
+    let fs = Arc::new(MemFs::default());
+    let (store, _) = stored(&fs, || (400, r#"{"error":"invalid_grant"}"#.to_owned()));
+    let absent = store.current().await.unwrap_err().0;
+    store
+        .write(&SiwcFile {
+            grant: None,
+            ..signed_in("", 0.0)
+        })
+        .unwrap();
+    let registered_only = store.current().await.unwrap_err().0;
+    store.write(&signed_in("fake-access-old", NOW_MS)).unwrap();
+    let refused = store.current().await.unwrap_err().0;
+    let mut unplanned = signed_in("fake-access-old", NOW_MS);
+    unplanned.grant.as_mut().unwrap().scopes.clear();
+    store.write(&unplanned).unwrap();
+    let not_allowed = store.current().await.unwrap_err().0;
+    for message in [absent, registered_only, refused, not_allowed] {
+        assert!(message.contains("agent-shim codex login"), "{message}");
+        assert!(!message.contains("fake-"), "{message}");
+    }
 }

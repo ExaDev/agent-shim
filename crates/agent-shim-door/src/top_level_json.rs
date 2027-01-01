@@ -457,4 +457,19 @@ mod tests {
         assert!(walk_top_level_members(br#"{"a": [1, 2,]}"#).is_none());
         assert!(walk_top_level_members(b"{\"a\": \"unterminated}").is_none());
     }
+
+    #[test]
+    fn a_value_nested_deeper_than_a_call_stack_holds_is_walked() {
+        let depth = 1_000_000;
+        let body = format!(
+            r#"{{"a":{}{},"model":"m"}}"#,
+            "[".repeat(depth),
+            "]".repeat(depth)
+        );
+        assert_eq!(
+            walk_top_level_members(body.as_bytes()).map(|members| members.len()),
+            Some(2)
+        );
+        assert!(top_level_model(body.as_bytes()).is_some_and(|model| model.decoded == "m"));
+    }
 }
