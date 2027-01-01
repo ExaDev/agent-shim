@@ -2294,16 +2294,16 @@ fn map_rename_error(error: IdentityRenameError) -> DoorApiError {
     }
 }
 
-/// Removes identity `name` with the guards `identity remove` applies: no unfinished rename holds it, and its resync lock is held, after the names lock, so a launch resyncing it is never deleted from under. Returns the id it was stored under.
-fn remove_identity_locked(
-    fs: &DoorConfigFs,
+/// Removes identity `name` with the guards `identity remove` applies: no unfinished rename holds it, and its resync lock is held, after the names lock, so a launch resyncing it is never deleted from under. Returns the id it was stored under, with the names lock still held: until what else is kept under the id is gone, no new identity may take it.
+fn remove_identity_locked<'a>(
+    fs: &'a DoorConfigFs,
     paths: &LayoutPaths,
     deps: &DoorApiDeps,
     name: &str,
     pid: u32,
     token: &str,
-) -> Result<String, DoorApiError> {
-    let _guard = door_names_lock(fs, paths, deps, pid, token)?;
+) -> Result<(String, DoorNamesLock<'a>), DoorApiError> {
+    let names = door_names_lock(fs, paths, deps, pid, token)?;
     remove_settled_name_renames(fs, paths);
     guard_identity_remove_name(fs, paths, name).map_err(map_rename_error)?;
     let id = identity_id_of(fs, paths, name)
@@ -2356,7 +2356,7 @@ fn remove_identity_locked(
         token,
     );
     resync.release(&farm_fs);
-    removed.map_err(map_store_error)
+    removed.map(|id| (id, names)).map_err(map_store_error)
 }
 
 fn identity_exists_on_disk(
@@ -2654,7 +2654,7 @@ async fn run_config_procedure(
                 confirm,
                 &format!("identity \"{name}\", its directory, and {REMOVED_STATE}"),
             )?;
-            let removed_id = remove_identity_locked(&fs, paths, deps, name, pid, &tok)?;
+            let (removed_id, _names) = remove_identity_locked(&fs, paths, deps, name, pid, &tok)?;
             if deps.keychain.is_darwin() {
                 let owner = identity_cache_key(&removed_id);
                 deps.keychain

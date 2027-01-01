@@ -17,10 +17,10 @@ use agent_shim_core::resolve::pipeline::{ResolveDecisionsInput, resolve_decision
 use agent_shim_core::resolve::walk::CascadeInput;
 use agent_shim_core::usage::windows::UsageSnapshot;
 use agent_shim_door::control_api::{
-    AgentTreeSessionItem, BoxFuture, DOOR_API_PROCEDURES, DoorApiDeps, NoopDoorKeychainPort,
-    RcAnswerDecision, RcCommandResult, RcControlDeps, RcFailure, RcLifecycleResult,
-    RcReadFileOptions, RcRuntimePort, RcSessionCommandOptions, RcTitleResult, RcWriteResult,
-    create_door_api_surface, create_rc_control_surface,
+    AgentTreeSessionItem, BoxFuture, ConfigKeychainError, DOOR_API_PROCEDURES, DoorApiDeps,
+    DoorKeychainPort, NoopDoorKeychainPort, RcAnswerDecision, RcCommandResult, RcControlDeps,
+    RcFailure, RcLifecycleResult, RcReadFileOptions, RcRuntimePort, RcSessionCommandOptions,
+    RcTitleResult, RcWriteResult, create_door_api_surface, create_rc_control_surface,
 };
 use agent_shim_door::door_client::{DoorClient, DoorSseEvent, FrontDoorClientError};
 use agent_shim_door::events::{
@@ -1366,6 +1366,56 @@ async fn identity_remove_refuses_while_a_launch_holds_the_resync_lock() {
 #[tokio::test]
 async fn identity_add_waits_its_turn_behind_the_names_lock() {
     let h = TestDoorHarness::start("add-names-lock", 64).await;
+/// A Keychain that notes whether the identity names lock was held when an entry was deleted from it.
+struct LockWatchingKeychain {
+    lock: PathBuf,
+    held: Arc<Mutex<Vec<(String, bool)>>>,
+}
+
+impl DoorKeychainPort for LockWatchingKeychain {
+    fn is_darwin(&self) -> bool {
+        true
+    }
+    fn delete_cache<'a>(
+        &'a self,
+        owner: &'a str,
+        _name: &'a str,
+    ) -> BoxFuture<'a, Result<(), ConfigKeychainError>> {
+        let held = (owner.to_owned(), self.lock.exists());
+        self.held.lock().unwrap().push(held);
+        Box::pin(async { Ok(()) })
+    }
+}
+
+#[tokio::test]
+async fn a_removed_identitys_id_is_free_only_once_its_keychain_entry_is_gone() {
+    let held = Arc::new(Mutex::new(Vec::new()));
+    let h = TestDoorHarness::start_with("remove-keychain", 64, |deps| {
+        deps.keychain = Arc::new(LockWatchingKeychain {
+            lock: Path::new(&deps.paths.root).join(".identity-names.lock"),
+            held: Arc::clone(&held),
+        });
+    })
+    .await;
+    for (call, input) in [
+        ("identity/add", json!({ "name": "alpha" })),
+        (
+            "identity/remove",
+            json!({ "name": "alpha", "confirm": true }),
+        ),
+    ] {
+        let path = format!("config/{call}");
+        h.client.call_rpc(&path, Some(&input)).await.expect(call);
+    }
+    assert_eq!(*held.lock().unwrap(), [("identity alpha".to_owned(), true)]);
+    assert!(
+        !Path::new(&h.paths.root)
+            .join(".identity-names.lock")
+            .exists()
+    );
+    h.close().await;
+}
+
     std::fs::create_dir_all(&h.paths.root).expect("create the root");
     let record = json!({
         "identity": "identity-names",
