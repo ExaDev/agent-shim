@@ -114,7 +114,7 @@ fn raw<'a>(path: Option<&'a str>, body: String) -> Sent<'a> {
 /// Stores a catalogue for `name` as one fetched under the settings its file has now.
 fn store_catalogue(world: &World, name: &str, definition: &Value, models: &[&str]) {
     let directory = Path::new(&world.paths.catalogue_dir);
-    std::fs::create_dir_all(directory).unwrap();
+    std::fs::create_dir_all(directory.join("settings")).unwrap();
     let fetched_at = 1_000;
     let listed: Vec<Value> = models.iter().map(|id| json!({ "id": id })).collect();
     std::fs::write(
@@ -124,7 +124,7 @@ fn store_catalogue(world: &World, name: &str, definition: &Value, models: &[&str
     )
     .unwrap();
     std::fs::write(
-        directory.join(format!("{name}.settings.json")),
+        directory.join("settings").join(format!("{name}.json")),
         json!({ "settings": catalogue_settings_fingerprint(definition), "fetchedAt": fetched_at })
             .to_string(),
     )

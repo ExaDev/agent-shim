@@ -36,7 +36,8 @@ use agent_shim_core::families::{
 };
 use agent_shim_core::launcher_core::catalogue::{
     CATALOGUE_REFRESH_TIMEOUT_MS, CatalogueCache, CatalogueDigest, CatalogueModel,
-    catalogue_matches_settings, filter_catalogue, parse_catalogue_cache, parse_catalogue_settings,
+    catalogue_cache_path, catalogue_matches_settings, catalogue_settings_path, filter_catalogue,
+    parse_catalogue_cache, parse_catalogue_settings,
 };
 use agent_shim_core::launcher_core::model_picker::provider_model_rows;
 use agent_shim_core::models::{
@@ -878,7 +879,7 @@ struct ParsedCatalogueEntry {
     digest: Option<CatalogueDigest>,
 }
 
-/// Stat-cached reader over `<catalogueDir>/<provider>.json` & `.settings.json`.
+/// Stat-cached reader over `<catalogueDir>/<provider>.json` and `<catalogueDir>/settings/<provider>.json`.
 pub struct CachingCatalogueModels {
     fs: Arc<dyn DoorFs>,
     catalogue_dir: PathBuf,
@@ -904,11 +905,18 @@ impl CachingCatalogueModels {
     }
 
     fn cache_path(&self, name: &str) -> PathBuf {
-        self.catalogue_dir.join(format!("{name}.json"))
+        PathBuf::from(catalogue_cache_path(
+            &self.catalogue_dir.to_string_lossy(),
+            name,
+            None,
+        ))
     }
 
     fn digest_path(&self, name: &str) -> PathBuf {
-        self.catalogue_dir.join(format!("{name}.settings.json"))
+        PathBuf::from(catalogue_settings_path(
+            &self.catalogue_dir.to_string_lossy(),
+            name,
+        ))
     }
 
     fn revision_of(&self, name: &str) -> Option<String> {

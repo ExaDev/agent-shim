@@ -28,7 +28,7 @@ const DOOR: u32 = 4242;
 const GENERATION: &str = "10000000-0000-4000-8000-000000000001";
 const OTHER_GENERATION: &str = "10000000-0000-4000-8000-000000000002";
 const LIST: &str = "/catalogue/spark.json";
-const DIGEST: &str = "/catalogue/spark.settings.json";
+const DIGEST: &str = "/catalogue/settings/spark.json";
 
 /// Two files in memory whose revisions the test sets, counting the reads of the model list.
 #[derive(Default)]
