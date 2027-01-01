@@ -1,10 +1,12 @@
 //! How a virtual model chooses one member from its candidates: every mode is a pure function of the candidates and their signals plus a rotation seed, so a choice can be shown with the reasons it was made. The signals themselves (a candidate from quota windows, an observation from recent records, a blended price) are computed here too.
 
 use std::cmp::Ordering;
+use std::collections::{BTreeMap, VecDeque};
 
 use serde_json::{Map, Value};
 
 use crate::numbers::{json_number, to_fixed};
+use crate::usage::windows::{RequestOutcome, UsageRecord};
 
 /// One candidate a virtual model may serve a request from, with the signals the modes read.
 #[derive(Clone, Debug, PartialEq)]
@@ -635,6 +637,47 @@ pub fn observation_of(records: &[ObservedRecord]) -> Observation {
         latency_ms: median(&latencies),
         success_rate: (!records.is_empty()).then(|| latencies.len() as f64 / records.len() as f64),
         token_mix: (input + output + cache_read != 0.0).then_some((input, output, cache_read)),
+    }
+}
+
+/// How many recent records a target's observation is taken from: enough to be stable, few enough that one bad minute ages out.
+pub const OBSERVATION_WINDOW: usize = 20;
+
+/// What has been seen of each target (`provider/model`): the last [`OBSERVATION_WINDOW`] finished records of each.
+#[derive(Clone, Debug, Default)]
+pub struct TargetObservations(BTreeMap<String, VecDeque<ObservedRecord>>);
+
+impl TargetObservations {
+    /// Folds in one finished record. One that names no model says nothing about a target and changes nothing.
+    pub fn observe(&mut self, record: &UsageRecord) {
+        let Some(model) = record.model.as_deref() else {
+            return;
+        };
+        let seen = self
+            .0
+            .entry(format!("{}/{model}", record.provider))
+            .or_default();
+        if seen.len() == OBSERVATION_WINDOW {
+            seen.pop_front();
+        }
+        seen.push_back(ObservedRecord {
+            completed: record.outcome == RequestOutcome::Completed,
+            latency_ms: record.latency_ms as f64,
+            tokens: record.usage.as_ref().map(|usage| {
+                (
+                    usage.input_tokens.unwrap_or(0) as f64,
+                    usage.output_tokens.unwrap_or(0) as f64,
+                    usage.cache_read_input_tokens.unwrap_or(0) as f64,
+                )
+            }),
+        });
+    }
+
+    /// The observation `target` has earned, or none when nothing of it has been seen.
+    #[must_use]
+    pub fn observation(&self, target: &str) -> Option<Observation> {
+        let seen: Vec<ObservedRecord> = self.0.get(target)?.iter().copied().collect();
+        Some(observation_of(&seen))
     }
 }
 

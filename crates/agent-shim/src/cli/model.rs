@@ -13,8 +13,8 @@ use agent_shim_core::models::{IdentityAssertions, is_bare_claude_name, relate_mo
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sanitise::is_js_space;
 use agent_shim_core::selection::{
-    Candidate, CandidateFacts, Capabilities, Evaluated, Mode, Observation, ObservedRecord,
-    WindowFacts, candidate_of, observation_of, select_member,
+    Candidate, CandidateFacts, Capabilities, Evaluated, Mode, TargetObservations, WindowFacts,
+    candidate_of, select_member,
 };
 use agent_shim_core::selectors::{
     Expansion, Parsed as SelectorParsed, expand_selector_name, parse_selector_name,
@@ -28,7 +28,7 @@ use agent_shim_core::stores::route_overrides::{
     OverrideScopeIds, override_matches, read_canonical_route_overrides, route_overrides_fault,
 };
 use agent_shim_core::usage::store::{read_recent_usage_records, read_usage_snapshot};
-use agent_shim_core::usage::windows::{RequestOutcome, UsageSnapshot, quota_facts_of};
+use agent_shim_core::usage::windows::{UsageSnapshot, quota_facts_of};
 use agent_shim_door::state::RealDoorFs;
 use serde_json::{Map, Value, json};
 
@@ -56,7 +56,6 @@ const SELECTION_MODES: [&str; 8] = [
 ];
 const OWN_LOGIN_TEXT: &str = " on the Anthropic route of the session's own login";
 const TARGET_OBSERVATION_LOOKBACK: usize = 500;
-const OBSERVATION_WINDOW: usize = 20;
 
 /// Executes `agent-shim model <verb>` commands.
 ///
@@ -437,43 +436,16 @@ fn provider_quota_facts(
     out
 }
 
-fn target_observations(paths: &LayoutPaths) -> BTreeMap<String, Observation> {
-    let records = read_recent_usage_records(
+fn target_observations(paths: &LayoutPaths) -> TargetObservations {
+    let mut seen = TargetObservations::default();
+    for record in read_recent_usage_records(
         &RealConfigFs,
         Path::new(&paths.usage_log_dir),
         TARGET_OBSERVATION_LOOKBACK,
-    );
-    let mut grouped: BTreeMap<String, Vec<ObservedRecord>> = BTreeMap::new();
-    for rec in records {
-        let Some(model) = rec.model.as_deref() else {
-            continue;
-        };
-        let target = format!("{}/{model}", rec.provider);
-        #[allow(clippy::cast_precision_loss)]
-        let latency_ms = rec.latency_ms as f64;
-        let tokens = rec.usage.as_ref().map(|u| {
-            #[allow(clippy::cast_precision_loss)]
-            (
-                u.input_tokens.unwrap_or(0) as f64,
-                u.output_tokens.unwrap_or(0) as f64,
-                u.cache_read_input_tokens.unwrap_or(0) as f64,
-            )
-        });
-        let row = ObservedRecord {
-            completed: rec.outcome == RequestOutcome::Completed,
-            latency_ms,
-            tokens,
-        };
-        let list = grouped.entry(target).or_default();
-        if list.len() >= OBSERVATION_WINDOW {
-            list.remove(0);
-        }
-        list.push(row);
+    ) {
+        seen.observe(&record);
     }
-    grouped
-        .into_iter()
-        .map(|(target, rows)| (target, observation_of(&rows)))
-        .collect()
+    seen
 }
 
 fn price_of(models: Option<&Value>, target: &str) -> Option<(f64, f64)> {
@@ -514,7 +486,7 @@ fn explain_virtual_model(ctx: &CliContext<'_>, name: &str) -> Result<Value, CliE
         expand_members(name, models.as_ref()).map_err(CliError::Usage)?
     };
     let quota_map = provider_quota_facts(&ctx.paths, now_epoch_ms());
-    let obs_map = target_observations(&ctx.paths);
+    let observations = target_observations(&ctx.paths);
 
     let expanded_targets: Vec<String> = expand_family_members(&members, &families)
         .into_iter()
@@ -529,7 +501,7 @@ fn explain_virtual_model(ctx: &CliContext<'_>, name: &str) -> Result<Value, CliE
         let provider = target_ref.split('/').next().unwrap_or("");
         let facts = CandidateFacts {
             quota: quota_map.get(provider).cloned().unwrap_or_default(),
-            observation: obs_map.get(target_ref).copied(),
+            observation: observations.observation(target_ref),
             price: price_of(models.as_ref(), target_ref),
         };
         #[allow(clippy::cast_precision_loss)]

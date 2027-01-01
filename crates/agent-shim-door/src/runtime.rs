@@ -1,6 +1,6 @@
 //! Full front door daemon assembly, production adapters, report builders, background keepers, and supervisor runtime.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::future::Future;
 use std::io;
 #[cfg(unix)]
@@ -24,7 +24,7 @@ use agent_shim_core::identity_records::identity_id_in;
 use agent_shim_core::names::provider_file_path;
 use agent_shim_core::numbers::js_number;
 use agent_shim_core::paths::LayoutPaths;
-use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
+use agent_shim_core::selection::{Observation, TargetObservations};
 use agent_shim_core::stores::identities::{IdentityNameReader, identity_records, list_identities};
 use agent_shim_core::stores::models::read_models;
 use agent_shim_core::stores::pools::read_pools;
@@ -41,7 +41,7 @@ use agent_shim_core::usage::store::{
     read_account_metadata_strict, read_recent_usage_records, read_usage_snapshot,
 };
 use agent_shim_core::usage::windows::{
-    AccountMetadata, ProviderQuota, RateLimitState, RequestOutcome, UsageRecord, UsageSnapshot,
+    AccountMetadata, ProviderQuota, RateLimitState, UsageRecord, UsageSnapshot,
 };
 use agent_shim_host::{is_time_zone, parse_url};
 use agent_shim_net::connect::{
@@ -432,73 +432,40 @@ impl ShimFs for StdCorePorts {
 // Target observation store
 // ---------------------------------------------------------------------------
 
-/// Rolling in-memory store of the most recent [`TARGET_OBSERVATION_LOOKBACK`] usage records,
-/// seeded from `<usage_log_dir>` on assembly and kept live on every written record.
+/// What the door has seen of each target (`provider/model`). It starts from the last [`TARGET_OBSERVATION_LOOKBACK`] records of the usage log, so a restarted door ranks a target by its recent history, and every finished record folds in after that.
+#[derive(Debug)]
 pub struct TargetObservationStore {
-    records: Mutex<VecDeque<UsageRecord>>,
-}
-
-impl std::fmt::Debug for TargetObservationStore {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("TargetObservationStore")
-            .finish_non_exhaustive()
-    }
+    seen: Mutex<TargetObservations>,
 }
 
 impl TargetObservationStore {
     /// Seeds recent records from `paths.usage_log_dir`.
     #[must_use]
     pub fn seed(fs: &Arc<dyn DoorFs>, paths: &LayoutPaths) -> Self {
-        let cfg_fs = DoorConfigFs(Arc::clone(fs));
-        let seeded = read_recent_usage_records(
-            &cfg_fs,
+        let mut seen = TargetObservations::default();
+        for record in read_recent_usage_records(
+            &DoorConfigFs(Arc::clone(fs)),
             Path::new(&paths.usage_log_dir),
             TARGET_OBSERVATION_LOOKBACK,
-        );
+        ) {
+            seen.observe(&record);
+        }
         Self {
-            records: Mutex::new(seeded.into()),
+            seen: Mutex::new(seen),
         }
     }
 
-    /// Pushes one newly appended usage record onto the bounded lookback window.
-    pub fn push(&self, record: &UsageRecord) {
-        let Ok(mut guard) = self.records.lock() else {
-            return;
-        };
-        if guard.len() >= TARGET_OBSERVATION_LOOKBACK {
-            guard.pop_front();
+    /// Folds in one finished record.
+    pub fn observe(&self, record: &UsageRecord) {
+        if let Ok(mut seen) = self.seen.lock() {
+            seen.observe(record);
         }
-        guard.push_back(record.clone());
     }
 
-    /// Computes selection [`Observation`] facts restricted to `identity_id`.
+    /// The observation `target` has earned, or none when nothing of it has been seen.
     #[must_use]
-    pub fn observe(&self, identity_id: &str) -> Observation {
-        let Ok(guard) = self.records.lock() else {
-            return Observation::default();
-        };
-        let rows: Vec<ObservedRecord> = guard
-            .iter()
-            .filter(|rec| rec.identity.as_deref() == Some(identity_id))
-            .map(|rec| {
-                #[allow(clippy::cast_precision_loss)]
-                let latency_ms = rec.latency_ms as f64;
-                let tokens = rec.usage.as_ref().map(|u| {
-                    #[allow(clippy::cast_precision_loss)]
-                    (
-                        u.input_tokens.unwrap_or(0) as f64,
-                        u.output_tokens.unwrap_or(0) as f64,
-                        u.cache_read_input_tokens.unwrap_or(0) as f64,
-                    )
-                });
-                ObservedRecord {
-                    completed: rec.outcome == RequestOutcome::Completed,
-                    latency_ms,
-                    tokens,
-                }
-            })
-            .collect();
-        observation_of(&rows)
+    pub fn observation(&self, target: &str) -> Option<Observation> {
+        self.seen.lock().ok()?.observation(target)
     }
 }
 
@@ -675,7 +642,7 @@ impl DoorUsageStore {
             let acc_cb = |id: &str| self.accounts.read(id);
             let log_cb = |msg: &str| (self.log)(msg);
             let pub_cb = |snap: &UsageSnapshot| self.publish_snapshot(snap);
-            let rec_cb = |rec: &UsageRecord| self.observations.push(rec);
+            let rec_cb = |rec: &UsageRecord| self.observations.observe(rec);
 
             let mut store =
                 UsageStore::new(&cfg_fs, &self.paths, self.pid, &now_cb, &acc_cb, &log_cb)
@@ -1910,7 +1877,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     };
     let observations_fn: ObservationOfFn = {
         let obs = Arc::clone(&observations);
-        Arc::new(move |identity_id| Some(obs.observe(identity_id)))
+        Arc::new(move |target| obs.observation(target))
     };
     let selector_state: Arc<dyn SelectorStateLookup> = Arc::new(ConfigSelectorState {
         fs: Arc::new(DoorConfigFs(Arc::clone(&fs))),
