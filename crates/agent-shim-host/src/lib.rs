@@ -42,6 +42,41 @@ pub use web_url::{
     domain_to_ascii, parse_url, parse_web_url, resolve_web_url,
 };
 
+/// What names the contents of `path`, following symbolic links, as they are now: two reads under one revision read the same file. The change time and inode tell apart two writes of one size within a clock tick, and a permission change that makes a file readable. `None` when nothing is there.
+///
+/// # Errors
+///
+/// Returns the error of looking the file up when it is not that the file is absent.
+pub fn file_revision(path: &std::path::Path) -> std::io::Result<Option<String>> {
+    let meta = match std::fs::metadata(path) {
+        Ok(meta) => meta,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let nanoseconds =
+            |seconds: i64, rest: i64| i128::from(seconds) * 1_000_000_000 + i128::from(rest);
+        Ok(Some(format!(
+            "{}:{}:{}:{}:{}",
+            meta.dev(),
+            meta.ino(),
+            meta.len(),
+            nanoseconds(meta.mtime(), meta.mtime_nsec()),
+            nanoseconds(meta.ctime(), meta.ctime_nsec()),
+        )))
+    }
+    #[cfg(not(unix))]
+    {
+        let modified = meta
+            .modified()?
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| since.as_nanos());
+        Ok(Some(format!("{}:{modified}", meta.len())))
+    }
+}
+
 /// `path` as an absolute, normalised path: a relative one is resolved against the directory the process runs in, as JavaScript's `path.resolve` does, with nothing looked up on the file system. A process whose directory was removed resolves against the root.
 #[must_use]
 pub fn absolute(path: &str) -> String {

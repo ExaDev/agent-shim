@@ -15,7 +15,6 @@ use agent_shim_claude_print::{
     QUOTA_REQUEST_TIMEOUT, RunJobOptions, open_window, probe_usage, run_job,
 };
 use agent_shim_core::antigravity_core::translate::CCPA_USER_AGENT;
-use agent_shim_core::codex_core::auth::CodexCredentials;
 use agent_shim_core::config_parse::Parsed;
 use agent_shim_core::config_store::{ConfigFs, ConfigStoreError};
 use agent_shim_core::credentials::CredentialResolution;
@@ -24,11 +23,11 @@ use agent_shim_core::elapsed_window::hold_from;
 use agent_shim_core::headroom::encode_uri_component;
 use agent_shim_core::iso_time::{iso_of, parse_iso_ms};
 use agent_shim_core::launcher_core::catalogue::{
-    CATALOGUE_BODY_LIMIT_BYTES, CATALOGUE_REFRESH_TIMEOUT_MS, CATALOGUE_REQUEST_TIMEOUT_MS,
-    CATALOGUE_RETRY_MS, CandidateFetchAttempt, CatalogueCache, CatalogueFetchError,
-    catalogue_binding_path, catalogue_cache_path, catalogue_headers, catalogue_matches_settings,
-    catalogue_settings_fingerprint, catalogue_settings_path, catalogue_settings_text,
-    catalogue_urls, evaluate_catalogue_responses, parse_catalogue_body, parse_catalogue_cache,
+    CATALOGUE_BODY_LIMIT_BYTES, CATALOGUE_REQUEST_TIMEOUT_MS, CATALOGUE_RETRY_MS,
+    CandidateFetchAttempt, CatalogueCache, CatalogueFetchError, catalogue_binding_path,
+    catalogue_cache_path, catalogue_headers, catalogue_matches_settings,
+    catalogue_settings_fingerprint, catalogue_settings_path, catalogue_urls,
+    evaluate_catalogue_responses, parse_catalogue_body, parse_catalogue_cache,
     parse_catalogue_settings, quoted_for_log,
 };
 use agent_shim_core::launcher_core::identity::pool_name_of;
@@ -58,7 +57,7 @@ use http_body_util::BodyExt;
 use serde_json::{Map, Value, json};
 use tokio::task::JoinHandle;
 
-use crate::codex::{CodexAuthStore, UpstreamFetch, UpstreamRequest, extract_pathname};
+use crate::codex::{UpstreamFetch, UpstreamRequest, codex_home, extract_pathname};
 use crate::provider_route::{
     AsyncCredentialPort, DoorConfigFs, SharedCredentialResolver, parse_credential_block,
 };
@@ -77,8 +76,6 @@ const DAYS_PER_WEEK: u64 = 7;
 pub type NowMsFn = Arc<dyn Fn() -> f64 + Send + Sync>;
 /// Log line sink callback for background keepers.
 pub type KeeperLogFn = Arc<dyn Fn(&str) + Send + Sync>;
-/// Writes a Codex catalogue credential binding hash atomically.
-pub type WriteBindingFn = Arc<dyn Fn(&str, &str) -> io::Result<()> + Send + Sync>;
 /// Reads current provider configs for `CatalogueKeeper`.
 pub type CatalogueProvidersFn = Arc<dyn Fn() -> Result<Vec<(String, Value)>, String> + Send + Sync>;
 /// Reads stored catalogue JSON text for a provider.
@@ -123,8 +120,6 @@ pub type SpawnSupervisorFn = Arc<dyn Fn(&LayoutPaths) -> io::Result<u32> + Send 
 pub type RunningAmongFn =
     Arc<dyn Fn(Vec<u32>) -> Pin<Box<dyn Future<Output = BTreeSet<u32>> + Send>> + Send + Sync>;
 const HTTP_OK: u16 = 200;
-const HTTP_REDIRECTION_START: u16 = 300;
-const HTTP_UNAUTHORIZED: u16 = 401;
 const HTTP_FORBIDDEN: u16 = 403;
 
 /// Longest recorded catalogue failure reason (`CATALOGUE_FAILURE_REASON_MAX_CHARS`).
@@ -615,11 +610,7 @@ pub fn saved_catalogue_fingerprint(
             .grant
             .map(|g| catalogue_credential_fingerprint(false, &g.access_token, None)));
     }
-    let codex_home = env
-        .get("CODEX_HOME")
-        .filter(|s| !s.is_empty())
-        .map_or_else(|| PathBuf::from(home).join(".codex"), PathBuf::from);
-    let auth_path = codex_home.join("auth.json");
+    let auth_path = codex_home(env, Path::new(home)).join("auth.json");
     let raw = reader.read(&auth_path)?;
     cli_catalogue_fingerprint(raw.as_deref()).map_err(FingerprintError::Invalid)
 }
@@ -864,7 +855,7 @@ pub struct CatalogueFetchResponse {
     pub located: Option<bool>,
 }
 
-/// Async transport seam for [`fetch_catalogue`] and [`refresh_provider_catalogue`].
+/// Async transport seam for [`fetch_catalogue`] and [`crate::catalogue_refresh::refresh_provider_catalogue`].
 pub trait CatalogueFetch: Send + Sync {
     fn get_json<'a>(
         &'a self,
@@ -992,286 +983,6 @@ pub async fn fetch_catalogue(
         .map(|(u, a)| (u.as_str(), a.clone()))
         .collect();
     evaluate_catalogue_responses(&refs, now_ms())
-}
-
-/// Dependencies for [`refresh_provider_catalogue`].
-pub struct RefreshCatalogueDeps {
-    pub paths: LayoutPaths,
-    pub fs: Arc<dyn DoorFs>,
-    pub owner: Option<CatalogueOwner>,
-    pub fetch: Arc<dyn CatalogueFetch>,
-    pub cred_port: Arc<dyn AsyncCredentialPort>,
-    pub resolver: Arc<SharedCredentialResolver>,
-    pub env: BTreeMap<String, String>,
-    pub codex_auth: Option<Arc<dyn CodexAuthStore>>,
-    pub codex_version: Option<String>,
-    pub now_ms: NowMsFn,
-    pub write_binding: Option<WriteBindingFn>,
-}
-
-/// Fetches `name`'s catalogue with its own credential and stores cache + digest atomically.
-///
-/// # Errors
-///
-/// Returns [`CatalogueFetchError`] when missing, unconfigured, unauthorized, or fetch fails.
-pub async fn refresh_provider_catalogue(
-    name: &str,
-    deps: &RefreshCatalogueDeps,
-) -> Result<CatalogueCache, CatalogueFetchError> {
-    let cfg_fs = DoorConfigFs(Arc::clone(&deps.fs));
-    let provider = read_provider(&cfg_fs, &deps.paths, name, &|u| parse_url(u))
-        .map_err(|e| CatalogueFetchError {
-            message: e.to_string(),
-            redirected: false,
-            unauthorised: false,
-        })?
-        .ok_or_else(|| CatalogueFetchError {
-            message: format!("no provider named \"{name}\""),
-            redirected: false,
-            unauthorised: false,
-        })?;
-    let kind = provider.get("kind").and_then(Value::as_str);
-    if kind == Some("codex")
-        && let Some(ref codex_auth) = deps.codex_auth
-    {
-        let mut credential = codex_auth
-            .current()
-            .await
-            .map_err(|e| CatalogueFetchError {
-                message: e.to_string(),
-                redirected: false,
-                unauthorised: false,
-            })?;
-        let login = provider
-            .get("codex")
-            .and_then(|c| c.get("login"))
-            .and_then(Value::as_str);
-        let cli = login != Some("chatgpt-sign-in");
-        let url = if cli {
-            let version = deps
-                .codex_version
-                .as_deref()
-                .ok_or_else(|| CatalogueFetchError {
-                    message: "Codex CLI version is unavailable".to_owned(),
-                    redirected: false,
-                    unauthorised: false,
-                })?;
-            format!(
-                "https://chatgpt.com/backend-api/codex/models?client_version={}",
-                encode_uri_component(version)
-            )
-        } else {
-            "https://api.openai.com/v1/models".to_owned()
-        };
-        let make_headers = |cred: &CodexCredentials| -> BTreeMap<String, String> {
-            let mut h = BTreeMap::new();
-            h.insert(
-                "authorization".to_owned(),
-                format!("Bearer {}", cred.access_token),
-            );
-            if cli {
-                if let Some(ref acct) = cred.account_id {
-                    h.insert("chatgpt-account-id".to_owned(), acct.clone());
-                }
-                h.insert("originator".to_owned(), "codex_cli_rs".to_owned());
-            }
-            h
-        };
-        let mut response = deps
-            .fetch
-            .get_json(
-                &url,
-                make_headers(&credential),
-                CATALOGUE_REFRESH_TIMEOUT_MS,
-            )
-            .await
-            .map_err(|e| CatalogueFetchError {
-                message: e,
-                redirected: false,
-                unauthorised: false,
-            })?;
-        if response.status == HTTP_UNAUTHORIZED {
-            credential = codex_auth
-                .refresh(&credential.access_token)
-                .await
-                .map_err(|e| CatalogueFetchError {
-                    message: e.to_string(),
-                    redirected: false,
-                    unauthorised: true,
-                })?;
-            response = deps
-                .fetch
-                .get_json(
-                    &url,
-                    make_headers(&credential),
-                    CATALOGUE_REFRESH_TIMEOUT_MS,
-                )
-                .await
-                .map_err(|e| CatalogueFetchError {
-                    message: e,
-                    redirected: false,
-                    unauthorised: false,
-                })?;
-        }
-        if response.status < HTTP_OK || response.status >= HTTP_REDIRECTION_START {
-            return Err(CatalogueFetchError {
-                message: format!("Codex model catalogue returned HTTP {}", response.status),
-                redirected: false,
-                unauthorised: matches!(response.status, HTTP_UNAUTHORIZED | HTTP_FORBIDDEN),
-            });
-        }
-        if !response.body.get("models").is_some_and(Value::is_array) {
-            return Err(CatalogueFetchError {
-                message: "invalid Codex model catalogue: models must be an array".to_owned(),
-                redirected: false,
-                unauthorised: false,
-            });
-        }
-        let fp = catalogue_credential_fingerprint(
-            cli,
-            &credential.access_token,
-            credential.account_id.as_deref(),
-        );
-        let current = codex_auth
-            .current()
-            .await
-            .map_err(|e| CatalogueFetchError {
-                message: e.to_string(),
-                redirected: false,
-                unauthorised: false,
-            })?;
-        let current_fp = catalogue_credential_fingerprint(
-            cli,
-            &current.access_token,
-            current.account_id.as_deref(),
-        );
-        if current_fp != fp {
-            return Err(CatalogueFetchError {
-                message: "Codex account changed during catalogue refresh".to_owned(),
-                redirected: false,
-                unauthorised: false,
-            });
-        }
-        let cache = CatalogueCache {
-            fetched_at: (deps.now_ms)(),
-            url,
-            models: parse_catalogue_body(&response.body),
-            credential_fingerprint: Some(fp.clone()),
-            supervisor_pid: deps.owner.as_ref().map(|o| o.pid),
-        };
-        if let Some(ref write_b) = deps.write_binding {
-            write_b(name, &fp).map_err(|e| CatalogueFetchError {
-                message: e.to_string(),
-                redirected: false,
-                unauthorised: false,
-            })?;
-        }
-        let sup = deps.owner.as_ref().map(|o| (o.pid, o.generation.as_str()));
-        let cache_file = catalogue_cache_path(&deps.paths.catalogue_dir, name, sup);
-        deps.fs
-            .write_file_private(&PathBuf::from(cache_file), &cache.to_json().to_string())
-            .map_err(|e| CatalogueFetchError {
-                message: e.to_string(),
-                redirected: false,
-                unauthorised: false,
-            })?;
-        return Ok(cache);
-    }
-
-    let catalogue_val = provider.get("catalogue");
-    let Some(base_url) = provider.get("baseUrl").and_then(Value::as_str) else {
-        return Err(CatalogueFetchError {
-            message: format!(
-                "provider \"{name}\" has no catalogue configured: set one with `agent-shim provider set {name} --catalogue-tier <tier>`"
-            ),
-            redirected: false,
-            unauthorised: false,
-        });
-    };
-    if !matches!(kind, None | Some("http")) || catalogue_val.is_none_or(Value::is_null) {
-        return Err(CatalogueFetchError {
-            message: format!(
-                "provider \"{name}\" has no catalogue configured: set one with `agent-shim provider set {name} --catalogue-tier <tier>`"
-            ),
-            redirected: false,
-            unauthorised: false,
-        });
-    }
-    let configured_url = catalogue_val
-        .and_then(|c| c.get("url"))
-        .and_then(Value::as_str);
-    let raw_cred = provider
-        .get("credential")
-        .ok_or_else(|| CatalogueFetchError {
-            message: format!("provider \"{name}\" has no credential block"),
-            redirected: false,
-            unauthorised: false,
-        })?;
-    let cred_block = parse_credential_block(raw_cred).ok_or_else(|| CatalogueFetchError {
-        message: format!("provider \"{name}\" has an invalid credential block"),
-        redirected: false,
-        unauthorised: false,
-    })?;
-    let resolution = deps
-        .resolver
-        .resolve(
-            raw_cred,
-            cred_block,
-            deps.env.clone(),
-            Arc::clone(&deps.cred_port),
-            format!("provider {name}"),
-        )
-        .await;
-    let resolved = match resolution {
-        CredentialResolution::Resolved(c) => c,
-        CredentialResolution::Unavailable { message, .. } => {
-            return Err(CatalogueFetchError {
-                message,
-                redirected: false,
-                unauthorised: true,
-            });
-        }
-    };
-    let cache = fetch_catalogue(
-        base_url,
-        configured_url,
-        resolved.target,
-        &resolved.token,
-        deps.fetch.as_ref(),
-        deps.now_ms.as_ref(),
-    )
-    .await?;
-
-    // Digest goes away first and comes back last so an interrupted write never mismatches.
-    let settings_file = catalogue_settings_path(&deps.paths.catalogue_dir, name);
-    let settings_path = PathBuf::from(&settings_file);
-    deps.fs
-        .remove_recursive(&settings_path)
-        .map_err(|e| CatalogueFetchError {
-            message: e.to_string(),
-            redirected: false,
-            unauthorised: false,
-        })?;
-    let cache_file = catalogue_cache_path(&deps.paths.catalogue_dir, name, None);
-    deps.fs
-        .write_file_private(&PathBuf::from(cache_file), &cache.to_json().to_string())
-        .map_err(|e| CatalogueFetchError {
-            message: e.to_string(),
-            redirected: false,
-            unauthorised: false,
-        })?;
-    let fp = catalogue_settings_fingerprint(&provider);
-    deps.fs
-        .write_file_private(
-            &settings_path,
-            &catalogue_settings_text(&fp, cache.fetched_at),
-        )
-        .map_err(|e| CatalogueFetchError {
-            message: e.to_string(),
-            redirected: false,
-            unauthorised: false,
-        })?;
-    Ok(cache)
 }
 
 #[derive(Clone, Debug)]

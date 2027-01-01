@@ -194,23 +194,8 @@ impl DoorFs for RealDoorFs {
         }
     }
 
-    #[cfg(unix)]
     fn revision(&self, path: &Path) -> io::Result<Option<String>> {
-        use std::os::unix::fs::MetadataExt;
-        match std::fs::metadata(path) {
-            // The change time and inode tell apart two writes of one size within a clock tick, and a permission change that makes a file readable.
-            Ok(meta) => Ok(Some(format!(
-                "{}.{}:{}.{}:{}:{}",
-                meta.mtime(),
-                meta.mtime_nsec(),
-                meta.ctime(),
-                meta.ctime_nsec(),
-                meta.ino(),
-                meta.size()
-            ))),
-            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
-            Err(err) => Err(err),
-        }
+        agent_shim_host::file_revision(path)
     }
 
     fn is_dir(&self, path: &Path) -> bool {

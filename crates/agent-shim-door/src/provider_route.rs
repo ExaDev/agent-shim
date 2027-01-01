@@ -11,7 +11,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bytes::Bytes;
-use http::Method;
 use http::header::CONTENT_LENGTH;
 use serde_json::{Value, json};
 
@@ -36,10 +35,8 @@ use agent_shim_core::families::{
     family_named, family_of_ref,
 };
 use agent_shim_core::launcher_core::catalogue::{
-    CATALOGUE_REFRESH_TIMEOUT_MS, CandidateFetchAttempt, CatalogueCache, CatalogueDigest,
-    CatalogueModel, catalogue_headers, catalogue_matches_settings, catalogue_urls,
-    evaluate_catalogue_responses, filter_catalogue, parse_catalogue_cache,
-    parse_catalogue_settings,
+    CATALOGUE_REFRESH_TIMEOUT_MS, CatalogueCache, CatalogueDigest, CatalogueModel,
+    catalogue_matches_settings, filter_catalogue, parse_catalogue_cache, parse_catalogue_settings,
 };
 use agent_shim_core::launcher_core::model_picker::provider_model_rows;
 use agent_shim_core::models::{
@@ -75,10 +72,10 @@ use crate::antigravity::{
     create_antigravity_route_mount, fetch_antigravity_quota_summary,
 };
 use crate::codex::{
-    CodexProviderLookup, CodexRoutePorts, UpstreamFetch, UpstreamRequest, create_codex_route_mount,
-    extract_pathname,
+    CodexProviderLookup, CodexRoutePorts, UpstreamFetch, create_codex_route_mount, extract_pathname,
 };
 use crate::custody::{HeldCredentials, restore_credentials};
+use crate::keepers::{CatalogueFetch, fetch_catalogue};
 use crate::main_loop_route::{MainLoopRoutingDeps, following_main_loop};
 use crate::passthrough::{PassthroughTarget, create_passthrough_route};
 use crate::pipeline::{ResolveRouteFn, RouteResolution, ServedModelReport};
@@ -568,62 +565,8 @@ impl AsyncCommandPort for AsyncCredToCommand {
 // Live Served Models Lookup
 // ---------------------------------------------------------------------------
 
-/// Async catalogue fetch port (`CatalogueFetch`).
-pub type CatalogueFetchFn = Arc<
-    dyn Fn(
-            String,
-            BTreeMap<String, String>,
-            Duration,
-        ) -> Pin<Box<dyn Future<Output = Result<CandidateFetchAttempt, String>> + Send>>
-        + Send
-        + Sync,
->;
-
-/// Builds a [`CatalogueFetchFn`] backed by [`UpstreamFetch`].
-#[must_use]
-pub fn catalogue_fetch_from_upstream(fetch: Arc<dyn UpstreamFetch>) -> CatalogueFetchFn {
-    Arc::new(move |url, headers, timeout| {
-        let fetch = Arc::clone(&fetch);
-        Box::pin(async move {
-            #[allow(clippy::cast_possible_truncation)]
-            let timeout_ms = timeout.as_millis() as u64;
-            match fetch
-                .fetch(
-                    &url,
-                    UpstreamRequest {
-                        method: Method::GET,
-                        headers,
-                        body: None,
-                        timeout_ms: Some(timeout_ms),
-                        abort: None,
-                    },
-                )
-                .await
-            {
-                Ok(resp) => {
-                    let status = resp.status;
-                    let located = Some(resp.headers.contains_key("location"));
-                    let text = resp.text().await.unwrap_or_default();
-                    let bytes = text.as_bytes();
-                    let body_limit =
-                        agent_shim_core::launcher_core::catalogue::CATALOGUE_BODY_LIMIT_BYTES;
-                    if bytes.len() > body_limit {
-                        return Ok(CandidateFetchAttempt::Error(format!(
-                            "catalogue response exceeded {body_limit} byte limit"
-                        )));
-                    }
-                    let body: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-                    Ok(CandidateFetchAttempt::Response {
-                        status,
-                        body,
-                        located,
-                    })
-                }
-                Err(err) => Ok(CandidateFetchAttempt::Error(err.to_string())),
-            }
-        })
-    })
-}
+/// The port a provider's live model list is read through.
+pub type CatalogueFetchFn = Arc<dyn CatalogueFetch>;
 
 /// Source description handed to [`LiveServedModelsRegistry`].
 #[derive(Clone)]
@@ -732,20 +675,16 @@ impl LiveServedModelsRegistry {
             .as_ref()
             .and_then(|c| c.get("url"))
             .and_then(Value::as_str);
-        let urls = catalogue_urls(&source.base_url, configured_url);
-        let headers: BTreeMap<String, String> = catalogue_headers(cred.target, &cred.token)
-            .into_iter()
-            .collect();
-        let timeout = Duration::from_millis(CATALOGUE_REFRESH_TIMEOUT_MS);
-
-        let mut attempts = Vec::with_capacity(urls.len());
-        for url in &urls {
-            match (self.fetch)(url.clone(), headers.clone(), timeout).await {
-                Ok(attempt) => attempts.push((url.as_str(), attempt)),
-                Err(detail) => attempts.push((url.as_str(), CandidateFetchAttempt::Error(detail))),
-            }
-        }
-        let cache = match evaluate_catalogue_responses(&attempts, (self.now_ms)()) {
+        let read = fetch_catalogue(
+            &source.base_url,
+            configured_url,
+            cred.target,
+            &cred.token,
+            &*self.fetch,
+            &*self.now_ms,
+        )
+        .await;
+        let cache = match read {
             Ok(c) => c,
             Err(err) => {
                 let remembered = !err.unauthorised;
@@ -1272,11 +1211,12 @@ impl ProviderReads {
         }
     }
 
+    /// Whether `name` is a provider the door can use. A file that is there but invalid claims no name.
     pub fn defines_provider(&self, name: &str) -> Result<bool, LocalStateFault> {
-        match self.lookup_provider(name)? {
-            ProviderLookup::Found(_) | ProviderLookup::Invalid(_) => Ok(true),
-            ProviderLookup::Absent => Ok(false),
-        }
+        Ok(matches!(
+            self.lookup_provider(name)?,
+            ProviderLookup::Found(_)
+        ))
     }
 
     pub fn env_models_of(&self, name: &str) -> Result<Vec<String>, LocalStateFault> {
@@ -2133,7 +2073,7 @@ impl SelectorPorts for BridgedSelectorPorts<'_> {
 }
 
 /// The families `targets` form under a session's models block.
-fn families_of(targets: &[String], models: Option<&Value>) -> Vec<Family> {
+pub(crate) fn families_of(targets: &[String], models: Option<&Value>) -> Vec<Family> {
     let assertions = models
         .map(assertions_from_models)
         .unwrap_or_else(|| IdentityAssertions {
@@ -3634,6 +3574,7 @@ mod tests {
     use agent_shim_net::dns::DoorLookup;
     use agent_shim_net::http_client::full_body;
     use http::HeaderMap;
+    use http::Method;
     use http_body_util::BodyExt;
     use std::net::Ipv4Addr;
     use tokio::sync::watch;

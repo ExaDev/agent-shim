@@ -4,6 +4,7 @@
 pub mod antigravity;
 pub mod capability;
 pub mod capture;
+pub mod catalogue_refresh;
 pub mod codex;
 pub mod control_api;
 pub mod custody;

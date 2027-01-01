@@ -481,35 +481,7 @@ impl ConfigFs for RealConfigFs {
     }
 
     fn file_revision(&self, path: &Path) -> io::Result<Option<String>> {
-        let meta = match std::fs::metadata(path) {
-            Ok(m) => m,
-            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(err) => return Err(err),
-        };
-        #[cfg(unix)]
-        {
-            let mtime_ns = meta
-                .modified()
-                .ok()
-                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                .map_or(0u128, |d| d.as_nanos());
-            Ok(Some(format!(
-                "{}:{}:{}:{mtime_ns}:{}",
-                meta.dev(),
-                meta.ino(),
-                meta.len(),
-                meta.ctime_nsec()
-            )))
-        }
-        #[cfg(not(unix))]
-        {
-            let mtime_ns = meta
-                .modified()
-                .ok()
-                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                .map_or(0u128, |d| d.as_nanos());
-            Ok(Some(format!("{}:{mtime_ns}", meta.len())))
-        }
+        agent_shim_host::file_revision(path)
     }
 
     fn realpath(&self, path: &Path) -> io::Result<Option<PathBuf>> {

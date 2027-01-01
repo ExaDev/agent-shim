@@ -24,6 +24,7 @@ use agent_shim_core::resolve::walk::CascadeInput;
 use agent_shim_core::stores::providers::{
     list_provider_names, list_providers, read_provider, selected_provider_name,
 };
+use agent_shim_door::codex::codex_home;
 use agent_shim_door::keepers::{
     CatalogueOwner, FingerprintError, OnUnreadable, StoredCatalogue, TolerantReader,
     UnreadableCatalogueError, parse_catalogue_binding, saved_catalogue_fingerprint,
@@ -494,11 +495,6 @@ pub fn listed_provider_catalogues(
                     .ok()
                     .flatten()
                     .and_then(|raw| parse_catalogue_binding(Some(&raw)));
-                let codex_home = catalogue_env
-                    .get("CODEX_HOME")
-                    .filter(|s| !s.is_empty())
-                    .cloned()
-                    .unwrap_or_else(|| format!("{home}/.codex"));
                 let login_kind = def
                     .get("codex")
                     .and_then(|c| c.get("login"))
@@ -506,7 +502,8 @@ pub fn listed_provider_catalogues(
                 let source = if login_kind == Some("chatgpt-sign-in") {
                     paths.chatgpt_sign_in_file.clone()
                 } else {
-                    format!("{codex_home}/auth.json")
+                    let file = codex_home(&catalogue_env, Path::new(home)).join("auth.json");
+                    agent_shim_host::absolute(&file.to_string_lossy())
                 };
                 let revision = fs.file_revision(Path::new(&source)).ok().flatten();
                 let binding_ok = binding.is_some_and(|b| {

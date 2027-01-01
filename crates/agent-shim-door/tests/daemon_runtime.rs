@@ -16,7 +16,8 @@ use agent_shim_door::runtime::{
     FrontDoorRuntimeConfig, FrontDoorRuntimeHooks, assemble_front_door,
 };
 use agent_shim_door::state::{
-    FrontDoorSession, RealDoorFs, read_front_door_state, write_front_door_session,
+    FrontDoorSession, RealDoorFs, read_front_door_codex_record, read_front_door_state,
+    write_front_door_session,
 };
 use agent_shim_door::supervisor::{RunFrontDoorSupervisorOptions, run_front_door_supervisor};
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
@@ -107,6 +108,19 @@ fn test_http_client() -> Arc<PooledHttpClient> {
         lookup,
     ));
     Arc::new(PooledHttpClient::new(dialer))
+}
+
+/// The Codex home this process's door recorded for the launches that read its model lists.
+fn codex_home_recorded(paths: &LayoutPaths) -> String {
+    read_front_door_codex_record(
+        &RealDoorFs,
+        Path::new(&paths.frontdoor_dir),
+        std::process::id(),
+        true,
+    )
+    .expect("read the record")
+    .expect("a record")
+    .codex_home
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -304,6 +318,12 @@ async fn daemon_runtime_end_to_end() {
         .expect("read control token")
         .trim()
         .to_owned();
+
+    // The Codex login the door uses is the person's own, and what it recorded is where a launch looks for it.
+    assert_eq!(
+        codex_home_recorded(&paths),
+        tmp.path().join(".codex").to_string_lossy()
+    );
 
     // Check 1: read_front_door_listeners reports Provider & Connect ok, and direct port accepts.
     let probe_paths = paths.clone();
@@ -653,10 +673,13 @@ async fn the_transparent_surface_serves_on_the_port_the_environment_names() {
     let assembled = assemble_front_door(FrontDoorRuntimeConfig {
         paths: paths.clone(),
         home_dir: tmp.path().to_path_buf(),
-        env: BTreeMap::from([(
-            "AGENT_SHIM_TRANSPARENT_SURFACE".to_owned(),
-            port.to_string(),
-        )]),
+        env: BTreeMap::from([
+            (
+                "AGENT_SHIM_TRANSPARENT_SURFACE".to_owned(),
+                port.to_string(),
+            ),
+            ("CODEX_HOME".to_owned(), "/elsewhere/codex".to_owned()),
+        ]),
         hooks: FrontDoorRuntimeHooks {
             upstream_for: Some(Arc::new(move |_| HttpTarget::http("127.0.0.1", mock_port))),
             retire: Some(retire_rx),
@@ -682,6 +705,7 @@ async fn the_transparent_surface_serves_on_the_port_the_environment_names() {
         connect.get().and_then(|server| server.transparent_port()),
         Some(port)
     );
+    assert_eq!(codex_home_recorded(&paths), "/elsewhere/codex");
     let record =
         Path::new(&paths.frontdoor_sessions_dir).join(format!("{}.json", std::process::id()));
     assert!(record.exists(), "the surface's session is recorded");

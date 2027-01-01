@@ -2604,6 +2604,54 @@ pub fn responses_api_target() -> CodexUpstreamTarget {
     }
 }
 
+/// The Codex CLI's home: `CODEX_HOME` when set, as the Codex CLI itself reads it, otherwise `~/.codex`.
+#[must_use]
+pub fn codex_home(env: &BTreeMap<String, String>, home: &Path) -> PathBuf {
+    env.get("CODEX_HOME")
+        .filter(|dir| !dir.is_empty())
+        .map_or_else(|| home.join(".codex"), PathBuf::from)
+}
+
+/// The stores of the two logins a Codex provider can use.
+#[derive(Clone)]
+pub struct CodexLogins {
+    pub codex_cli: Arc<dyn CodexAuthStore>,
+    pub chatgpt_sign_in: Arc<dyn CodexAuthStore>,
+}
+
+impl CodexLogins {
+    /// The logins saved in the Codex home of `env` and in `chatgpt_sign_in_file`. `writer` names the files a renewal writes before it moves them into place.
+    #[must_use]
+    pub fn saved(
+        client: &Arc<PooledHttpClient>,
+        env: &BTreeMap<String, String>,
+        home: &Path,
+        chatgpt_sign_in_file: &str,
+        now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
+        writer: &str,
+    ) -> Self {
+        let fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
+        let suffix = format!("{writer}-{}", std::process::id());
+        Self {
+            codex_cli: Arc::new(CodexCliAuthStore::new(
+                codex_home(env, home).join("auth.json"),
+                CodexCliAuthPorts {
+                    fs: Arc::clone(&fs),
+                    fetch: Arc::new(PooledUpstreamFetch::new(Arc::clone(client))),
+                    now_ms,
+                    temp_suffix: suffix.clone(),
+                },
+            )),
+            chatgpt_sign_in: Arc::new(SiwcStore::new(
+                PathBuf::from(chatgpt_sign_in_file),
+                fs,
+                Arc::new(SiwcPorts::with_pooled_http(Arc::clone(client))),
+                suffix,
+            )),
+        }
+    }
+}
+
 /// Everything a Codex upstream call needs.
 #[derive(Clone)]
 pub struct CodexUpstreamPorts {

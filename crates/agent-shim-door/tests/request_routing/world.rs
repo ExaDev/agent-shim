@@ -15,12 +15,13 @@ use agent_shim_door::codex::{
     FetchError, PooledUpstreamFetch, UpstreamFetch, UpstreamRequest, UpstreamResponse,
 };
 use agent_shim_door::headroom_routing::{HeadroomDecision, empty_routing_setting};
+use agent_shim_door::keepers::UpstreamCatalogueFetch;
 use agent_shim_door::pipeline::{
     Admission, PipelineDeps, ResolveRouteFn, ResolvedRoute, RouteResolution, serve_routed,
 };
 use agent_shim_door::provider_route::{
     CachingCatalogueModels, MainLoopRouteRecord, ProviderRouteResolverDeps,
-    RealAsyncCredentialPort, catalogue_fetch_from_upstream, create_provider_route_resolver,
+    RealAsyncCredentialPort, create_provider_route_resolver,
 };
 use agent_shim_door::route::{
     FrontDoorRoute, RoutedRequest, RoutedResponse, internal_header_value,
@@ -30,7 +31,9 @@ use agent_shim_door::state::{
 };
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
 use agent_shim_net::dns::DoorLookup;
-use agent_shim_net::http_client::{ListenSource, PooledHttpClient, full_body};
+use agent_shim_net::http_client::{
+    ListenSource, PooledHttpClient, channel_body, empty_body, full_body,
+};
 use agent_shim_net::http_server::{HttpServerHandle, start_http_server};
 use bytes::Bytes;
 use http::{HeaderMap, HeaderName, HeaderValue, Method, Response};
@@ -350,6 +353,7 @@ pub struct World {
     pub to_anthropic: Reached,
     /// The body of each call the Codex translator made of its backend.
     pub codex_calls: Arc<Mutex<Vec<Value>>>,
+    record: Arc<MainLoopRouteRecord>,
     pipeline: Arc<PipelineDeps>,
 }
 
@@ -387,6 +391,10 @@ pub struct Sent<'a> {
     pub path: Option<&'a str>,
     pub session: Option<&'a str>,
     pub headers: &'a [(&'static str, &'a str)],
+    /// The method, when it is not a POST.
+    pub method: Option<Method>,
+    /// Whether the body is framed by chunks, as Claude Code frames it, and not by a length.
+    pub chunked: bool,
 }
 
 /// The files and ports a world starts with, over the defaults.
@@ -481,7 +489,7 @@ impl World {
             observations: None,
             account_moves: None,
             rc_self_host_route: None,
-            catalogue_fetch: Some(catalogue_fetch_from_upstream(fetch)),
+            catalogue_fetch: Some(Arc::new(UpstreamCatalogueFetch(fetch))),
             catalogue_models: Some(Arc::new(CachingCatalogueModels::new(
                 door_fs,
                 PathBuf::from(&paths.catalogue_dir),
@@ -521,6 +529,7 @@ impl World {
             logged,
             to_anthropic,
             codex_calls,
+            record,
             pipeline,
         }
     }
@@ -549,6 +558,11 @@ impl World {
             .iter()
             .map(|(_, model)| model.clone())
             .collect()
+    }
+
+    /// The route the launch's main loop was last recorded on, as text to compare.
+    pub fn context(&self) -> String {
+        format!("{:?}", self.record.route_of(LAUNCH))
     }
 
     pub fn codex_models(&self) -> Vec<Option<String>> {
@@ -588,11 +602,28 @@ impl World {
                     .to_string(),
             )
         });
+        let length = body.len().to_string();
+        let body = if body.is_empty() {
+            empty_body()
+        } else if sent.chunked {
+            headers.insert("transfer-encoding", HeaderValue::from_static("chunked"));
+            let (sent, parts) = tokio::sync::mpsc::channel(2);
+            for part in [body.slice(..1), body.slice(1..)] {
+                sent.try_send(Ok(part)).expect("room for both parts");
+            }
+            channel_body(parts)
+        } else {
+            headers.insert(
+                "content-length",
+                HeaderValue::from_str(&length).expect("a header value"),
+            );
+            full_body(body)
+        };
         let response = serve_routed(
-            Method::POST,
+            sent.method.unwrap_or(Method::POST),
             sent.path.unwrap_or("/v1/messages").to_owned(),
             headers,
-            full_body(body),
+            body,
             Arc::clone(&self.pipeline),
         )
         .await;

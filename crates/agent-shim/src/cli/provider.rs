@@ -30,17 +30,14 @@ use agent_shim_core::stores::providers::{
     update_provider,
 };
 use agent_shim_core::usage::store::{list_usage_snapshots, snapshot_path};
-use agent_shim_door::codex::{
-    CodexAuthFs, CodexAuthStore, CodexCliAuthPorts, CodexCliAuthStore, PooledUpstreamFetch,
-    RealCodexAuthFs, SiwcPorts, SiwcStore, UpstreamFetch,
-};
+use agent_shim_door::catalogue_refresh::{RefreshCatalogueDeps, refresh_provider_catalogue};
+use agent_shim_door::codex::{CodexLogins, PooledUpstreamFetch};
 use agent_shim_door::keepers::{
-    CatalogueFetch, CatalogueOwner, OnUnreadable, RefreshCatalogueDeps, StoredCatalogue,
-    TolerantReader, UpstreamCatalogueFetch, refresh_provider_catalogue,
+    CatalogueOwner, OnUnreadable, StoredCatalogue, TolerantReader, UpstreamCatalogueFetch,
     saved_catalogue_fingerprint,
 };
 use agent_shim_door::provider_route::{
-    AsyncCredentialPort, RealAsyncCredentialPort, SharedCredentialResolver, parse_credential_block,
+    RealAsyncCredentialPort, SharedCredentialResolver, parse_credential_block,
 };
 use agent_shim_door::real_port::{real_is_process_alive, run_async_sync};
 use agent_shim_door::state::{
@@ -53,8 +50,7 @@ use agent_shim_net::http_client::PooledHttpClient;
 use serde_json::{Map, Value, json};
 
 use crate::launcher::real_ports::{
-    CommandRunOptions, RealConfigFs, RealCredentialCachePort, RealRunPort, next_token,
-    now_epoch_ms, resolve_home_dir,
+    RealConfigFs, RealCredentialCachePort, next_token, now_epoch_ms, resolve_home_dir,
 };
 use crate::parse::Parsed;
 
@@ -1029,154 +1025,44 @@ fn live_door_codex_state(paths: &LayoutPaths) -> (Option<u32>, Option<(String, S
     (sup_pid, record)
 }
 
-fn codex_cli_version_for_refresh(env: &BTreeMap<String, String>) -> Option<String> {
-    let out = RealRunPort.run_with_options(
-        "codex",
-        &["--version"],
-        &CommandRunOptions {
-            env: Some(env.clone()),
-            timeout_ms: Some(5_000),
-            ..CommandRunOptions::default()
-        },
-    );
-    if out.status != Some(0) {
-        return None;
-    }
-    out.stdout
-        .split_once("codex-cli")
-        .and_then(|(_, rest)| rest.split_whitespace().next())
-        .map(str::to_owned)
-}
-
-fn format_fingerprint_rev(fp: agent_shim_door::state::FileFingerprint) -> String {
-    format!("{}:{}", fp.mtime_ms, fp.size_bytes)
-}
-
 fn refresh_catalogue_for_cli(
     ctx: &CliContext<'_>,
     name: &str,
-    found: &Value,
     env: &BTreeMap<String, String>,
     home: &str,
-    sup_pid: Option<u32>,
-    generation: Option<&str>,
+    owner: Option<CatalogueOwner>,
 ) -> Result<agent_shim_core::launcher_core::catalogue::CatalogueCache, CliError> {
-    let door_fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
     let dns_cfg = DnsConfig::system().unwrap_or_default();
-    let lookup = Arc::new(DoorLookup::with_config(dns_cfg));
     let dialer = Arc::new(DoorDialer::new(
         Arc::new(SourcePortRange::default_door_range()),
-        lookup,
+        Arc::new(DoorLookup::with_config(dns_cfg)),
     ));
     let http_client = Arc::new(PooledHttpClient::new(dialer));
-    let upstream_fetch: Arc<dyn UpstreamFetch> =
-        Arc::new(PooledUpstreamFetch::new(Arc::clone(&http_client)));
-    let cat_fetch: Arc<dyn CatalogueFetch> =
-        Arc::new(UpstreamCatalogueFetch(Arc::clone(&upstream_fetch)));
-    let async_creds: Arc<dyn AsyncCredentialPort> = Arc::new(RealAsyncCredentialPort::new(false));
-    let resolver = Arc::new(SharedCredentialResolver::new());
-    let now_fn: Arc<dyn Fn() -> f64 + Send + Sync> = Arc::new(now_epoch_ms);
-
-    let login =
-        (provider_kind(found) == "codex").then(|| resolve_codex_config(found.get("codex")).login);
-    let codex_home = env
-        .get("CODEX_HOME")
-        .filter(|s| !s.trim().is_empty())
-        .map_or_else(|| Path::new(home).join(".codex"), PathBuf::from);
-    let auth_source = login.map(|lg| {
-        if lg.as_str() == "chatgpt-sign-in" {
-            PathBuf::from(&ctx.paths.chatgpt_sign_in_file)
-        } else {
-            codex_home.join("auth.json")
-        }
-    });
-    let initial_rev = auth_source.as_ref().and_then(|src| {
-        RealDoorFs
-            .lstat_fingerprint(src)
-            .ok()
-            .flatten()
-            .map(format_fingerprint_rev)
-    });
-
-    let codex_auth: Option<Arc<dyn CodexAuthStore>> = login.map(|lg| {
-        let auth_fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
-        if lg.as_str() == "chatgpt-sign-in" {
-            let siwc = Arc::new(SiwcPorts::with_pooled_http(Arc::clone(&http_client)));
-            Arc::new(SiwcStore::new(
-                PathBuf::from(&ctx.paths.chatgpt_sign_in_file),
-                auth_fs,
-                siwc,
-                format!("cli-refresh-{}", pid()),
-            )) as Arc<dyn CodexAuthStore>
-        } else {
-            Arc::new(CodexCliAuthStore::new(
-                codex_home.join("auth.json"),
-                CodexCliAuthPorts {
-                    fs: auth_fs,
-                    fetch: Arc::clone(&upstream_fetch),
-                    now_ms: Arc::clone(&now_fn),
-                    temp_suffix: format!("cli-refresh-{}", pid()),
-                },
-            )) as Arc<dyn CodexAuthStore>
-        }
-    });
-    let codex_version = login
-        .filter(|lg| lg.as_str() == "codex-cli")
-        .and_then(|_| codex_cli_version_for_refresh(env));
-
-    let owner = match (sup_pid, generation) {
-        (Some(p), Some(g)) => Some(CatalogueOwner {
-            pid: p,
-            generation: g.to_owned(),
-        }),
-        _ => None,
-    };
-
-    let write_binding = match (sup_pid, generation, auth_source.clone()) {
-        (Some(p), Some(g), Some(src)) => {
-            let cat_dir = ctx.paths.catalogue_dir.clone();
-            let gen_owned = g.to_owned();
-            let fs_clone = Arc::clone(&door_fs);
-            Some(Arc::new(move |prov_name: &str, fp: &str| {
-                let rev = fs_clone
-                    .lstat_fingerprint(&src)
-                    .map_err(|e| {
-                        std::io::Error::new(
-                            e.kind(),
-                            format!("Codex login revision is unavailable: {e}"),
-                        )
-                    })?
-                    .map(format_fingerprint_rev)
-                    .or_else(|| initial_rev.clone())
-                    .ok_or_else(|| std::io::Error::other("Codex login revision is unavailable"))?;
-                let dest = catalogue_binding_path(&cat_dir, prov_name, Some((p, &gen_owned)));
-                let body = json!({
-                    "fingerprint": fp,
-                    "source": src.to_string_lossy(),
-                    "revision": rev,
-                })
-                .to_string();
-                fs_clone.write_file_private(Path::new(&dest), &body)
-            }) as agent_shim_door::keepers::WriteBindingFn)
-        }
-        _ => None,
-    };
-
-    let name_owned = name.to_owned();
+    let now_ms: Arc<dyn Fn() -> f64 + Send + Sync> = Arc::new(now_epoch_ms);
+    let home = PathBuf::from(home);
     let deps = RefreshCatalogueDeps {
         paths: ctx.paths.clone(),
-        fs: door_fs,
+        fs: Arc::new(RealDoorFs),
         owner,
-        fetch: cat_fetch,
-        cred_port: async_creds,
-        resolver,
+        fetch: Arc::new(UpstreamCatalogueFetch(Arc::new(PooledUpstreamFetch::new(
+            Arc::clone(&http_client),
+        )))),
+        cred_port: Arc::new(RealAsyncCredentialPort::new(false)),
+        resolver: Arc::new(SharedCredentialResolver::new()),
         env: env.clone(),
-        codex_auth,
-        codex_version,
-        now_ms: now_fn,
-        write_binding,
+        codex_logins: CodexLogins::saved(
+            &http_client,
+            env,
+            &home,
+            &ctx.paths.chatgpt_sign_in_file,
+            Arc::clone(&now_ms),
+            "cli-refresh",
+        ),
+        home,
+        now_ms,
     };
-    run_async_sync(move || async move { refresh_provider_catalogue(&name_owned, &deps).await })
+    let name = name.to_owned();
+    run_async_sync(move || async move { refresh_provider_catalogue(&name, &deps).await })
         .map_err(|e| CliError::Failure(e.message))
 }
 
@@ -1212,11 +1098,15 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         if let Some((ref door_home, _)) = record {
             codex_env.insert("CODEX_HOME".to_owned(), door_home.clone());
         }
+        let owner = match (sup_pid, record.as_ref()) {
+            (Some(p), Some((_, g))) => Some(CatalogueOwner {
+                pid: p,
+                generation: g.clone(),
+            }),
+            _ => None,
+        };
         let cache = if refresh {
-            let gen_str = record.as_ref().map(|(_, g)| g.as_str());
-            let c = refresh_catalogue_for_cli(
-                ctx, name, &found, &codex_env, &home_str, sup_pid, gen_str,
-            )?;
+            let c = refresh_catalogue_for_cli(ctx, name, &codex_env, &home_str, owner)?;
             let (cur_pid, cur_rec) = live_door_codex_state(&ctx.paths);
             if sup_pid != cur_pid || record != cur_rec {
                 return Err(CliError::Usage(
@@ -1225,13 +1115,6 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
             }
             c
         } else {
-            let owner = match (sup_pid, record.as_ref()) {
-                (Some(p), Some((_, g))) => Some(CatalogueOwner {
-                    pid: p,
-                    generation: g.clone(),
-                }),
-                _ => None,
-            };
             let raw = stored.cache_text(name, owner.as_ref()).map_err(|err| {
                 CliError::Usage(format!(
                     "The stored catalogue of \"{name}\" cannot be read ({}); fix the permissions of the file or run `agent-shim provider models {name} --refresh`.",
@@ -1342,7 +1225,7 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 
     let cache = if refresh {
         let home_str = resolve_home_dir(&ctx.env);
-        refresh_catalogue_for_cli(ctx, name, &found, &ctx.env, &home_str, None, None)?
+        refresh_catalogue_for_cli(ctx, name, &ctx.env, &home_str, None)?
     } else {
         let raw = stored.cache_text(name, None).map_err(|err| {
             CliError::Usage(format!(

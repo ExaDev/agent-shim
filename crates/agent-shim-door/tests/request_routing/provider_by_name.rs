@@ -471,6 +471,19 @@ async fn auto_is_the_model_the_server_serves_in_every_spelling_and_follows_a_swa
 }
 
 #[tokio::test]
+async fn the_list_auto_reads_is_asked_for_once_when_the_first_address_gives_it() {
+    let world = World::start().await;
+    let base = format!("{}/base", world.base_url());
+    world.set_provider("spark", &http(&world, &json!({ "baseUrl": base })));
+    let _server = OneModel::on(&world, "model-one");
+    assert_eq!(world.send(ask("spark/auto")).await.status, 200);
+    assert_eq!(
+        world.upstream.paths(),
+        ["/base/v1/models", "/base/v1/messages"]
+    );
+}
+
+#[tokio::test]
 async fn a_refusal_that_is_not_an_unknown_model_is_neither_refreshed_nor_retried() {
     let world = World::start().await;
     world.set_provider("spark", &http(&world, &json!({})));

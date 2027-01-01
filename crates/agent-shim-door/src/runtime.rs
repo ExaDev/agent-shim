@@ -70,9 +70,10 @@ use serde_json::{Value, json};
 use tokio::sync::{Notify, watch};
 
 use crate::capture::{append_door_log, capture_from_env, declare_this_process_the_front_door};
+use crate::catalogue_refresh::{RefreshCatalogueDeps, refresh_provider_catalogue};
 use crate::codex::{
-    CodexAuthFs, CodexCliAuthPorts, CodexCliAuthStore, CodexProviderLookup, CodexRoutePorts,
-    CodexUpstreamPorts, PooledUpstreamFetch, RealCodexAuthFs, SiwcPorts, SiwcStore, UpstreamFetch,
+    CodexAuthFs, CodexLogins, CodexProviderLookup, CodexRoutePorts, CodexUpstreamPorts,
+    PooledUpstreamFetch, RealCodexAuthFs, SiwcPorts, SiwcStore, UpstreamFetch, codex_home,
     run_siwc_logout,
 };
 use crate::control_api::{
@@ -98,9 +99,9 @@ use crate::headroom_routing::{
 use crate::keepers::{
     AnchoredIdentity, CatalogueKeeper, CatalogueKeeperDeps, CatalogueOwner, HeadroomKeeper,
     HeadroomKeeperPorts, JobKeeperPorts, JobRunnerFn, JobTargetDef, NamedJob, QuotaRefresher,
-    QuotaRefresherDeps, RefreshCatalogueDeps, UpstreamQuotaHttp, WindowKeeperPorts, WindowOpenerFn,
-    catalogue_status_publisher, create_provider_lookup, keeper_catalogue_readers,
-    read_headroom_state, refresh_provider_catalogue, run_jobs, run_window_keeper,
+    QuotaRefresherDeps, UpstreamCatalogueFetch, UpstreamQuotaHttp, WindowKeeperPorts,
+    WindowOpenerFn, catalogue_status_publisher, create_provider_lookup, keeper_catalogue_readers,
+    read_headroom_state, run_jobs, run_window_keeper,
 };
 use crate::lending::{
     ArtifactLender, ArtifactLendingDeps, ConnectorListMergeDeps, ConnectorProxyAuthDeps,
@@ -116,8 +117,7 @@ use crate::provider_route::{
     CachingCatalogueModels, DoorConfigFs, IdentityNameOfFn, LocalStateFault, MainLoopRouteRecord,
     ModelTargetsFn, ModelsForFn, ObservationOfFn, ProviderRouteResolverDeps,
     RealAsyncCredentialPort, RouteOverridesFn, SelectorStateLookup, SharedCredentialResolver,
-    UsageSnapshotOfFn, catalogue_fetch_from_upstream, create_provider_route_resolver,
-    refusing_local_state_faults,
+    UsageSnapshotOfFn, create_provider_route_resolver, refusing_local_state_faults,
 };
 use crate::rc_client_page::create_rc_client_page;
 use crate::rc_mirror::{
@@ -179,7 +179,6 @@ const JOB_KEEPER_INTERVAL: Duration = Duration::from_secs(60);
 const HEADROOM_KEEPER_INTERVAL: Duration = Duration::from_secs(5);
 const QUOTA_EXPIRY_INTERVAL: Duration = Duration::from_secs(60);
 const DEFAULT_IDLE_SHUTDOWN_MINUTES: u64 = 15;
-const CODEX_HOME_NAME: &str = "codex-home";
 
 /// Injectable `checkForUpdate` callback type for [`FrontDoorRuntimeHooks`].
 pub type CheckForUpdateFn =
@@ -910,30 +909,16 @@ pub fn build_codex_route_ports(
     now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 ) -> Arc<CodexRoutePorts> {
-    let codex_auth_fs: Arc<dyn CodexAuthFs> = Arc::new(RealCodexAuthFs);
     let upstream_fetch: Arc<dyn UpstreamFetch> =
         Arc::new(PooledUpstreamFetch::new(Arc::clone(&client)));
-    let codex_home = env
-        .get("CODEX_HOME")
-        .filter(|s| !s.trim().is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home_dir.join(".codex"));
-    let cli_auth = Arc::new(CodexCliAuthStore::new(
-        codex_home.join("auth.json"),
-        CodexCliAuthPorts {
-            fs: Arc::clone(&codex_auth_fs),
-            fetch: Arc::clone(&upstream_fetch),
-            now_ms: Arc::clone(&now_ms),
-            temp_suffix: format!("door-{}", std::process::id()),
-        },
-    ));
-    let siwc_ports = Arc::new(SiwcPorts::with_pooled_http(Arc::clone(&client)));
-    let siwc_store = Arc::new(SiwcStore::new(
-        PathBuf::from(&paths.chatgpt_sign_in_file),
-        Arc::clone(&codex_auth_fs),
-        siwc_ports,
-        format!("door-{}", std::process::id()),
-    ));
+    let logins = CodexLogins::saved(
+        &client,
+        env,
+        home_dir,
+        &paths.chatgpt_sign_in_file,
+        Arc::clone(&now_ms),
+        "door",
+    );
     let load_fs = Arc::clone(&fs);
     let load_paths = paths.clone();
     let load_provider: Arc<dyn Fn(&str) -> CodexProviderLookup + Send + Sync> =
@@ -970,8 +955,8 @@ pub fn build_codex_route_ports(
             }
         }));
     Arc::new(CodexRoutePorts {
-        codex_cli: CodexUpstreamPorts::new(Arc::clone(&upstream_fetch), cli_auth),
-        chatgpt_sign_in: CodexUpstreamPorts::new(upstream_fetch, siwc_store),
+        codex_cli: CodexUpstreamPorts::new(Arc::clone(&upstream_fetch), logins.codex_cli),
+        chatgpt_sign_in: CodexUpstreamPorts::new(upstream_fetch, logins.chatgpt_sign_in),
         load_provider,
         write_usage_snapshot,
         now_ms,
@@ -1684,10 +1669,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         None => random_uuid_v4(),
     };
     let generation = random_uuid_v4();
-    let codex_home = PathBuf::from(&paths.frontdoor_dir)
-        .join(CODEX_HOME_NAME)
-        .to_string_lossy()
-        .into_owned();
+    let codex_home =
+        agent_shim_host::absolute(&codex_home(&clean_env, &home_dir).to_string_lossy());
     let hop_secret = random_uuid_v4();
     let direct_port_cell = Arc::new(Mutex::new(hooks.preferred_direct_port.unwrap_or(0)));
     let provider_port_cell = Arc::new(Mutex::new(hooks.preferred_provider_port.unwrap_or(0)));
@@ -2006,9 +1989,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         codex_env.clone(),
         home_dir.to_string_lossy().into_owned(),
     );
-    let cat_fetch_impl = Arc::new(crate::keepers::UpstreamCatalogueFetch(Arc::clone(
-        &upstream_fetch,
-    )));
+    let cat_fetch_impl = Arc::new(UpstreamCatalogueFetch(Arc::clone(&upstream_fetch)));
     let cat_status_pub = catalogue_status_publisher(
         Arc::clone(&fs),
         paths.clone(),
@@ -2044,16 +2025,12 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let sr = Arc::clone(&shared_cred_resolver);
             let ce = codex_env;
             let n = Arc::clone(&now_f64);
-            let codex_auth: Arc<dyn crate::codex::CodexAuthStore> =
-                Arc::new(CodexCliAuthStore::new(
-                    PathBuf::from(&codex_home).join("auth.json"),
-                    CodexCliAuthPorts {
-                        fs: Arc::new(RealCodexAuthFs),
-                        fetch: Arc::clone(&upstream_fetch),
-                        now_ms: Arc::clone(&now_f64),
-                        temp_suffix: format!("cat-{pid}"),
-                    },
-                ));
+            let home = home_dir.clone();
+            // The route's own stores, so a renewal here and one for a request are the same renewal.
+            let codex_logins = CodexLogins {
+                codex_cli: Arc::clone(&codex_ports.codex_cli.auth),
+                chatgpt_sign_in: Arc::clone(&codex_ports.chatgpt_sign_in.auth),
+            };
             move |name| {
                 let deps = RefreshCatalogueDeps {
                     paths: p.clone(),
@@ -2063,10 +2040,9 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                     cred_port: Arc::clone(&cp),
                     resolver: Arc::clone(&sr),
                     env: ce.clone(),
-                    codex_auth: Some(Arc::clone(&codex_auth)),
-                    codex_version: None,
+                    home: home.clone(),
+                    codex_logins: codex_logins.clone(),
                     now_ms: Arc::clone(&n),
-                    write_binding: None,
                 };
                 Box::pin(async move {
                     refresh_provider_catalogue(&name, &deps)
@@ -2163,7 +2139,9 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         observations: Some(observations_fn),
         account_moves: hooks.account_moves.clone(),
         rc_self_host_route: self_host_handle_ref.as_ref().map(|s| Arc::clone(&s.route)),
-        catalogue_fetch: Some(catalogue_fetch_from_upstream(Arc::clone(&upstream_fetch))),
+        catalogue_fetch: Some(Arc::new(UpstreamCatalogueFetch(Arc::clone(
+            &upstream_fetch,
+        )))),
         catalogue_models: Some(catalogue_models),
         observe_anthropic_passthrough: capture.as_ref().map(|capture| {
             let capture = Arc::clone(capture);
