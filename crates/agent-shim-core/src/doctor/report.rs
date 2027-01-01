@@ -645,7 +645,7 @@ fn push_provider(
         || (String::new(), false),
         |b| cache_clause(cache_env, &format!("provider {}", entry.name), b),
     );
-    let endpoint = describe_provider_endpoint(&data);
+    let endpoint = describe_provider_endpoint(&data, parse_url);
     let valid_msg = if router {
         format!("{} is valid ({endpoint})", entry.name)
     } else {
@@ -1546,7 +1546,7 @@ pub fn run_doctor(params: &RunDoctorParams<'_>) -> DoctorReport {
                 .iter()
                 .map(|(n, u, ms)| (*n, u.as_str(), *ms))
                 .collect();
-            probe_provider_reachabilities(&borrowed_targets, batch_probe)
+            probe_provider_reachabilities(&borrowed_targets, batch_probe, params.parse_url)
         }
     };
     for entry in params.providers {

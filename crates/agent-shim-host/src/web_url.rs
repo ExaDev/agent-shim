@@ -2,15 +2,20 @@
 //! matching JavaScript's `new URL` and `domainToASCII` semantics.
 
 use agent_shim_core::config_parse::ParsedUrl;
+use url::Position;
 
-/// The scheme and the port of `text` when it parses as a URL, and nothing when it does not.
+/// The parts of `text` when it parses as a URL, and nothing when it does not.
 /// The port is empty for the scheme's default port, as `URL.port` gives it, and the digits otherwise.
 #[must_use]
 pub fn parse_url(text: &str) -> Option<ParsedUrl> {
     let url = url::Url::parse(text).ok()?;
+    let at = |from: Position, to: Position| url[..from].len()..url[..to].len();
     Some(ParsedUrl {
         scheme: url.scheme().to_owned(),
         port: url.port().map(|port| port.to_string()).unwrap_or_default(),
+        host: at(Position::BeforeHost, Position::AfterPort),
+        path: at(Position::BeforePath, Position::AfterPath),
+        href: url.into(),
     })
 }
 
@@ -145,7 +150,37 @@ pub fn resolve_web_url(base: &str, relative: &str) -> Option<ParsedWebUrl> {
 
 #[cfg(test)]
 mod tests {
+    use agent_shim_core::base_url::{display_base_url, redact_url_in, with_path};
+
     use super::*;
+
+    #[test]
+    fn a_base_url_is_shown_normalised_and_without_what_may_be_a_credential() {
+        for (written, shown) in [
+            (
+                "https://user:secret@API.example.com:8443/v1?key=123#top",
+                "https://api.example.com:8443/v1",
+            ),
+            ("https://api.example.com:443/", "https://api.example.com/"),
+            ("https://api.example.com?key=123", "https://api.example.com"),
+            (
+                "http://u:p@[2001:DB8::1]:80/a/../b",
+                "http://[2001:db8::1]/b",
+            ),
+            ("api.example.com", "(not a URL)"),
+        ] {
+            assert_eq!(display_base_url(written, &parse_url), shown);
+        }
+        let written = "https://user:secret@API.example.com/v1?key=123";
+        let normalised = "no answer from https://user:secret@api.example.com/v1?key=123";
+        let redacted = redact_url_in(normalised, written, &parse_url);
+        assert_eq!(redacted, "no answer from https://api.example.com/v1");
+        let extended = with_path(written, |path| format!("{path}/models"), &parse_url);
+        assert_eq!(
+            extended,
+            "https://user:secret@api.example.com/v1/models?key=123"
+        );
+    }
 
     #[test]
     fn domain_to_ascii_matches_whatwg_cases() {

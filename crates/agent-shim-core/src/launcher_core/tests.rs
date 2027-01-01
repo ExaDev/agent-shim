@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::config_parse::ParsedUrl;
+use crate::config_parse::split_url;
 use crate::config_store::{ConfigFs, MemoryConfigFs};
 use crate::credentials::CredentialTarget;
 use crate::paths::LayoutPaths;
@@ -72,16 +72,6 @@ fn s(items: &[&str]) -> Vec<String> {
 
 fn default_classifications() -> Value {
     crate::classify::shipped_map()
-}
-
-fn mock_parse_url(raw: &str) -> Option<ParsedUrl> {
-    let (scheme, rest) = raw.split_once("://")?;
-    let host_port = rest.split('/').next()?;
-    let port = host_port.rsplit_once(':').map_or("", |(_, p)| p).to_owned();
-    Some(ParsedUrl {
-        scheme: scheme.to_ascii_lowercase(),
-        port,
-    })
 }
 
 fn always_utc(tz: &str) -> bool {
@@ -489,7 +479,7 @@ fn identity_cascade_picker_catalogue_and_model_picker() {
         cwd: "/home/u/repo",
         is_time_zone: &always_utc,
         is_readable: &|_| true,
-        parse_url: &mock_parse_url,
+        parse_url: &split_url,
     })
     .unwrap();
     assert!(
@@ -528,12 +518,13 @@ fn identity_cascade_picker_catalogue_and_model_picker() {
     assert_eq!(
         crate::base_url::redact_url_in(
             "failed on https://user:secret@api.example.com/v1?k=1",
-            "https://user:secret@api.example.com/v1?k=1"
+            "https://user:secret@api.example.com/v1?k=1",
+            &split_url
         ),
         "failed on https://api.example.com/v1"
     );
     assert_eq!(
-        catalogue_urls("https://api.example.com/prefix?key=1", None),
+        catalogue_urls("https://api.example.com/prefix?key=1", None, &split_url),
         vec![
             "https://api.example.com/prefix/v1/models?key=1",
             "https://api.example.com/v1/models?key=1",
@@ -586,7 +577,8 @@ fn identity_cascade_picker_catalogue_and_model_picker() {
                     located: Some(true),
                 }
             )],
-            100.0
+            100.0,
+            &split_url
         )
         .unwrap_err()
         .redirected

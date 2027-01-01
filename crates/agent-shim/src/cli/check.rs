@@ -557,6 +557,7 @@ pub fn collect_check_report(
         installed_claude_versions: installed.as_deref(),
         credential_cache: Some(&check_cache),
         probe_base_url: Some(&|url, timeout_ms| (ports.probe_base_url)(url, timeout_ms)),
+        parse_url: &parse_url,
         route_overrides: Some(route_overrides_res.as_ref().map_err(String::as_str)),
     })
     .map_err(CliError::Failure)

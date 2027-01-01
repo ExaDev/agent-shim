@@ -8,6 +8,7 @@ use serde_json::{Map, Value, json};
 
 use crate::base_url::{display_base_url, redact_url_in, with_path};
 use crate::canonical_json::canonical_json;
+use crate::config_parse::UrlParser;
 use crate::credentials::CredentialTarget;
 use crate::elapsed_window::within;
 use crate::numbers::json_number;
@@ -322,14 +323,20 @@ pub fn is_catalogue_stale(cache: &CatalogueCache, now_ms: f64) -> bool {
 
 /// Candidate `/v1/models` URLs for an HTTP provider: configured URL alone, or under base URL then host root.
 #[must_use]
-pub fn catalogue_urls(base_url: &str, configured_url: Option<&str>) -> Vec<String> {
+pub fn catalogue_urls(
+    base_url: &str,
+    configured_url: Option<&str>,
+    parse_url: UrlParser<'_>,
+) -> Vec<String> {
     if let Some(explicit) = configured_url {
         return vec![explicit.to_owned()];
     }
-    let under_base = with_path(base_url, |orig| {
-        format!("{}/v1/models", orig.trim_end_matches('/'))
-    });
-    let under_host = with_path(base_url, |_| "/v1/models".to_owned());
+    let under_base = with_path(
+        base_url,
+        |orig| format!("{}/v1/models", orig.trim_end_matches('/')),
+        parse_url,
+    );
+    let under_host = with_path(base_url, |_| "/v1/models".to_owned(), parse_url);
     if under_base == under_host {
         vec![under_base]
     } else {
@@ -511,6 +518,7 @@ pub enum CandidateFetchAttempt {
 pub fn evaluate_catalogue_responses(
     attempts: &[(&str, CandidateFetchAttempt)],
     now_ms: f64,
+    parse_url: UrlParser<'_>,
 ) -> Result<CatalogueCache, CatalogueFetchError> {
     let mut outcomes = Vec::with_capacity(attempts.len());
     let mut redirected = false;
@@ -533,7 +541,7 @@ pub fn evaluate_catalogue_responses(
                 if !models.is_empty() {
                     return Ok(CatalogueCache {
                         fetched_at: now_ms,
-                        url: display_base_url(url),
+                        url: display_base_url(url, parse_url),
                         models,
                         credential_fingerprint: None,
                         supervisor_pid: None,
@@ -557,7 +565,7 @@ pub fn evaluate_catalogue_responses(
                 };
                 outcomes.push(format!(
                     "{}: {}",
-                    display_base_url(url),
+                    display_base_url(url, parse_url),
                     if succeeded {
                         "no models listed"
                     } else {
@@ -569,8 +577,8 @@ pub fn evaluate_catalogue_responses(
                 failed_candidates += 1;
                 outcomes.push(format!(
                     "{}: {}",
-                    display_base_url(url),
-                    redact_url_in(err, url)
+                    display_base_url(url, parse_url),
+                    redact_url_in(err, url, parse_url)
                 ));
             }
         }

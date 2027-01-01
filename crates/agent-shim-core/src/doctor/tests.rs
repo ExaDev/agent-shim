@@ -4,20 +4,13 @@ use serde_json::json;
 
 use crate::check_report::{CommandRunPort, CommandRunResult, ListenerVerdict};
 use crate::claude_shim::{ClaudeShimState, PathShadowStatus, ShimMethod};
-use crate::config_parse::ParsedUrl;
+use crate::config_parse::split_url;
 use crate::identity_records::IdentityRecord;
 use crate::usage::rate_limit::{QuotaWindow, UnifiedRateLimit};
 use crate::usage::windows::{AccountMetadata, ProviderUsageState, RateLimitState, UsageSnapshot};
 use crate::version_discovery::{DiscoveredClaudeBinary, VersionSource};
 
 use super::*;
-
-fn ok_url(_: &str) -> Option<ParsedUrl> {
-    Some(ParsedUrl {
-        scheme: "https".to_owned(),
-        port: String::new(),
-    })
-}
 
 fn any_tz(tz: &str) -> bool {
     tz == "UTC" || tz == "Europe/London"
@@ -46,7 +39,7 @@ fn minimal_params<'a>(
     RunDoctorParams {
         env,
         is_time_zone: &any_tz,
-        parse_url: &ok_url,
+        parse_url: &split_url,
         installed_claude_versions: None,
         credential_cache: None,
         chatgpt_sign_in: None,

@@ -243,7 +243,7 @@ pub fn list_providers(
 
 /// Human-readable summary of where a provider sends sessions.
 #[must_use]
-pub fn describe_provider_endpoint(provider: &Value) -> String {
+pub fn describe_provider_endpoint(provider: &Value, parse_url: UrlParser<'_>) -> String {
     match provider
         .get("kind")
         .and_then(Value::as_str)
@@ -266,7 +266,7 @@ pub fn describe_provider_endpoint(provider: &Value) -> String {
         _ => provider
             .get("baseUrl")
             .and_then(Value::as_str)
-            .map_or_else(String::new, display_base_url),
+            .map_or_else(String::new, |url| display_base_url(url, parse_url)),
     }
 }
 

@@ -14,7 +14,7 @@ use http_body_util::BodyExt;
 use agent_shim_core::base_url::display_base_url;
 use agent_shim_core::check_report::could_not_connect_message;
 use agent_shim_core::usage::unified_refusal::quota_refusal_headers;
-use agent_shim_host::dial_target_of;
+use agent_shim_host::{dial_target_of, parse_url};
 use agent_shim_net::error::NetError;
 use agent_shim_net::http_client::{HttpTarget, PooledHttpClient, forwardable_headers};
 
@@ -182,6 +182,7 @@ impl FrontDoorRoute for PassthroughRoute {
                         &self.target.subject,
                         &self.target.base_url,
                         &err,
+                        &parse_url,
                     );
                     (self.target.could_not_connect)(&msg);
                     bad_gateway(&response, &msg).await;
@@ -236,14 +237,13 @@ impl FrontDoorRoute for PassthroughRoute {
                             format!(
                                 "{} at {} dropped the connection before answering: {err}",
                                 self.target.subject,
-                                display_base_url(&self.target.base_url)
+                                display_base_url(&self.target.base_url, &parse_url)
                             )
                         } else {
                             let m = could_not_connect_message(
                                 &self.target.subject,
                                 &self.target.base_url,
-                                &err.to_string(),
-                            );
+                                &err.to_string(), &parse_url);
                             (self.target.could_not_connect)(&m);
                             m
                         };
@@ -265,7 +265,7 @@ impl FrontDoorRoute for PassthroughRoute {
                     let msg = format!(
                         "the client left before {} at {} answered",
                         self.target.subject,
-                        display_base_url(&self.target.base_url)
+                        display_base_url(&self.target.base_url, &parse_url)
                     );
                     bad_gateway(&response, &msg).await;
                     return;
@@ -292,7 +292,7 @@ impl FrontDoorRoute for PassthroughRoute {
                             let msg = format!(
                                 "{} at {} dropped the connection",
                                 self.target.subject,
-                                display_base_url(&self.target.base_url)
+                                display_base_url(&self.target.base_url, &parse_url)
                             );
                             bad_gateway(&response, &msg).await;
                             return;

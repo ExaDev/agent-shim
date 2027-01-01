@@ -948,7 +948,7 @@ pub async fn fetch_catalogue(
 ) -> Result<CatalogueCache, CatalogueFetchError> {
     let hdr_pairs = catalogue_headers(target, token);
     let headers: BTreeMap<String, String> = hdr_pairs.into_iter().collect();
-    let urls = catalogue_urls(base_url, configured_url);
+    let urls = catalogue_urls(base_url, configured_url, &parse_url);
     let mut attempts: Vec<(String, CandidateFetchAttempt)> = Vec::with_capacity(urls.len());
     for url in urls {
         let outcome = match fetch
@@ -975,7 +975,7 @@ pub async fn fetch_catalogue(
                     .iter()
                     .map(|(u, a)| (u.as_str(), a.clone()))
                     .collect();
-                return evaluate_catalogue_responses(&refs, now_ms());
+                return evaluate_catalogue_responses(&refs, now_ms(), &parse_url);
             }
         }
         attempts.push((url, outcome));
@@ -984,7 +984,7 @@ pub async fn fetch_catalogue(
         .iter()
         .map(|(u, a)| (u.as_str(), a.clone()))
         .collect();
-    evaluate_catalogue_responses(&refs, now_ms())
+    evaluate_catalogue_responses(&refs, now_ms(), &parse_url)
 }
 
 #[derive(Clone, Debug)]

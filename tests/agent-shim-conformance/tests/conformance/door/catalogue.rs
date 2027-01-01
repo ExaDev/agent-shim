@@ -19,6 +19,7 @@ use agent_shim_core::launcher_core::catalogue::{
     catalogue_urls, evaluate_catalogue_responses, filter_catalogue, is_catalogue_stale,
     parse_catalogue_body, parse_catalogue_cache, parse_catalogue_settings,
 };
+use agent_shim_host::parse_url;
 use serde_json::{Map, Value, json};
 
 use super::{Args, member, or_undefined, text_member, texts};
@@ -71,7 +72,7 @@ fn headers_json(credential: &Value) -> Option<Value> {
 fn fetched(asked: &Value, attempts: &Value, now: f64) -> Option<Value> {
     let configured = member(asked, "catalogue").and_then(|own| text_member(own, "url"));
     let base = text_member(member(asked, "provider")?, "baseUrl")?;
-    let urls = catalogue_urls(&base, configured.as_deref());
+    let urls = catalogue_urls(&base, configured.as_deref(), &parse_url);
     let headers = headers_json(member(asked, "credential")?)?;
     let mut answers = Vec::new();
     for (index, attempt) in attempts.as_array()?.iter().enumerate() {
@@ -89,14 +90,16 @@ fn fetched(asked: &Value, attempts: &Value, now: f64) -> Option<Value> {
         );
         answers.push((url.as_str(), answer));
     }
-    Some(match evaluate_catalogue_responses(&answers, now) {
-        Ok(cache) => cache.to_json(),
-        Err(error) => json!({
-            "message": error.message,
-            "redirected": error.redirected,
-            "unauthorised": error.unauthorised,
-        }),
-    })
+    Some(
+        match evaluate_catalogue_responses(&answers, now, &parse_url) {
+            Ok(cache) => cache.to_json(),
+            Err(error) => json!({
+                "message": error.message,
+                "redirected": error.redirected,
+                "unauthorised": error.unauthorised,
+            }),
+        },
+    )
 }
 
 fn verdict(answer: &Value) -> Option<ListenerVerdict> {
@@ -136,7 +139,7 @@ fn reachabilities(providers: &Value, port: &Value) -> Option<Value> {
             .collect()
     };
     let Ok(lines) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        probe_provider_reachabilities(&targets, &probe)
+        probe_provider_reachabilities(&targets, &probe, &parse_url)
     })) else {
         // The refusal is a panic, whose text the corpus does not hold.
         return Some(
@@ -159,7 +162,13 @@ fn reachability(args: &Args<'_>) -> Option<Value> {
     }
     let answer = verdict(&recorded["answer"])?;
     Some(
-        match probe_provider_reachability(args.text(0)?, &base, bound, &|_, _| answer.clone()) {
+        match probe_provider_reachability(
+            args.text(0)?,
+            &base,
+            bound,
+            &|_, _| answer.clone(),
+            &parse_url,
+        ) {
             ProviderReachability::Ok => json!({ "ok": true }),
             ProviderReachability::Failed(message) => json!({ "ok": false, "message": message }),
         },
@@ -283,7 +292,7 @@ pub fn call(function: &str, args: &Args<'_>) -> Option<Value> {
         "catalogueUrls" => {
             let configured = args.value(1).and_then(|own| text_member(own, "url"));
             let base = text_member(args.value(0)?, "baseUrl")?;
-            json!(catalogue_urls(&base, configured.as_deref()))
+            json!(catalogue_urls(&base, configured.as_deref(), &parse_url))
         }
         "parseCatalogueBody" => {
             models_json(&parse_catalogue_body(args.value(0).unwrap_or(&Value::Null)))
@@ -312,14 +321,15 @@ pub fn call(function: &str, args: &Args<'_>) -> Option<Value> {
         "couldNotConnectMessage" => json!(could_not_connect_message(
             args.text(0)?,
             args.text(1)?,
-            args.text(2)?
+            args.text(2)?,
+            &parse_url
         )),
         "probeProviderReachability" => reachability(args)?,
         "probeProviderReachabilities" => reachabilities(args.value(0)?, args.value(1)?)?,
         "pushFrontDoor" => supervisors(args)?,
         "pushFrontDoorReadings" => readings(args.value(0).unwrap_or(&Value::Object(Map::new()))),
-        "displayBaseUrl" => json!(display_base_url(args.text(0)?)),
-        "redactUrlIn" => json!(redact_url_in(args.text(0)?, args.text(1)?)),
+        "displayBaseUrl" => json!(display_base_url(args.text(0)?, &parse_url)),
+        "redactUrlIn" => json!(redact_url_in(args.text(0)?, args.text(1)?, &parse_url)),
         "toolSurfaceOfPath" => or_undefined(args.text(0).and_then(tool_surface_of_path)),
         _ => return None,
     })

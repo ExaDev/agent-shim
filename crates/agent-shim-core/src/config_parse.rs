@@ -2,6 +2,8 @@
 //!
 //! An issue carries whether it aborts, as Zod's `continue: false` does, because a union reports the issues of its one option that did not abort and a bare `invalid_union` at its own path when none or several did not. A wrong type or a missing member aborts; a failed check on a value of the right type (a pattern, a lower bound) and an unrecognised key do not.
 
+use std::ops::Range;
+
 use serde_json::{Map, Value};
 
 use crate::config_schema::TimeZoneCheck;
@@ -391,10 +393,43 @@ pub struct ParsedUrl {
     pub scheme: String,
     /// The port as `URL.port` gives it: empty for the scheme's default port, else the digits.
     pub port: String,
+    /// The URL written out as the parser normalises it, its userinfo, query and fragment included.
+    pub href: String,
+    /// Where the host and the port are in `href`.
+    pub host: Range<usize>,
+    /// Where the path is in `href`.
+    pub path: Range<usize>,
 }
 
 /// The host's URL parser: the parts of a text that parses as a URL, and nothing for one that does not. The URL constructor of JavaScript is the reference, so the wasm build asks the host's own, and the native build the `url` crate, which the corpus holds to it.
 pub type UrlParser<'a> = &'a dyn Fn(&str) -> Option<ParsedUrl>;
+
+/// A URL split as its text writes it, for the tests of this crate, which has no URL parser of its own.
+#[cfg(test)]
+pub(crate) fn split_url(text: &str) -> Option<ParsedUrl> {
+    let (scheme, rest) = text.split_once("://")?;
+    if rest.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let end_of = |from: usize, ends: &[char]| {
+        let found = text[from..].find(ends);
+        found.map_or(text.len(), |at| from + at)
+    };
+    let authority = scheme.len() + 3;
+    let path = end_of(authority, &['/', '?', '#']);
+    let userinfo = text[authority..path].rfind('@').map_or(0, |at| at + 1);
+    let host = authority + userinfo..path;
+    let port = text[host.clone()]
+        .rsplit_once(':')
+        .map_or("", |(_, port)| port);
+    (!host.is_empty()).then(|| ParsedUrl {
+        scheme: scheme.to_ascii_lowercase(),
+        port: port.to_owned(),
+        href: text.to_owned(),
+        host,
+        path: path..end_of(path, &['?', '#']),
+    })
+}
 
 /// A provider: the shape its `kind` names, an http provider when it names none.
 ///

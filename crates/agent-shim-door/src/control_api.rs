@@ -2057,7 +2057,7 @@ fn provider_write_view(name: &str, provider: &Value) -> Value {
             if let Some(base_url) = provider.get("baseUrl").and_then(Value::as_str) {
                 out.insert(
                     "baseUrl".to_owned(),
-                    Value::String(display_base_url(base_url)),
+                    Value::String(display_base_url(base_url, &parse_url)),
                 );
             }
         }

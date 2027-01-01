@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use crate::config_parse::ParsedUrl;
+use crate::config_parse::split_url;
 use crate::config_store::{ConfigFs, FsEntryKind, MemoryConfigFs};
 use crate::legacy::LEGACY_FARM_MANIFEST_FILENAME;
 use crate::path_join::normalise;
@@ -22,21 +22,6 @@ const OWN_PID: u32 = 4242;
 
 fn test_tz(zone: &str) -> bool {
     matches!(zone, "UTC" | "Europe/London" | "America/New_York")
-}
-
-fn test_url(raw: &str) -> Option<ParsedUrl> {
-    let (scheme, rest) = raw.split_once("://")?;
-    if scheme.is_empty() || rest.is_empty() || rest.chars().any(char::is_whitespace) {
-        return None;
-    }
-    let authority = rest.split('/').next().unwrap_or("");
-    if authority.is_empty() {
-        return None;
-    }
-    Some(ParsedUrl {
-        scheme: scheme.to_lowercase(),
-        port: String::new(),
-    })
 }
 
 fn test_paths() -> LayoutPaths {
@@ -650,7 +635,7 @@ impl TestWorld {
             usage_log: &self.usage_log,
             interrupt: &self.interrupt,
             is_time_zone: &test_tz,
-            parse_url: &test_url,
+            parse_url: &split_url,
             token_seed: "tok",
         }
     }

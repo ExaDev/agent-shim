@@ -7,6 +7,7 @@ use std::fmt;
 use serde_json::{Map, Value, json};
 
 use crate::base_url::display_base_url;
+use crate::config_parse::UrlParser;
 use crate::credentials::cache::{
     CachedCredentialState, CredentialCacheConfig, CredentialCachePort, CredentialCacheStore,
     describe_cached_credential, format_cached_credential_state, parse_credential_source,
@@ -697,8 +698,13 @@ pub fn provider_connect_timeout_ms(provider: &Value) -> u64 {
 
 /// Shared error sentence for unreachable provider URLs (with credentials stripped).
 #[must_use]
-pub fn could_not_connect_message(subject: &str, base_url: &str, reason: &str) -> String {
-    let shown = display_base_url(base_url);
+pub fn could_not_connect_message(
+    subject: &str,
+    base_url: &str,
+    reason: &str,
+    parse_url: UrlParser<'_>,
+) -> String {
+    let shown = display_base_url(base_url, parse_url);
     let detail = if reason.trim().is_empty() {
         "the connection failed with no reason given"
     } else {
@@ -728,6 +734,7 @@ pub fn probe_provider_reachability(
     base_url: &str,
     connect_timeout_ms: u64,
     probe: &dyn Fn(&str, u64) -> ListenerVerdict,
+    parse_url: UrlParser<'_>,
 ) -> ProviderReachability {
     match probe(base_url, connect_timeout_ms) {
         ListenerVerdict::Ok => ProviderReachability::Ok,
@@ -735,6 +742,7 @@ pub fn probe_provider_reachability(
             &format!("provider {name}"),
             base_url,
             &reason,
+            parse_url,
         )),
     }
 }
@@ -748,6 +756,7 @@ pub fn probe_provider_reachability(
 pub fn probe_provider_reachabilities(
     targets: &[(&str, &str, u64)],
     batch_probe: BatchUrlProbe<'_>,
+    parse_url: UrlParser<'_>,
 ) -> BTreeMap<String, String> {
     let raw_targets: Vec<(&str, u64)> = targets.iter().map(|(_, url, ms)| (*url, *ms)).collect();
     let verdicts = batch_probe(&raw_targets);
@@ -761,7 +770,7 @@ pub fn probe_provider_reachabilities(
         if let ListenerVerdict::Err(reason) = verdict {
             lines.insert(
                 (*name).to_owned(),
-                could_not_connect_message(&format!("provider {name}"), url, &reason),
+                could_not_connect_message(&format!("provider {name}"), url, &reason, parse_url),
             );
         }
     }
@@ -1367,6 +1376,7 @@ pub struct RunCheckParams<'a> {
     pub installed_claude_versions: Option<&'a [String]>,
     pub credential_cache: Option<&'a CheckCredentialCacheEnv<'a>>,
     pub probe_base_url: Option<BaseUrlProbe<'a>>,
+    pub parse_url: UrlParser<'a>,
     /// Pre-read `route-overrides.json`: `Some(Ok(table))` or `Some(Err(fault))`.
     pub route_overrides: Option<Result<&'a Value, &'a str>>,
 }
@@ -1545,6 +1555,7 @@ fn build_claude_version_report(
 fn build_provider_reachability(
     provider: Option<&CheckProviderInput>,
     probe: Option<BaseUrlProbe<'_>>,
+    parse_url: UrlParser<'_>,
 ) -> Option<ProviderReachabilityReport> {
     let probe_fn = probe?;
     let CheckProviderInput::Valid { name, definition } = provider? else {
@@ -1554,9 +1565,9 @@ fn build_provider_reachability(
         return None;
     }
     let raw_url = definition.get("baseUrl").and_then(Value::as_str)?;
-    let shown = display_base_url(raw_url);
+    let shown = display_base_url(raw_url, parse_url);
     let timeout = provider_connect_timeout_ms(definition);
-    match probe_provider_reachability(name, raw_url, timeout, probe_fn) {
+    match probe_provider_reachability(name, raw_url, timeout, probe_fn, parse_url) {
         ProviderReachability::Ok => Some(ProviderReachabilityReport::Ok {
             name: name.clone(),
             base_url: shown,
@@ -1653,7 +1664,8 @@ pub fn run_check(params: &RunCheckParams<'_>) -> Result<CheckReport, String> {
         build_claude_version_report(params.env, params.installed_claude_versions, cascade_pin)?
     };
 
-    let provider_reachability = build_provider_reachability(params.provider, params.probe_base_url);
+    let provider_reachability =
+        build_provider_reachability(params.provider, params.probe_base_url, params.parse_url);
     let credential = build_credential_report(
         params.provider,
         params.identity_config,
@@ -2173,6 +2185,7 @@ pub fn check_descend_policy(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config_parse::split_url;
     use crate::resolve::decide::EntryFact;
     use crate::runtime_shapes::check_report_result;
 
@@ -2234,21 +2247,21 @@ mod tests {
     #[test]
     fn display_base_url_and_reachability() {
         assert_eq!(
-            display_base_url("https://user:secret@api.example.com:8443/v1?key=123#top"),
+            display_base_url(
+                "https://user:secret@api.example.com:8443/v1?key=123#top",
+                &split_url
+            ),
             "https://api.example.com:8443/v1"
         );
         assert_eq!(
-            display_base_url("https://user:secret@api.example.com?key=123"),
+            display_base_url("https://user:secret@api.example.com?key=123", &split_url),
             "https://api.example.com"
-        );
-        assert_eq!(
-            display_base_url("https://api.example.com:443/"),
-            "https://api.example.com/"
         );
         let msg = could_not_connect_message(
             "provider z",
             "https://tok@z.example.com?k=v",
             "connection refused",
+            &split_url,
         );
         assert_eq!(
             msg,
@@ -2334,6 +2347,7 @@ mod tests {
             installed_claude_versions: Some(&installed),
             credential_cache: None,
             probe_base_url: None,
+            parse_url: &split_url,
             route_overrides: Some(Ok(
                 &json!({ "schemaVersion": 1, "global": { "opus": "anthropic/claude-opus-4-1" } }),
             )),

@@ -142,7 +142,7 @@ fn to_provider_view(
         _ => {
             if let Some(raw_url) = provider.get("baseUrl").and_then(Value::as_str) {
                 let shown = if redact_url {
-                    display_base_url(raw_url)
+                    display_base_url(raw_url, &parse_url)
                 } else {
                     raw_url.to_owned()
                 };
@@ -574,7 +574,7 @@ fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             removed: None,
         },
         |io| {
-            let endpoint = describe_provider_endpoint(&created);
+            let endpoint = describe_provider_endpoint(&created, &parse_url);
             let cred_suffix = if provider_kind(&created) == "router" {
                 String::new()
             } else if let Some(block) = created.get("credential").and_then(parse_credential_block) {
@@ -758,7 +758,7 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             removed: None,
         },
         |io| {
-            let endpoint = describe_provider_endpoint(&updated);
+            let endpoint = describe_provider_endpoint(&updated, &parse_url);
             let cred_suffix = if provider_kind(&updated) == "router" {
                 String::new()
             } else if let Some(block) = updated.get("credential").and_then(parse_credential_block) {
@@ -807,7 +807,7 @@ fn cmd_list(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
             .get("displayName")
             .and_then(Value::as_str)
             .unwrap_or("");
-        let endpoint = describe_provider_endpoint(&entry.provider);
+        let endpoint = describe_provider_endpoint(&entry.provider, &parse_url);
         let formerly = aliases_of(&aliases, &entry.name);
         let suffix = if formerly.is_empty() {
             String::new()
@@ -914,14 +914,18 @@ fn cmd_show(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
                 "Antigravity degrade down tiers: {}",
                 if cfg.degrade_down_tiers { "on" } else { "off" }
             ));
-            ctx.io
-                .out_line(&format!("Endpoint: {}", describe_provider_endpoint(&found)));
+            ctx.io.out_line(&format!(
+                "Endpoint: {}",
+                describe_provider_endpoint(&found, &parse_url)
+            ));
         }
         "router" => {}
         _ => {
             let raw_url = found.get("baseUrl").and_then(Value::as_str).unwrap_or("");
-            ctx.io
-                .out_line(&format!("Base URL: {}", display_base_url(raw_url)));
+            ctx.io.out_line(&format!(
+                "Base URL: {}",
+                display_base_url(raw_url, &parse_url)
+            ));
             let timeout = provider_connect_timeout_ms(&found);
             let default_note = if found.get("connectTimeoutMs").is_none() {
                 " (the default)"
@@ -1174,7 +1178,7 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
             .map(|r| r.model)
             .collect();
         let fetched_at = iso_of(cache.fetched_at).unwrap_or_default();
-        let shown_url = display_base_url(&cache.url);
+        let shown_url = display_base_url(&cache.url, &parse_url);
         if json_out {
             print_json(
                 &mut ctx.io,
@@ -1282,7 +1286,7 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 
     let listed = filter_catalogue(&cache.models, include.as_deref(), exclude.as_deref());
     let fetched_at = iso_of(cache.fetched_at).unwrap_or_default();
-    let shown_url = display_base_url(&cache.url);
+    let shown_url = display_base_url(&cache.url, &parse_url);
     if json_out {
         let listed_ids: Vec<Value> = listed.iter().map(|m| Value::String(m.id.clone())).collect();
         print_json(

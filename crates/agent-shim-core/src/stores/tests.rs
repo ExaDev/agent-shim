@@ -3,7 +3,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
-use crate::config_parse::ParsedUrl;
+use crate::config_parse::split_url;
 use crate::config_store::{ConfigFs, ConfigStoreError, MemoryConfigFs};
 use crate::paths::LayoutPaths;
 
@@ -45,25 +45,6 @@ use super::route_overrides::{
 
 fn test_tz(zone: &str) -> bool {
     matches!(zone, "UTC" | "Europe/London" | "America/New_York")
-}
-
-fn test_url(raw: &str) -> Option<ParsedUrl> {
-    let (scheme, rest) = raw.split_once("://")?;
-    if scheme.is_empty() || rest.is_empty() || rest.chars().any(char::is_whitespace) {
-        return None;
-    }
-    let authority = rest.split('/').next().unwrap_or("");
-    if authority.is_empty() {
-        return None;
-    }
-    let port = authority
-        .rsplit_once(':')
-        .and_then(|(_, p)| p.chars().all(|c| c.is_ascii_digit()).then_some(p))
-        .unwrap_or("");
-    Some(ParsedUrl {
-        scheme: scheme.to_lowercase(),
-        port: port.to_owned(),
-    })
 }
 
 fn test_paths() -> LayoutPaths {
@@ -518,7 +499,7 @@ fn providers_aliases_and_full_rename() {
             &paths,
             "opus",
             &json!({ "displayName": "Bad", "baseUrl": "https://example.com", "sources": [{ "env": "K" }] }),
-            &test_url,
+            &split_url,
             1,
             "t1",
         )
@@ -530,7 +511,7 @@ fn providers_aliases_and_full_rename() {
             &paths,
             "cx",
             &json!({ "kind": "codex", "displayName": "Codex", "baseUrl": "https://example.com", "sources": [] }),
-            &test_url,
+            &split_url,
             1,
             "t2",
         )
@@ -547,24 +528,27 @@ fn providers_aliases_and_full_rename() {
             "sources": [{ "env": "Z_KEY" }],
             "env": { "FOO": "bar" }
         }),
-        &test_url,
+        &split_url,
         1,
         "t3",
     )
     .expect("add z");
-    assert_eq!(describe_provider_endpoint(&prov), "https://api.z.ai/v1");
+    assert_eq!(
+        describe_provider_endpoint(&prov, &split_url),
+        "https://api.z.ai/v1"
+    );
     update_provider(
         &fs,
         &paths,
         "z",
         &json!({ "displayName": "Z updated", "unsetEnv": ["FOO"] }),
-        &test_url,
+        &split_url,
         1,
         "t4",
     )
     .expect("update z");
     assert_eq!(
-        list_providers(&fs, &paths, &test_url, &mut |_, _| {})
+        list_providers(&fs, &paths, &split_url, &mut |_, _| {})
             .expect("list")
             .len(),
         1
@@ -575,7 +559,7 @@ fn providers_aliases_and_full_rename() {
         &paths,
         "r",
         &json!({ "kind": "router", "displayName": "Router" }),
-        &test_url,
+        &split_url,
         1,
         "t5",
     )
@@ -635,7 +619,7 @@ fn providers_aliases_and_full_rename() {
     .expect("cache");
 
     let report =
-        rename_provider(&fs, &paths, "z", "zai", &test_tz, &test_url, 1, "t13").expect("rename");
+        rename_provider(&fs, &paths, "z", "zai", &test_tz, &split_url, 1, "t13").expect("rename");
     assert!(report.rewritten.contains(&"config.json".to_owned()));
     assert!(report.rewritten.contains(&"profile p1".to_owned()));
     assert!(report.rewritten.contains(&"identity work".to_owned()));
@@ -662,7 +646,7 @@ fn providers_aliases_and_full_rename() {
     remove_provider_alias(&fs, &paths, "z", 1, "t14").expect("unalias");
     remove_provider(&fs, &paths, "zai").expect("rm zai");
     assert!(
-        read_provider(&fs, &paths, "zai", &test_url)
+        read_provider(&fs, &paths, "zai", &split_url)
             .expect("read")
             .is_none()
     );
@@ -1019,7 +1003,7 @@ fn an_update_keeps_each_key_where_it_stood_and_writes_back_what_this_release_ign
         r#"{"displayName":"Z","baseUrl":"https://z.example","credential":{"sources":[{"env":"Z"}]},"surprise":1}"#,
     )
     .expect("write provider");
-    let (_, ignored) = read_provider_with_ignored(&fs, &paths, "z", &test_url)
+    let (_, ignored) = read_provider_with_ignored(&fs, &paths, "z", &split_url)
         .expect("read")
         .expect("provider");
     assert_eq!(ignored.len(), 1);
@@ -1030,7 +1014,7 @@ fn an_update_keeps_each_key_where_it_stood_and_writes_back_what_this_release_ign
         &paths,
         "z",
         &json!({ "env": { "A": "1" }, "connectTimeoutMs": 5000 }),
-        &test_url,
+        &split_url,
         1,
         "t1",
     )
@@ -1044,7 +1028,7 @@ fn an_update_keeps_each_key_where_it_stood_and_writes_back_what_this_release_ign
             "catalogue": { "tier": "sonnet" },
             "serverTools": "drop"
         }),
-        &test_url,
+        &split_url,
         1,
         "t2",
     )
@@ -1078,6 +1062,6 @@ fn a_rename_that_cannot_record_the_alias_leaves_the_provider_where_it_is() {
     .expect("write provider");
     fs.write_utf8(Path::new(&paths.provider_aliases_file), "{not json")
         .expect("write aliases");
-    rename_provider(&fs, &paths, "z", "y", &test_tz, &test_url, 1, "t1").expect_err("refused");
+    rename_provider(&fs, &paths, "z", "y", &test_tz, &split_url, 1, "t1").expect_err("refused");
     assert!(fs.read_raw(&file).is_some());
 }
