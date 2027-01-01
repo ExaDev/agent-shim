@@ -1377,6 +1377,71 @@ async fn a_removed_identitys_id_is_free_only_once_its_keychain_entry_is_gone() {
     h.close().await;
 }
 
+/// A Keychain holding a Claude Code login for `work`, and a cached credential for the id `cached`, that answers nothing while `silent`.
+struct LeftoverKeychain {
+    silent: Arc<AtomicBool>,
+    asked: Arc<Mutex<Vec<String>>>,
+}
+
+impl DoorKeychainPort for LeftoverKeychain {
+    fn is_darwin(&self) -> bool {
+        true
+    }
+    fn cache_holds<'a>(&'a self, owner: &'a str) -> BoxFuture<'a, Result<bool, String>> {
+        self.asked.lock().unwrap().push(owner.to_owned());
+        Box::pin(async move { Ok(owner == "identity cached") })
+    }
+    fn require_no_login_conflict<'a>(
+        &'a self,
+        dir: &'a str,
+        _name: &'a str,
+        keep: bool,
+    ) -> BoxFuture<'a, Result<(), ConfigKeychainError>> {
+        let answer = if self.silent.load(Ordering::SeqCst) {
+            Err(ConfigKeychainError::Lookup("no answer".to_owned()))
+        } else if dir.ends_with("/work") && !keep {
+            Err(ConfigKeychainError::Conflict("a login is left".to_owned()))
+        } else {
+            Ok(())
+        };
+        Box::pin(async { answer })
+    }
+}
+
+#[tokio::test]
+async fn an_identity_is_not_added_over_a_keychain_login_left_behind_unless_it_is_kept() {
+    let (silent, asked) = (Arc::new(AtomicBool::new(true)), Arc::new(Mutex::default()));
+    let h = TestDoorHarness::start_with("add-keychain", 64, |deps| {
+        deps.keychain = Arc::new(LeftoverKeychain {
+            silent: Arc::clone(&silent),
+            asked: Arc::clone(&asked),
+        });
+    })
+    .await;
+    let add = async |input: Value| {
+        let answer = h.client.call_rpc("config/identity/add", Some(&input)).await;
+        answer.map_err(|error| format!("{error:?}"))
+    };
+    let work = Path::new(&h.paths.identities_dir).join("work");
+    // A Keychain that could not be asked is no conflict: the same call works once it answers.
+    let unasked = add(json!({ "name": "work" })).await.expect_err("no answer");
+    assert!(unasked.contains("SERVICE_UNAVAILABLE"), "{unasked}");
+    silent.store(false, Ordering::SeqCst);
+    let refused = add(json!({ "name": "work" })).await.expect_err("a login");
+    assert!(refused.contains("CONFLICT"), "{refused}");
+    assert!(refused.contains("a login is left"), "{refused}");
+    assert!(!work.exists());
+
+    let kept = add(json!({ "name": "work", "keepKeychainLogin": true })).await;
+    assert_eq!(kept.expect("created")["action"], "created");
+    assert!(work.exists());
+    assert_eq!(*asked.lock().unwrap(), ["identity work"; 3]);
+    // An id a cached credential is stored under belongs to an identity removed before it.
+    add(json!({ "name": "cached" })).await.expect("created");
+    assert!(!Path::new(&h.paths.identities_dir).join("cached").exists());
+    h.close().await;
+}
+
 #[tokio::test]
 async fn identity_add_waits_its_turn_behind_the_names_lock() {
     let h = TestDoorHarness::start("add-names-lock", 64).await;

@@ -937,6 +937,33 @@ mod tests {
     }
 
     #[test]
+    fn a_login_left_behind_is_refused_by_its_attributes_alone_unless_it_is_kept() {
+        let runner = FakeRunner::default();
+        let add = |keep| require_no_leftover_keychain_login(&runner, true, "/ids/w", "w", keep);
+        let service = claude_code_keychain_service("/ids/w");
+        runner.push(Some(0), "    \"acct\"<blob>=\"alex\"\n", "");
+        let refused = add(false).expect_err("a login");
+        assert_eq!(refused.kind, KeychainErrorKind::Login);
+        for said in [
+            format!("security delete-generic-password -s '{service}' -a 'alex'"),
+            "agent-shim identity add w --keep-keychain-login".to_owned(),
+        ] {
+            assert!(refused.message.contains(&said), "{}", refused.message);
+        }
+        // Neither -w nor -g, which would ask the Keychain for the login itself.
+        let asked = ["find-generic-password", "-s", &service].map(str::to_owned);
+        assert_eq!(*runner.calls.borrow(), [(asked.to_vec(), None)]);
+        assert_eq!(add(true), Ok(()));
+        assert_eq!(runner.calls.borrow().len(), 1);
+        runner.push(Some(36), "", "");
+        assert_eq!(
+            add(false).expect_err("locked").kind,
+            KeychainErrorKind::Lookup
+        );
+        assert_eq!(add(false), Ok(()));
+    }
+
+    #[test]
     fn a_copy_that_is_not_there_afterwards_is_removed_and_an_empty_login_is_never_copied() {
         let plan = KeychainLoginPlan {
             from_service: "from".to_owned(),
