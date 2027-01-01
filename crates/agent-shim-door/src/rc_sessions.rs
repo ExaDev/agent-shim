@@ -493,7 +493,7 @@ pub struct RcRegistryIdentity {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RcRegisteredSession {
     pub pid: u32,
-    pub local_session_id: Option<String>,
+    pub local_session_id: String,
     pub cwd: Option<String>,
     pub name: Option<String>,
     pub identity: Option<String>,
@@ -582,7 +582,7 @@ impl RcSessionRegistryReader {
                 continue;
             };
             for file_name in names {
-                if !is_registry_entry_filename(&file_name) {
+                if !file_name.ends_with(".json") {
                     continue;
                 }
                 let entry_path = dir.join(&file_name);
@@ -610,18 +610,22 @@ impl RcSessionRegistryReader {
                 if pid == 0 || !(self.is_running)(pid) {
                     continue;
                 }
-                let Some(bridge_raw) = obj
-                    .get("bridgeSessionId")
+                let Some(local_session_id) = obj
+                    .get("sessionId")
                     .and_then(Value::as_str)
                     .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
                 else {
                     continue;
                 };
-                let cse_id = if let Some(rest) = bridge_raw.strip_prefix("session_") {
-                    format!("cse_{rest}")
-                } else {
-                    bridge_raw.to_owned()
+                let bridge = obj.get("bridgeSessionId").and_then(Value::as_str);
+                let Some(rest) = bridge.and_then(|id| {
+                    id.strip_prefix("session_")
+                        .or_else(|| id.strip_prefix("cse_"))
+                }) else {
+                    continue;
                 };
+                let cse_id = format!("cse_{rest}");
                 let updated_at = obj
                     .get("updatedAt")
                     .and_then(Value::as_f64)
@@ -629,11 +633,7 @@ impl RcSessionRegistryReader {
                     .unwrap_or(0.0);
                 let rec = RcRegisteredSession {
                     pid,
-                    local_session_id: obj
-                        .get("sessionId")
-                        .and_then(Value::as_str)
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned),
+                    local_session_id,
                     cwd: obj
                         .get("cwd")
                         .and_then(Value::as_str)
@@ -646,24 +646,18 @@ impl RcSessionRegistryReader {
                         .map(str::to_owned),
                     identity: owner.clone(),
                 };
-                match winners.get(&cse_id) {
-                    Some((prev_ts, _)) if *prev_ts > updated_at => {}
-                    _ => {
-                        winners.insert(cse_id, (updated_at, rec));
-                    }
+                // Of two entries updated at once the higher pid's is used, so the choice does not rest on the order files are listed in.
+                let superseded = winners
+                    .get(&cse_id)
+                    .is_none_or(|(at, kept)| (*at, kept.pid) < (updated_at, pid));
+                if superseded {
+                    winners.insert(cse_id, (updated_at, rec));
                 }
             }
         }
 
         winners.into_iter().map(|(k, (_, v))| (k, v)).collect()
     }
-}
-
-fn is_registry_entry_filename(name: &str) -> bool {
-    let Some(stem) = name.strip_suffix(".json") else {
-        return false;
-    };
-    !stem.is_empty() && stem.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// Enriches status JSON objects with `pid`, `name`, `cwd`, and `identity` from `registry`
@@ -685,17 +679,13 @@ pub fn with_registered_session_facts(
             let Some(reg) = registry.get(&id) else {
                 return status;
             };
-            if !obj.contains_key("pid") {
-                obj.insert("pid".to_owned(), Value::from(reg.pid));
-            }
+            obj.insert("pid".to_owned(), Value::from(reg.pid));
             if !obj.contains_key("cwd")
                 && let Some(ref cwd) = reg.cwd
             {
                 obj.insert("cwd".to_owned(), Value::String(cwd.clone()));
             }
-            if !obj.contains_key("name")
-                && let Some(ref name) = reg.name
-            {
+            if let Some(ref name) = reg.name {
                 obj.insert("name".to_owned(), Value::String(name.clone()));
             }
             if !obj.contains_key("identity")
