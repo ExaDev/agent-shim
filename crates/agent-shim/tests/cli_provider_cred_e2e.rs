@@ -1284,3 +1284,21 @@ fn credential_e2e_store_warm_forget_push_and_lock_receiver() {
     // Confirm raw `parse_cached_credential` sanity on written file.
     assert!(parse_cached_credential(&fs::read_to_string(&work_cache_file).unwrap()).is_some());
 }
+
+#[test]
+fn model_explain_states_why_the_overrides_cannot_be_used_in_the_front_doors_words() {
+    let ws = TempWorkspace::new("explain-fault");
+    fs::write(ws.paths().route_overrides_file, "").expect("blank overrides");
+    let fault = "the route overrides file is not JSON";
+    assert_eq!(
+        ws.run_json(&["model", "explain", "opus", "--json"])["fault"],
+        fault
+    );
+    let (text, _) = ws.run(&["model", "explain", "opus"]);
+    assert_eq!(
+        text,
+        format!(
+            "{fault}: the front door refuses the main loop's requests for Claude names until it is fixed (agent-shim doctor).\n"
+        )
+    );
+}

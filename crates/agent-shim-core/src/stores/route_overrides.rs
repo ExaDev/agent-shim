@@ -253,7 +253,8 @@ pub fn canonical_overrides(overrides: &Value) -> Result<Value, String> {
             let lowered = raw_key.to_lowercase();
             if out.contains_key(&lowered) {
                 return Err(format!(
-                    "{label} defines both \"{raw_key}\" and another key differing only in case"
+                    "the {label} table has two keys that differ only in case ({})",
+                    json_quoted(&lowered)
                 ));
             }
             out.insert(lowered, target.clone());
@@ -261,7 +262,7 @@ pub fn canonical_overrides(overrides: &Value) -> Result<Value, String> {
         Ok(Value::Object(out))
     }
 
-    fn norm_scope_map(scopes: Option<&Value>, kind: &str) -> Result<Option<Value>, String> {
+    fn norm_scope_map(scopes: Option<&Value>, field: &str) -> Result<Option<Value>, String> {
         let Some(obj) = scopes.and_then(Value::as_object) else {
             return Ok(None);
         };
@@ -269,7 +270,7 @@ pub fn canonical_overrides(overrides: &Value) -> Result<Value, String> {
         for (name, table) in obj {
             out.insert(
                 name.clone(),
-                norm_table(table, &format!("{kind} \"{name}\""))?,
+                norm_table(table, &format!("{field} {}", json_quoted(name)))?,
             );
         }
         Ok((!out.is_empty()).then_some(Value::Object(out)))
@@ -281,15 +282,15 @@ pub fn canonical_overrides(overrides: &Value) -> Result<Value, String> {
     }
     out.insert("schemaVersion".to_owned(), json!(1));
     if let Some(global) = overrides.get("global") {
-        out.insert("global".to_owned(), norm_table(global, "global table")?);
+        out.insert("global".to_owned(), norm_table(global, "global")?);
     }
-    if let Some(providers) = norm_scope_map(overrides.get("providers"), "provider")? {
+    if let Some(providers) = norm_scope_map(overrides.get("providers"), "providers")? {
         out.insert("providers".to_owned(), providers);
     }
-    if let Some(identities) = norm_scope_map(overrides.get("identities"), "identity")? {
+    if let Some(identities) = norm_scope_map(overrides.get("identities"), "identities")? {
         out.insert("identities".to_owned(), identities);
     }
-    if let Some(sessions) = norm_scope_map(overrides.get("sessions"), "session")? {
+    if let Some(sessions) = norm_scope_map(overrides.get("sessions"), "sessions")? {
         out.insert("sessions".to_owned(), sessions);
     }
     Ok(Value::Object(out))

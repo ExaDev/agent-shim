@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use agent_shim_core::config_store::config_fault_of;
 use agent_shim_core::doctor::checks::expand_members;
 use agent_shim_core::families::{
     FAMILY_PREFIX, Family, build_families, expand_family_members, family_capabilities, family_mode,
@@ -25,7 +24,7 @@ use agent_shim_core::stores::models::{
     set_model_prices, set_tier_model, set_virtual_model,
 };
 use agent_shim_core::stores::route_overrides::{
-    OverrideScopeIds, override_matches, read_canonical_route_overrides,
+    OverrideScopeIds, override_matches, read_canonical_route_overrides, route_overrides_fault,
 };
 use agent_shim_core::usage::store::{read_recent_usage_records, read_usage_snapshot};
 use agent_shim_core::usage::windows::{RequestOutcome, UsageSnapshot, quota_facts_of};
@@ -236,7 +235,7 @@ fn explain_override(
         Err(err) => {
             return Ok(json!({
                 "name": name,
-                "fault": config_fault_of(&err),
+                "fault": route_overrides_fault(&err),
             }));
         }
     };

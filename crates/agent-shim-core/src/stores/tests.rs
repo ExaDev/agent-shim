@@ -832,7 +832,7 @@ fn a_route_overrides_file_that_cannot_be_used_is_reported_without_its_path_or_co
     let clash = fault(r#"{"schemaVersion": 1, "global": {"Opus": "a", "opus": "b"}}"#);
     assert!(
         clash.starts_with("the route overrides file cannot be used: ")
-            && clash.contains("differing only in case"),
+            && clash.contains("differ only in case"),
         "{clash}"
     );
     assert!(!clash.contains(&paths.route_overrides_file));
