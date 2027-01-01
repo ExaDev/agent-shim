@@ -2232,9 +2232,14 @@ impl QuotaRefresher {
     ) -> QuotaRefreshOutcome {
         let res: Result<QuotaRefreshOutcome, String> = async {
             let api_key = (lookup.api_key)().await?;
-            let quota = adapter
-                .fetch(&api_key, self.deps.http.as_ref(), (self.deps.now_ms)())
+            // One limit for the whole read, which may take several requests.
+            let limit = Duration::from_millis(QUOTA_REQUEST_TIMEOUT_MS);
+            let fetch = adapter.fetch(&api_key, self.deps.http.as_ref(), (self.deps.now_ms)());
+            let quota = tokio::time::timeout(limit, fetch)
                 .await
+                .map_err(|_| {
+                    format!("the usage endpoint gave no answer within {QUOTA_REQUEST_TIMEOUT_MS}ms")
+                })?
                 .map_err(|e| e.to_string())?;
             let recorded = (self.deps.record)(identity, provider, quota.clone())?;
             if recorded {
@@ -2246,7 +2251,9 @@ impl QuotaRefresher {
         .await;
         match res {
             Ok(outcome) => {
-                if let Ok(mut map) = self.failed_at.lock() {
+                if matches!(outcome, QuotaRefreshOutcome::Refreshed(_))
+                    && let Ok(mut map) = self.failed_at.lock()
+                {
                     map.remove(key);
                 }
                 outcome
