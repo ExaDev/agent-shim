@@ -165,7 +165,7 @@ fn model_targets_hook(ctx: &CliContext<'_>) -> ModelTargetsFn {
     let paths = ctx.paths.clone();
     let env = ctx.env.clone();
     let home = ctx.home.to_string_lossy().into_owned();
-    Arc::new(move || offered_target_refs(&paths, &env, &home))
+    Arc::new(move || offered_target_refs(Arc::new(RealDoorFs), &paths, &env, &home))
 }
 
 /// Leaves the request the session's supervisor moves it by. False when no supervisor watches the session or the name is no identity's.

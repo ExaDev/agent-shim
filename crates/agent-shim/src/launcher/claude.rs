@@ -96,9 +96,9 @@ use super::pool::{
     refresh_launch_pool_usage, resolve_pool_launch,
 };
 use super::provider::{
-    ProviderNamingParams, ResolvedProvider, SelectedProvider, build_model_picker_settings,
-    is_router_provider, listed_provider_catalogues, resolve_provider,
-    resolve_routed_provider_credentials, select_provider, target_refs_real,
+    ProviderNamingParams, ResolvedProvider, SelectedProvider, TargetsFn,
+    build_model_picker_settings, is_router_provider, listed_provider_catalogues,
+    offered_target_refs, resolve_provider, resolve_routed_provider_credentials, select_provider,
 };
 use super::real_ports::{
     IdentityNamesLockPorts, RealConfigFs, RealCredentialPort, RealFarmFs, RealHoldPort,
@@ -511,7 +511,7 @@ pub struct PrepareLaunchParams<'a> {
     pub has_stored_login: Option<&'a dyn Fn(&str) -> bool>,
     pub has_usable_login: Option<UsableLoginCheckFn<'a>>,
     pub stage_control_plugin: Option<&'a StageControlPluginHook>,
-    pub provider_targets: Option<&'a dyn Fn() -> Vec<String>>,
+    pub provider_targets: Option<TargetsFn<'a>>,
     pub session_id_override: Option<String>,
 }
 
@@ -1773,10 +1773,9 @@ fn prepare_launch_inner(
     if decided.models.is_some() {
         let default_targets = || {
             let h = resolve_home_dir(env);
-            target_refs_real(params.paths, env, &h)
+            offered_target_refs(Arc::new(RealDoorFs), params.paths, env, &h)
         };
-        let targets_cb: &dyn Fn() -> Vec<String> =
-            params.provider_targets.unwrap_or(&default_targets);
+        let targets_cb: TargetsFn<'_> = params.provider_targets.unwrap_or(&default_targets);
         resolve_routed_provider_credentials(
             params.fs,
             params.paths,

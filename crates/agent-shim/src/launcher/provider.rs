@@ -31,9 +31,7 @@ use agent_shim_door::keepers::{
 };
 use agent_shim_door::provider_route::{DoorConfigFs, LocalStateFault, parse_credential_block};
 use agent_shim_door::real_port::real_is_process_alive;
-use agent_shim_door::state::{
-    DoorFs, RealDoorFs, read_front_door_codex_record, read_front_door_state,
-};
+use agent_shim_door::state::{DoorFs, read_front_door_codex_record, read_front_door_state};
 use agent_shim_host::parse_url;
 use serde_json::{Map, Value};
 
@@ -246,6 +244,16 @@ fn string_groups_of(val: Option<&Value>) -> Vec<Vec<String>> {
         .unwrap_or_default()
 }
 
+/// Reads every `<provider>/<model>` ref offered on this machine.
+pub type TargetsFn<'a> = &'a dyn Fn() -> Result<Vec<String>, LocalStateFault>;
+
+/// What a command that needs the offered models says when they cannot be read.
+#[must_use]
+pub fn offer_unread(fault: &LocalStateFault) -> String {
+    let (LocalStateFault::Transient(reason) | LocalStateFault::Config(reason)) = fault;
+    format!("what the stored providers offer cannot be read ({reason})")
+}
+
 /// Checks every provider referenced by `models` (`virtual` members and `tiers`), expanding
 /// `family:` refs and ignoring `acct:` and nested virtual names.
 ///
@@ -259,7 +267,7 @@ pub fn resolve_routed_provider_credentials(
     env: &BTreeMap<String, String>,
     credentials: Option<&dyn CredentialPort>,
     models: Option<&Value>,
-    targets_fn: &dyn Fn() -> Vec<String>,
+    targets_fn: TargetsFn<'_>,
 ) -> Result<Vec<String>, LaunchError> {
     let Some(models_val) = models else {
         return Ok(Vec::new());
@@ -288,12 +296,15 @@ pub fn resolve_routed_provider_credentials(
         virtual_names: &BTreeSet<String>,
         assertions: &IdentityAssertions,
         family_settings: &[(String, Value)],
-        targets_fn: &dyn Fn() -> Vec<String>,
+        targets_fn: TargetsFn<'_>,
         cached_targets: &mut Option<Vec<String>>,
         provider_names: &mut BTreeSet<String>,
-    ) {
+    ) -> Result<(), LocalStateFault> {
         if r.starts_with(FAMILY_PREFIX) {
-            let refs = cached_targets.get_or_insert_with(targets_fn);
+            if cached_targets.is_none() {
+                *cached_targets = Some(targets_fn()?);
+            }
+            let refs = cached_targets.as_deref().unwrap_or_default();
             let families = build_families(refs, assertions, family_settings);
             for target in expand_family_members(&[r.to_owned()], &families) {
                 collect(
@@ -304,18 +315,19 @@ pub fn resolve_routed_provider_credentials(
                     targets_fn,
                     cached_targets,
                     provider_names,
-                );
+                )?;
             }
-            return;
+            return Ok(());
         }
         if r.starts_with("acct:") || virtual_names.contains(r) {
-            return;
+            return Ok(());
         }
         if let Some((provider, _)) = r.split_once('/')
             && !provider.is_empty()
         {
             provider_names.insert(provider.to_owned());
         }
+        Ok(())
     }
 
     if let Some(virtual_map) = models_val.get("virtual").and_then(Value::as_object) {
@@ -330,7 +342,10 @@ pub fn resolve_routed_provider_credentials(
                         targets_fn,
                         &mut cached_targets,
                         &mut provider_names,
-                    );
+                    )
+                    .map_err(|fault| {
+                        LaunchError::refused(format!("agent-shim: {}", offer_unread(&fault)))
+                    })?;
                 }
             }
         }
@@ -345,7 +360,10 @@ pub fn resolve_routed_provider_credentials(
                 targets_fn,
                 &mut cached_targets,
                 &mut provider_names,
-            );
+            )
+            .map_err(|fault| {
+                LaunchError::refused(format!("agent-shim: {}", offer_unread(&fault)))
+            })?;
         }
     }
 
@@ -542,58 +560,48 @@ pub fn listed_provider_catalogues(
     out
 }
 
-/// Convenience over [`ConfigFs`] returning every `(provider, model)` pair offered on this machine.
-#[must_use]
-pub fn provider_models_real(
-    paths: &LayoutPaths,
-    env: &BTreeMap<String, String>,
-    home: &str,
-) -> Vec<(String, String)> {
-    offered_models(paths, env, home, OnUnreadable::Skip).unwrap_or_default()
-}
-
-/// Every `<provider>/<model>` ref the defined providers offer, for a request the front door routes by them.
+/// Every `<provider>/<model>` ref the defined providers offer, as a virtual model's members and a family's targets are written.
 ///
 /// # Errors
 ///
-/// Returns the fault of a read that failed for the moment, or of a providers directory that cannot be read, so the targets a request is routed by never narrow silently.
+/// As [`offered_models`].
 pub fn offered_target_refs(
+    fs: Arc<dyn DoorFs>,
     paths: &LayoutPaths,
     env: &BTreeMap<String, String>,
     home: &str,
 ) -> Result<Vec<String>, LocalStateFault> {
-    Ok(
-        offered_models(paths, env, home, OnUnreadable::RaiseTransient)?
-            .into_iter()
-            .map(|(provider, model)| format!("{provider}/{model}"))
-            .collect(),
-    )
+    Ok(offered_models(fs, paths, env, home)?
+        .into_iter()
+        .map(|(provider, model)| format!("{provider}/{model}"))
+        .collect())
 }
 
-/// Every `(provider, model)` pair offered on this machine. A stored file that cannot be read is skipped or raised as `on_unreadable` says.
-fn offered_models(
+/// Every `(provider, model)` pair the defined providers offer. A stored list with a fault of its own is skipped.
+///
+/// # Errors
+///
+/// Returns the fault of a read that failed for the moment, or of a providers directory that cannot be read, so that a target is never left out silently.
+pub fn offered_models(
+    door_fs: Arc<dyn DoorFs>,
     paths: &LayoutPaths,
     env: &BTreeMap<String, String>,
     home: &str,
-    on_unreadable: OnUnreadable,
 ) -> Result<Vec<(String, String)>, LocalStateFault> {
-    let raises = on_unreadable != OnUnreadable::Skip;
     let unread = |error: UnreadableCatalogueError| match error.code {
         Some(code) => LocalStateFault::Transient(code),
         None => LocalStateFault::Config(error.fault),
     };
-    let door_fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
     let cfg_fs = DoorConfigFs(Arc::clone(&door_fs));
-    let reader = TolerantReader::new(Arc::clone(&door_fs), on_unreadable);
+    let reader = TolerantReader::new(Arc::clone(&door_fs), OnUnreadable::RaiseTransient);
     let files = StoredCatalogue::new(paths.clone(), reader.clone());
 
     let door = read_front_door_state(
         door_fs.as_ref(),
         Path::new(&paths.frontdoor_state_file),
-        raises,
+        true,
     )
-    .map_err(|error| LocalStateFault::from_io(&error))
-    .or_else(|fault| if raises { Err(fault) } else { Ok(None) })?;
+    .map_err(|error| LocalStateFault::from_io(&error))?;
     let recorded_pid = door.as_ref().and_then(|d| {
         if d.port.is_some() {
             d.supervisor_pid
@@ -607,10 +615,9 @@ fn offered_models(
             door_fs.as_ref(),
             Path::new(&paths.frontdoor_dir),
             pid,
-            raises,
+            true,
         )
-        .map_err(|error| LocalStateFault::from_io(&error))
-        .or_else(|fault| if raises { Err(fault) } else { Ok(None) })?,
+        .map_err(|error| LocalStateFault::from_io(&error))?,
         None => None,
     };
     let mut codex_env = env.clone();
@@ -621,8 +628,7 @@ fn offered_models(
     let entries = list_providers(&cfg_fs, paths, &parse_url, &mut |name, message| {
         eprintln!("agent-shim: providers/{name}.json is invalid and was skipped: {message}");
     })
-    .map_err(|error| LocalStateFault::from_config_error(&error))
-    .or_else(|fault| if raises { Err(fault) } else { Ok(Vec::new()) })?;
+    .map_err(|error| LocalStateFault::from_config_error(&error))?;
     let mut models = Vec::new();
     for entry in entries {
         let kind = provider_kind(&entry.provider);
@@ -687,19 +693,6 @@ fn offered_models(
         }
     }
     Ok(models)
-}
-
-/// Convenience over [`ConfigFs`] returning every `<provider>/<model>` ref offered on this machine.
-#[must_use]
-pub fn target_refs_real(
-    paths: &LayoutPaths,
-    env: &BTreeMap<String, String>,
-    home: &str,
-) -> Vec<String> {
-    provider_models_real(paths, env, home)
-        .into_iter()
-        .map(|(provider, model)| format!("{provider}/{model}"))
-        .collect()
 }
 
 /// Builds the `--settings` JSON string for Claude's `/model` picker from resolved `models`

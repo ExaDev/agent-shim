@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use agent_shim_core::doctor::checks::expand_members;
 use agent_shim_core::families::{
@@ -28,9 +29,10 @@ use agent_shim_core::stores::route_overrides::{
 };
 use agent_shim_core::usage::store::{read_recent_usage_records, read_usage_snapshot};
 use agent_shim_core::usage::windows::{RequestOutcome, UsageSnapshot, quota_facts_of};
+use agent_shim_door::state::RealDoorFs;
 use serde_json::{Map, Value, json};
 
-use crate::launcher::provider::{provider_models_real, target_refs_real};
+use crate::launcher::provider::{offer_unread, offered_models};
 use crate::launcher::real_ports::{RealConfigFs, next_token, now_epoch_ms, resolve_home_dir};
 use crate::parse::Parsed;
 
@@ -39,7 +41,7 @@ use super::format::{
     CliContext, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
 use super::parsers::is_time_zone;
-use super::route::{live_target_ports, load_models};
+use super::route::{live_target_ports, load_models, offered_here};
 
 const CLAUDE_TIERS: [&str; 4] = ["fable", "opus", "sonnet", "haiku"];
 const SELECTION_MODES: [&str; 8] = [
@@ -199,16 +201,14 @@ fn assertions_from_models(models: Option<&Value>) -> IdentityAssertions {
     }
 }
 
-fn families_from_models(ctx: &CliContext<'_>, models: Option<&Value>) -> Vec<Family> {
-    let home = resolve_home_dir(&ctx.env);
-    let refs = target_refs_real(&ctx.paths, &ctx.env, &home);
+fn families_from_models(refs: &[String], models: Option<&Value>) -> Vec<Family> {
     let assertions = assertions_from_models(models);
     let fam_settings: Vec<(String, Value)> = models
         .and_then(|m| m.get("families"))
         .and_then(Value::as_object)
         .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
         .unwrap_or_default();
-    build_families(&refs, &assertions, &fam_settings)
+    build_families(refs, &assertions, &fam_settings)
 }
 
 fn session_identity_id_of(
@@ -250,7 +250,12 @@ fn explain_override(
     };
 
     let models = load_models(ctx);
-    let ports = live_target_ports(ctx, provider.map(str::to_owned), models.as_ref());
+    let ports = live_target_ports(
+        offered_here(ctx)?,
+        ctx,
+        provider.map(str::to_owned),
+        models.as_ref(),
+    );
     let sess_id = session_identity_id_of(ctx, identity)?;
     let expanded = expand_selector_name(&winner.target, &ports, sess_id.as_deref());
 
@@ -484,7 +489,7 @@ fn explain_virtual_model(ctx: &CliContext<'_>, name: &str) -> Result<Value, CliE
         .as_ref()
         .and_then(|m| m.get("virtual"))
         .and_then(|v| v.get(name));
-    let families = families_from_models(ctx, models.as_ref());
+    let families = families_from_models(&offered_here(ctx)?, models.as_ref());
     let is_family = name.starts_with(FAMILY_PREFIX);
     if virt_entry.is_none() && !is_family {
         return Err(CliError::Usage(format!(
@@ -591,7 +596,12 @@ fn cmd_explain(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError
 
     if !matches!(parse_selector_name(name), SelectorParsed::NotSelector) {
         let models = load_models(ctx);
-        let ports = live_target_ports(ctx, provider.map(str::to_owned), models.as_ref());
+        let ports = live_target_ports(
+            offered_here(ctx)?,
+            ctx,
+            provider.map(str::to_owned),
+            models.as_ref(),
+        );
         let sess_id = session_identity_id_of(ctx, identity)?;
         let expansion = expand_selector_name(name, &ports, sess_id.as_deref());
         let explained = match expansion {
@@ -672,7 +682,8 @@ fn cmd_explain(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError
 fn cmd_match(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     let json_out = parsed.flag("json");
     let home = resolve_home_dir(&ctx.env);
-    let models_list = provider_models_real(&ctx.paths, &ctx.env, &home);
+    let models_list = offered_models(Arc::new(RealDoorFs), &ctx.paths, &ctx.env, &home)
+        .map_err(|fault| CliError::Failure(offer_unread(&fault)))?;
     let config = read_models(&RealConfigFs, &ctx.paths, &is_time_zone)?;
 
     let refs: Vec<String> = models_list

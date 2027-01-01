@@ -15,7 +15,7 @@ use agent_shim_door::route_targets::{
 use agent_shim_door::state::RealDoorFs;
 use serde_json::{Map, Value, json};
 
-use crate::launcher::provider::target_refs_real;
+use crate::launcher::provider::{offer_unread, offered_target_refs};
 use crate::launcher::real_ports::{RealConfigFs, next_token, now_epoch_ms, resolve_home_dir};
 use crate::parse::Parsed;
 
@@ -75,34 +75,43 @@ fn parse_scope(parsed: &Parsed) -> Result<RouteOverrideScope, CliError> {
     Ok(RouteOverrideScope::Global)
 }
 
+/// Every `<provider>/<model>` ref this machine's providers offer now.
+pub(crate) fn offered_here(ctx: &CliContext<'_>) -> Result<Vec<String>, CliError> {
+    let home = resolve_home_dir(&ctx.env);
+    offered_target_refs(Arc::new(RealDoorFs), &ctx.paths, &ctx.env, &home)
+        .map_err(|fault| CliError::Failure(offer_unread(&fault)))
+}
+
 /// Where the CLI checks a target: this machine's configuration and what its providers offer now.
-fn target_sources(ctx: &CliContext<'_>) -> TargetSources {
+fn target_sources(offered: Vec<String>, ctx: &CliContext<'_>) -> TargetSources {
     let home = resolve_home_dir(&ctx.env);
     TargetSources {
         fs: Arc::new(RealDoorFs),
         paths: ctx.paths.clone(),
         now_ms: Arc::new(now_epoch_ms),
-        offered: target_refs_real(&ctx.paths, &ctx.env, &home),
+        offered,
         home,
     }
 }
 
 /// The ports an override's target is checked with, as a session on `route_provider` would see them.
 pub(crate) fn override_target_ports(
+    offered: Vec<String>,
     ctx: &CliContext<'_>,
     route_provider: Option<String>,
     models: Option<&Value>,
 ) -> ConfigTargetPorts {
-    ConfigTargetPorts::for_override(target_sources(ctx), route_provider, models)
+    ConfigTargetPorts::for_override(target_sources(offered, ctx), route_provider, models)
 }
 
 /// The ports as `model explain` reads them, with no session running.
 pub(crate) fn live_target_ports(
+    offered: Vec<String>,
     ctx: &CliContext<'_>,
     route_provider: Option<String>,
     models: Option<&Value>,
 ) -> ConfigTargetPorts {
-    ConfigTargetPorts::live(target_sources(ctx), route_provider, models)
+    ConfigTargetPorts::live(target_sources(offered, ctx), route_provider, models)
 }
 
 pub(crate) fn load_models(ctx: &CliContext<'_>) -> Option<Value> {
@@ -125,7 +134,7 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .ok_or_else(|| CliError::Usage("Missing required argument <target>.".to_owned()))?;
     let scope = parse_scope(parsed)?;
     set_route_override(
-        target_sources(ctx),
+        target_sources(offered_here(ctx)?, ctx),
         &scope,
         model,
         target,

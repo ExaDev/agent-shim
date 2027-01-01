@@ -68,7 +68,6 @@ use serde_json::Value;
 use crate::headroom::commands::{real_front_door_liveness, real_process_command_line};
 use crate::headroom::ensure::earlier_release_daemon;
 use crate::headroom::supervisor::{current_headroom_allowlist_inputs, undetermined_front_doors};
-use crate::launcher::provider::target_refs_real;
 use crate::launcher::real_ports::{
     CommandRunOptions, RealConfigFs, RealCredentialPort, RealFarmFs, RealRunPort,
     default_versions_dir, find_executable_in_dir, resolve_home_dir, resolve_real_claude_binary,
@@ -78,7 +77,7 @@ use crate::parse::Parsed;
 use super::error::{CliError, EXIT_FAILURE};
 use super::format::{CliContext, print_json};
 use super::parsers::is_time_zone;
-use super::route::override_target_ports;
+use super::route::{offered_here, override_target_ports};
 use super::shim::resolve_own_executable_path;
 
 const MAX_FORWARDING_SCRIPT_BYTES: u64 = 8192;
@@ -693,7 +692,7 @@ pub fn collect_doctor_report(
         .ok()
         .flatten()
         .and_then(|o| o.value.get("models").cloned());
-    let model_targets = target_refs_real(&ctx.paths, &ctx.env, &home);
+    let model_targets = offered_here(ctx)?;
 
     let versions_entries = read_versions_dir_entries(&default_versions_dir(&home));
     let installed_claude_versions = installed_versions(&versions_entries);
@@ -837,6 +836,7 @@ pub fn collect_doctor_report(
 
     let make_selector_ports = |route_provider: Option<&str>| -> Box<dyn SelectorPorts> {
         Box::new(override_target_ports(
+            model_targets.clone(),
             ctx,
             route_provider.map(str::to_owned),
             models.as_ref(),
