@@ -7,8 +7,9 @@ use std::time::Duration;
 
 use agent_shim_door::headroom_routing::{HeadroomDecision, empty_routing_setting};
 use agent_shim_door::pipeline::{
-    Admission, PipelineDeps, ResolvedRoute, ResponseBodyObserver, ResponseOutcome, RouteResolution,
-    RoutedResponseEvent, ServedModelReport, serve_routed,
+    Admission, CONNECT_FAULT_STATUS, LISTENER_FAULT_STATUS, PipelineDeps, ResolvedRoute,
+    ResponseBodyObserver, ResponseOutcome, RouteResolution, RoutedResponseEvent, ServedModelReport,
+    serve_routed,
 };
 use agent_shim_door::route::{FrontDoorRoute, ModelChoice, RoutedRequest, RoutedResponse};
 use agent_shim_net::http_client::{BoxBody, full_body};
@@ -90,6 +91,7 @@ fn rig_dispatching(
         dispatch,
     });
     let deps = PipelineDeps {
+        fault_status: LISTENER_FAULT_STATUS,
         resolve_route: {
             let report = report.clone();
             Arc::new(move |request| {
@@ -257,6 +259,14 @@ async fn a_route_that_stops_after_its_head_cuts_its_response_short() {
             panics
         );
     }
+}
+
+#[tokio::test]
+async fn a_route_that_fails_is_answered_with_the_status_of_the_surface_it_came_by() {
+    let mut rig = rig(|_, _| Box::pin(async { panic!("the route failed") }));
+    rig.deps.fault_status = CONNECT_FAULT_STATUS;
+    let (response, _) = rig.send(&[]).await;
+    assert_eq!(response.status(), 502);
 }
 
 #[tokio::test]

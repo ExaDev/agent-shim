@@ -145,6 +145,21 @@ async fn a_due_job_runs_as_its_identity_and_says_why_it_failed() {
 }
 
 #[tokio::test]
+async fn a_job_of_a_pool_runs_as_the_member_its_ranking_picks_by_name() {
+    let world = World::new("pool", NOTES_ITS_ARGUMENTS);
+    let config = std::fs::read_to_string(world.paths().global_config_file).unwrap();
+    let mut config: Value = serde_json::from_str(&config).unwrap();
+    config["jobs"]["nightly"]["target"] = json!({ "pool": "subs" });
+    config["pools"] = json!({ "subs": { "identities": ["work"] } });
+    world.write("state/config.json", &config);
+    let ports = world.work().job_keeper();
+    run_jobs(&ports).expect("arms").settled().await;
+    world.pass_a_day();
+    run_jobs(&ports).expect("starts").settled().await;
+    assert_eq!(world.ran(), "__run-job nightly work\n", "{:?}", world.lines);
+}
+
+#[tokio::test]
 async fn what_was_handled_is_kept_while_the_configuration_cannot_be_read() {
     let world = World::new("damaged", NOTES_ITS_ARGUMENTS);
     let (windows, jobs) = (world.work().window_keeper(), world.work().job_keeper());

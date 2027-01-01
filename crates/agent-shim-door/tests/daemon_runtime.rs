@@ -695,6 +695,7 @@ async fn the_transparent_surface_serves_on_the_port_the_environment_names() {
     })
     .expect("assemble front door");
     let connect = Arc::clone(&assembled.connect_server);
+    let keepers_stopped = assembled.keepers_stopped.clone();
     let supervisor_task = tokio::spawn(run_front_door_supervisor(
         15,
         assembled.ports,
@@ -733,11 +734,19 @@ async fn the_transparent_surface_serves_on_the_port_the_environment_names() {
         .expect("redirected request");
     assert_eq!((status, body.as_ref()), (StatusCode::OK, &b"pong"[..]));
 
+    assert!(
+        !*keepers_stopped.borrow(),
+        "a serving door keeps its keepers"
+    );
     retire_tx.send(true).expect("retire");
     tokio::time::timeout(Duration::from_secs(20), supervisor_task)
         .await
         .expect("supervisor retired")
         .expect("join");
+    assert!(
+        *keepers_stopped.borrow(),
+        "a drained door leaves them to the next"
+    );
     assert!(!record.exists(), "a drained door forgets the session");
 }
 

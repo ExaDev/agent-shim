@@ -156,8 +156,16 @@ pub type MergeConnectorListFn = Arc<
         + Sync,
 >;
 
+/// What a listener of the door's own answers when serving a request fails inside the door.
+pub const LISTENER_FAULT_STATUS: u16 = 500;
+/// What the CONNECT surface answers for the same fault, as it stands between the client and the real host.
+pub const CONNECT_FAULT_STATUS: u16 = 502;
+
 /// Dependencies injected into [`serve_routed`] (`PipelineDeps`).
+#[derive(Clone)]
 pub struct PipelineDeps {
+    /// The status of an answer to a request that failed inside the door.
+    pub fault_status: u16,
     pub resolve_route: ResolveRouteFn,
     pub response_observers: Vec<ResponseObserver>,
     pub headroom: Option<Arc<HeadroomHopDeps>>,
@@ -528,11 +536,16 @@ fn create_routed_response(
 }
 
 /// Answers a request whose route failed: an error when no head has gone, else a response cut short, since no status can be sent any more.
-async fn fail_response(response: &Arc<dyn RoutedResponse>) {
+async fn fail_response(response: &Arc<dyn RoutedResponse>, status: u16) {
     if response.headers_sent() {
         response.destroy();
     } else {
-        write_simple_error(response, 500, "internal error in the agent-shim front door").await;
+        write_simple_error(
+            response,
+            status,
+            "internal error in the agent-shim front door",
+        )
+        .await;
     }
 }
 
@@ -670,7 +683,7 @@ pub async fn serve_routed(
         Err(reason) => {
             (deps.log)(&format!("request {method} {path_only} failed: {reason}"));
             RouteResolution::Err {
-                status: 500,
+                status: deps.fault_status,
                 message: "internal error in the agent-shim front door".to_owned(),
             }
         }
@@ -750,9 +763,9 @@ pub async fn serve_routed(
     let Some(effective_req) = resolved_req else {
         // Callers providing RouteResolution::Ok always supply request or let resolve_route hand back unconsumed request.
         return Response::builder()
-            .status(500)
+            .status(deps.fault_status)
             .body(full_body(error_body(
-                500,
+                deps.fault_status,
                 "internal error in the agent-shim front door",
             )))
             .unwrap();
@@ -787,7 +800,7 @@ pub async fn serve_routed(
         if let Err(err) = route.observe_dispatch(&effective_req) {
             if !*abort.borrow() {
                 (deps_clone.log)(&format!("front door: route {} failed: {err}", route.name()));
-                fail_response(&response).await;
+                fail_response(&response, deps_clone.fault_status).await;
             }
             return;
         }
@@ -843,7 +856,7 @@ pub async fn serve_routed(
                 && !*abort.borrow()
             {
                 (deps_clone.log)(&format!("front door: route {} failed: {err}", route.name()));
-                fail_response(&response).await;
+                fail_response(&response, deps_clone.fault_status).await;
             }
         } else {
             // A route that panics has failed as one that returned an error would: the request is answered, or its response cut short, and the log says why.
@@ -859,7 +872,7 @@ pub async fn serve_routed(
                     "front door: route {} failed: {failed}",
                     route.name()
                 ));
-                fail_response(&response).await;
+                fail_response(&response, deps_clone.fault_status).await;
             }
         }
     });
@@ -868,10 +881,10 @@ pub async fn serve_routed(
     waiting.0 = None;
     answered.unwrap_or_else(|_| {
         Response::builder()
-            .status(500)
+            .status(deps.fault_status)
             .header(CONTENT_TYPE, "application/json")
             .body(full_body(error_body(
-                500,
+                deps.fault_status,
                 "internal error in the agent-shim front door",
             )))
             .unwrap()
@@ -970,6 +983,7 @@ impl std::fmt::Debug for DoorPipelineDeps {
 #[must_use]
 pub fn create_door_pipelines(deps: DoorPipelineDeps) -> (Arc<PipelineDeps>, Arc<PipelineDeps>) {
     let client_facing = Arc::new(PipelineDeps {
+        fault_status: LISTENER_FAULT_STATUS,
         resolve_route: Arc::clone(&deps.resolve_route),
         response_observers: deps.response_observers,
         admit: admit_launch(deps.registry),
@@ -989,6 +1003,7 @@ pub fn create_door_pipelines(deps: DoorPipelineDeps) -> (Arc<PipelineDeps>, Arc<
     });
 
     let direct = Arc::new(PipelineDeps {
+        fault_status: LISTENER_FAULT_STATUS,
         resolve_route: deps.resolve_route,
         response_observers: Vec::new(),
         admit: admit_hop(deps.hop_secret, deps.custody),

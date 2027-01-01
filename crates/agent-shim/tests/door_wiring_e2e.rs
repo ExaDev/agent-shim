@@ -354,3 +354,43 @@ async fn a_web_search_is_refused_while_who_lends_for_it_cannot_be_read() {
         door.log()
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_door_keeps_a_providers_model_list_as_soon_as_it_serves() {
+    let answers: HttpServerHandler = Arc::new(|_, _, _| {
+        Box::pin(async {
+            let list = json!({ "data": [{ "id": "listed-model" }] });
+            Response::builder()
+                .header("content-type", "application/json")
+                .body(full_body(list.to_string()))
+                .expect("a response")
+        })
+    });
+    let upstream = start_http_server(ListenSource::PreferredPort(None), None, answers)
+        .await
+        .expect("an upstream");
+    let mut door = Door::new("catalogue");
+    door.write(
+        "state/providers/listed.json",
+        &json!({
+            "displayName": "Listed",
+            "baseUrl": format!("http://127.0.0.1:{}", upstream.port()),
+            "credential": { "sources": [{ "literal": "placeholder" }] },
+            "catalogue": { "tier": "sonnet" },
+        }),
+    );
+    door.start(&[]).await;
+    let lists = Path::new(&door.paths.catalogue_dir);
+    let kept = || {
+        let found = Command::new("grep")
+            .args(["-rl", "listed-model"])
+            .arg(lists)
+            .output();
+        !found.expect("grep").stdout.is_empty()
+    };
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !kept() {
+        assert!(Instant::now() < deadline, "no list: {}", door.log());
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}

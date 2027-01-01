@@ -495,7 +495,8 @@ fn open_append_log(log_path: &Path) -> Result<(Stdio, Stdio), String> {
     Ok((Stdio::from(stdout_file), Stdio::from(stderr_file)))
 }
 
-fn detached_child_env(paths: &LayoutPaths) -> Vec<(OsString, OsString)> {
+/// What a child of the door is given: the door's own environment without what started the door, over the same state root.
+pub(crate) fn detached_child_env(paths: &LayoutPaths) -> Vec<(OsString, OsString)> {
     let mut env: Vec<(OsString, OsString)> = std::env::vars_os()
         .filter(|(k, _)| {
             k != OsStr::new("AGENT_SHIM_HOME")

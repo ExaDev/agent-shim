@@ -104,7 +104,9 @@ use crate::lending::{
     tool_surface_authorization_rewriter, wired_lend_web_search, wired_merge_connector_list,
 };
 use crate::listeners::{FrontDoorListenerHandle, build_frontdoor_http_handler};
-use crate::pipeline::{DoorPipelineDeps, create_door_pipelines, serve_routed};
+use crate::pipeline::{
+    CONNECT_FAULT_STATUS, DoorPipelineDeps, PipelineDeps, create_door_pipelines, serve_routed,
+};
 use crate::provider_route::{
     CachingCatalogueModels, DoorConfigFs, IdentityNameOfFn, LocalStateFault, MainLoopRouteRecord,
     ModelTargetsFn, ModelsForFn, ObservationOfFn, ProviderRouteResolverDeps,
@@ -1227,6 +1229,8 @@ pub struct AssembledFrontDoor {
     /// The CONNECT surface once it is up, whose open tunnels a signalled door reports.
     pub connect_server: Arc<OnceLock<Arc<ConnectServerHandle>>>,
     catalogue_keeper: Arc<CatalogueKeeper>,
+    /// Turns true when the door starts to drain, from when its successor's keepers do this work.
+    pub keepers_stopped: watch::Receiver<bool>,
     /// Notified once the door serves and its record says so.
     serving: Arc<Notify>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
@@ -2173,27 +2177,31 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         session_events,
         events: events.clone(),
         restart_door: {
-            let h_tx = handover_tx.clone();
-            let r_tx = retire_tx.clone();
-            Arc::new(move || {
-                #[cfg(unix)]
-                {
-                    let _ = h_tx.send(true);
-                    let _ = &r_tx;
-                }
-                #[cfg(not(unix))]
-                {
-                    let _ = r_tx.send(true);
-                    let _ = &h_tx;
-                }
-            })
+            #[cfg(unix)]
+            {
+                let handover = handover_tx.clone();
+                Arc::new(move || {
+                    let _ = handover.send(true);
+                })
+            }
+            // A door is handed over only over a socket pair, so elsewhere the command that stops this one and starts another is run.
+            #[cfg(not(unix))]
+            {
+                let (paths, log) = (paths.clone(), Arc::clone(&log));
+                Arc::new(move || {
+                    let log_file = PathBuf::from(&paths.frontdoor_log_path);
+                    if let Err(error) =
+                        spawn_detached_self(&paths, &["frontdoor", "restart"], &log_file)
+                    {
+                        log(&format!("the front door could not be restarted: {error}"));
+                    }
+                })
+            }
         },
         refresh_catalogues: {
             let ck = Arc::clone(&catalogue_keeper);
             Arc::new(move || {
                 let _ = ck.tick();
-
-        reports: crate::report_limits::ReportLimits::default(),
             })
         },
         check_for_update: hooks.check_for_update.unwrap_or_else(|| {
@@ -2205,6 +2213,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 })
             })
         }),
+
+        reports: crate::report_limits::ReportLimits::default(),
         check_report: hooks.check_report.unwrap_or_else(|| {
             Arc::new(|_dir, _identity| {
                 Box::pin(async {
@@ -2301,7 +2311,10 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     });
 
     let connect_serve_routed: ServeRoutedFn = Arc::new({
-        let p = client_pipeline;
+        let p = Arc::new(PipelineDeps {
+            fault_status: CONNECT_FAULT_STATUS,
+            ..PipelineDeps::clone(&client_pipeline)
+        });
         move |req| {
             let pipeline = Arc::clone(&p);
             let method = req.method().clone();
@@ -2614,8 +2627,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     ));
 
     let close_hub_ref = Arc::clone(&rc_stream_hub);
-    let stop_bg_notify = Arc::new(Notify::new());
-    let stop_bg_signal = Arc::clone(&stop_bg_notify);
+    let (stop_keepers, keepers_stopped) = watch::channel(false);
 
     let supervisor_ports = FrontDoorSupervisorPorts {
         fs: Arc::clone(&fs),
@@ -2659,7 +2671,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         predecessor,
         respawn_chain,
         stop_background_work: Some(Arc::new(move || {
-            stop_bg_signal.notify_waiters();
+            stop_keepers.send_replace(true);
         })),
         observe_launch_registry: Arc::new(move |sessions, pruned| {
             launch_pub.observe(sessions, pruned);
@@ -2698,6 +2710,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         refresh_pool_usage: hooks.refresh_pool_usage,
         connect_server,
         catalogue_keeper,
+        keepers_stopped,
         serving,
         log,
         window_ports,
@@ -2713,16 +2726,16 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
     if !assembled.enable_keepers {
         return Vec::new();
     }
-    let retire = &assembled.ports.retire;
+    let stopped = &assembled.keepers_stopped;
     let log = &assembled.log;
     let cat = Arc::clone(&assembled.catalogue_keeper);
     let serving = Arc::clone(&assembled.serving);
     // A list is refreshed for the door that is recorded as serving, so the first look waits until this one is.
-    let retired = retire.clone();
+    let catalogues_stopped = stopped.clone();
     let catalogues = tokio::spawn(async move {
         serving.notified().await;
         let now = tokio::time::Instant::now();
-        repeat(now, KEEPER_INTERVAL, retired, || {
+        repeat(now, KEEPER_INTERVAL, catalogues_stopped, || {
             let _ = cat.tick();
             std::future::ready(())
         })
@@ -2742,11 +2755,11 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
     let job_log = Arc::clone(log);
     let mut handles = vec![
         catalogues,
-        every(KEEPER_INTERVAL, retire, move || {
+        every(KEEPER_INTERVAL, stopped, move || {
             let sweep = Arc::clone(&sweep);
             async move { sweep.run().await }
         }),
-        every(KEEPER_INTERVAL, retire, move || {
+        every(KEEPER_INTERVAL, stopped, move || {
             let (windows, log) = (Arc::clone(&windows), Arc::clone(&window_log));
             async move {
                 if let Err(error) = run_window_keeper(&windows).await {
@@ -2754,7 +2767,7 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
                 }
             }
         }),
-        every(KEEPER_INTERVAL, retire, move || {
+        every(KEEPER_INTERVAL, stopped, move || {
             if let Err(error) = run_jobs(&jobs) {
                 job_log(&format!("job keeper failed: {error}"));
             }
@@ -2763,7 +2776,7 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
     ];
     if let Some(keeper) = &assembled.headroom_keeper {
         let keeper = Arc::clone(keeper);
-        handles.push(every(HEADROOM_KEEPER_INTERVAL, retire, move || {
+        handles.push(every(HEADROOM_KEEPER_INTERVAL, stopped, move || {
             let keeper = Arc::clone(&keeper);
             async move {
                 let _ = keeper.tick().await;
@@ -2771,7 +2784,7 @@ fn spawn_keeper_loops(assembled: &AssembledFrontDoor) -> Vec<tokio::task::JoinHa
         }));
     }
     if let Some(refresh) = assembled.refresh_pool_usage.clone() {
-        handles.push(every(KEEPER_INTERVAL, retire, move || refresh()));
+        handles.push(every(KEEPER_INTERVAL, stopped, move || refresh()));
     }
     handles
 }
@@ -2798,10 +2811,10 @@ impl CatalogueSweep {
     }
 }
 
-/// Runs `work` once each `period` until the door retires, starting one period from now.
+/// Runs `work` once each `period` until the keepers are stopped, starting one period from now.
 fn every<F, Fut>(
     period: Duration,
-    retire: &Option<watch::Receiver<bool>>,
+    stopped: &watch::Receiver<bool>,
     work: F,
 ) -> tokio::task::JoinHandle<()>
 where
@@ -2809,14 +2822,14 @@ where
     Fut: Future<Output = ()> + Send + 'static,
 {
     let first = tokio::time::Instant::now() + period;
-    tokio::spawn(repeat(first, period, retire.clone(), work))
+    tokio::spawn(repeat(first, period, stopped.clone(), work))
 }
 
-/// Runs `work` at `first` and once each `period` after until the door retires, never one run over another.
+/// Runs `work` at `first` and once each `period` after until the keepers are stopped, never one run over another.
 async fn repeat<F, Fut>(
     first: tokio::time::Instant,
     period: Duration,
-    mut retire: Option<watch::Receiver<bool>>,
+    mut stopped: watch::Receiver<bool>,
     work: F,
 ) where
     F: Fn() -> Fut,
@@ -2826,15 +2839,11 @@ async fn repeat<F, Fut>(
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         tokio::select! {
-            _ = interval.tick() => work().await,
+            biased;
             () = async {
-                match &mut retire {
-                    Some(retire) => {
-                        let _ = retire.changed().await;
-                    }
-                    None => std::future::pending().await,
-                }
+                let _ = stopped.wait_for(|stopped| *stopped).await;
             } => break,
+            _ = interval.tick() => work().await,
         }
     }
 }
@@ -3051,8 +3060,13 @@ pub async fn run_front_door_daemon(config: FrontDoorRuntimeConfig) -> Result<i32
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::Duration;
 
-    use super::{TRANSPARENT_SURFACE_ENV, wanted_transparent_port};
+    use tokio::sync::watch;
+
+    use super::{TRANSPARENT_SURFACE_ENV, every, wanted_transparent_port};
 
     #[test]
     fn the_transparent_surface_is_asked_for_by_a_number() {
@@ -3068,5 +3082,25 @@ mod tests {
         for no_port in ["0", "", "70000", "1.5", "-1"] {
             assert_eq!(wanted(no_port), Some(None), "{no_port}");
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn work_under_way_when_the_keepers_stop_is_the_last() {
+        const PERIOD: Duration = Duration::from_secs(60);
+        let (stop, stopped) = watch::channel(false);
+        let runs = Arc::new(AtomicU32::new(0));
+        let counted = Arc::clone(&runs);
+        let keeper = every(PERIOD, &stopped, move || {
+            counted.fetch_add(1, Ordering::Relaxed);
+            tokio::time::sleep(PERIOD / 2)
+        });
+        tokio::time::sleep(PERIOD * 2 + PERIOD / 4).await;
+        assert_eq!(runs.load(Ordering::Relaxed), 2);
+        stop.send_replace(true);
+        tokio::time::timeout(PERIOD, keeper)
+            .await
+            .expect("the keeper ends with its work")
+            .expect("join");
+        assert_eq!(runs.load(Ordering::Relaxed), 2);
     }
 }

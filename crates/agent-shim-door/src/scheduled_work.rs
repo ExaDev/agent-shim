@@ -25,6 +25,7 @@ use crate::keepers::{
     load_named_jobs, parse_anchor_val,
 };
 use crate::provider_route::DoorConfigFs;
+use crate::real_port::detached_child_env;
 use crate::state::DoorFs;
 
 /// The longest one opening may take: the start of the command and one turn of the model.
@@ -126,7 +127,8 @@ impl ScheduledWork {
     async fn run_child(&self, args: &[&str], limit: Duration) -> Result<(), String> {
         let mut child = tokio::process::Command::new(&self.program)
             .args(args)
-            .env("AGENT_SHIM_HOME", &self.paths.root)
+            .env_clear()
+            .envs(detached_child_env(&self.paths))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())

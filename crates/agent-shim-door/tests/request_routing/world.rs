@@ -17,7 +17,8 @@ use agent_shim_door::codex::{
 use agent_shim_door::headroom_routing::{HeadroomDecision, empty_routing_setting};
 use agent_shim_door::keepers::UpstreamCatalogueFetch;
 use agent_shim_door::pipeline::{
-    Admission, PipelineDeps, ResolveRouteFn, ResolvedRoute, RouteResolution, serve_routed,
+    Admission, LISTENER_FAULT_STATUS, PipelineDeps, ResolveRouteFn, ResolvedRoute, RouteResolution,
+    serve_routed,
 };
 use agent_shim_door::provider_route::{
     CachingCatalogueModels, MainLoopRouteRecord, ProviderRouteResolverDeps,
@@ -505,6 +506,7 @@ impl World {
         let resolver = create_provider_route_resolver(Arc::new(deps));
         let resolve = standing_in(Arc::clone(&resolver), Arc::clone(&to_anthropic));
         let pipeline = Arc::new(PipelineDeps {
+            fault_status: LISTENER_FAULT_STATUS,
             resolve_route: resolve,
             response_observers: Vec::new(),
             headroom: None,
