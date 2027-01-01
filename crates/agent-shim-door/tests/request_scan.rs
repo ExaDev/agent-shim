@@ -5,12 +5,16 @@
     reason = "a test fails by panicking"
 )]
 
-use agent_shim_door::request_scan::{REQUEST_SCAN_CAP_BYTES, RequestScan, scan_request_head};
+use agent_shim_core::credentials::lending::WEB_SEARCH_BODY_CAP_BYTES;
+use agent_shim_door::request_scan::{
+    LendWebSearchFn, REQUEST_SCAN_CAP_BYTES, RequestScan, scan_request_head, with_lent_web_search,
+};
 use agent_shim_door::route::{RoutedRequest, SessionIdentity};
 use agent_shim_net::http_client::{BoxBody, channel_body};
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Method, header};
 use http_body_util::BodyExt;
+use std::sync::Arc;
 use tokio::sync::{mpsc, watch};
 
 /// How far past a boundary the padding of a body runs.
@@ -306,4 +310,115 @@ async fn a_head_scan_that_has_read_the_cap_settles_without_waiting_for_more() {
         (None, REQUEST_SCAN_CAP_BYTES)
     );
     drop(tx);
+}
+
+const SEARCH: &str = r#"{"model":"claude-haiku-4-5","tools":[{"type":"web_search_20250305"}]}"#;
+
+/// A Messages POST on the borrower's own login, of `text`, declaring `length`.
+fn borrowed(text: &'static str, length: Option<usize>) -> RoutedRequest {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        header::AUTHORIZATION,
+        HeaderValue::from_static("Bearer borrower"),
+    );
+    if let Some(length) = length {
+        headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+    }
+    request_over(headers, arriving(framed(text, 16), None))
+}
+
+fn lender() -> LendWebSearchFn {
+    Arc::new(|identity| {
+        let bearer = (identity == "borrower").then(|| "lender".to_owned());
+        Box::pin(async move { Ok(bearer) })
+    })
+}
+
+#[tokio::test]
+async fn only_a_declared_web_search_of_an_identity_with_a_lender_leaves_its_own_login() {
+    let length = Some(SEARCH.len());
+    let conversation = r#"{"model":"claude-haiku-4-5","messages":[]}"#;
+    let over = Some(WEB_SEARCH_BODY_CAP_BYTES + 1);
+    let elsewhere = |change: fn(&mut RoutedRequest)| {
+        let mut request = borrowed(SEARCH, length);
+        change(&mut request);
+        request
+    };
+    let lend = lender();
+    for (what, request, identity, lent) in [
+        ("a search", borrowed(SEARCH, length), Some("borrower"), true),
+        (
+            "a conversation",
+            borrowed(conversation, Some(conversation.len())),
+            Some("borrower"),
+            false,
+        ),
+        ("no lender", borrowed(SEARCH, length), Some("other"), false),
+        ("no identity", borrowed(SEARCH, length), None, false),
+        (
+            "more than the cap",
+            borrowed(SEARCH, over),
+            Some("borrower"),
+            false,
+        ),
+        ("no length", borrowed(SEARCH, None), Some("borrower"), false),
+        (
+            "a GET",
+            elsewhere(|request| request.method = Method::GET),
+            Some("borrower"),
+            false,
+        ),
+        (
+            "another path",
+            elsewhere(|request| request.url = "/v1/models".to_owned()),
+            Some("borrower"),
+            false,
+        ),
+        (
+            "a provider",
+            elsewhere(|request| request.session.provider = Some("spark".to_owned())),
+            Some("borrower"),
+            false,
+        ),
+    ] {
+        let sent = with_lent_web_search(request, identity, Some(&lend))
+            .await
+            .expect(what);
+        let bearer = if lent {
+            "Bearer lender"
+        } else {
+            "Bearer borrower"
+        };
+        assert_eq!(sent.headers[header::AUTHORIZATION], bearer, "{what}");
+        let body = sent.body.collect().await.unwrap().to_bytes();
+        assert_eq!(
+            body,
+            if what == "a conversation" {
+                conversation
+            } else {
+                SEARCH
+            },
+            "{what}"
+        );
+    }
+    let unlent = with_lent_web_search(borrowed(SEARCH, length), Some("borrower"), None)
+        .await
+        .unwrap();
+    assert_eq!(unlent.headers[header::AUTHORIZATION], "Bearer borrower");
+}
+
+#[tokio::test]
+async fn a_body_past_the_length_it_declared_is_refused_rather_than_sent_without_its_start() {
+    let (tx, rx) = mpsc::channel(1);
+    tokio::spawn(async move {
+        for _ in 0..2 {
+            let _ = tx
+                .send(Ok(Bytes::from("x".repeat(WEB_SEARCH_BODY_CAP_BYTES))))
+                .await;
+        }
+    });
+    let mut request = borrowed(SEARCH, Some(SEARCH.len()));
+    request.body = channel_body(rx);
+    let refused = with_lent_web_search(request, Some("borrower"), Some(&lender())).await;
+    assert!(refused.is_err_and(|error| error.contains("then sent more")));
 }

@@ -454,7 +454,7 @@ pub type LendWebSearchFn = Arc<
 ///
 /// # Errors
 ///
-/// Says why whether an identity lends its login could not be read.
+/// Says why whether an identity lends its login could not be read, or that the body ran past the length it declared, whose start the scan no longer holds.
 pub async fn with_lent_web_search(
     request: RoutedRequest,
     identity_id: Option<&str>,
@@ -477,7 +477,10 @@ pub async fn with_lent_web_search(
 
     let scanned = scan_request_head(request, true, None, Some(WEB_SEARCH_BODY_CAP_BYTES)).await;
     if scanned.too_large {
-        return Ok(scanned.replayed);
+        return Err(
+            "a request declared a body within the web-search read cap and then sent more"
+                .to_owned(),
+        );
     }
     let body_bytes = scanned.bytes.as_deref().unwrap_or(&[]);
     let body_text = String::from_utf8_lossy(body_bytes);
