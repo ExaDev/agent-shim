@@ -441,11 +441,7 @@ pub fn parse_statusline_assignment(text: &str) -> Result<(String, Value), Config
                     "{path}: \"{raw}\" is not a number."
                 )));
             }
-            serde_json::Number::from_f64(num)
-                .map(Value::Number)
-                .ok_or_else(|| {
-                    ConfigStoreError::Usage(format!("{path}: \"{raw}\" is not a number."))
-                })?
+            crate::numbers::json_number(num)
         }
         "boolean" => match raw {
             "true" => Value::Bool(true),

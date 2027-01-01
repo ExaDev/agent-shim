@@ -122,11 +122,12 @@ fn policy_json(policy: &PoolPolicy) -> Map<String, Value> {
     if let Some(pref) = &policy.preference {
         map.insert("preference".to_owned(), Value::String(pref.clone()));
     }
-    if let Some(resume) = policy.resume_on_limit {
-        map.insert("resumeOnLimit".to_owned(), Value::Bool(resume));
+    // A switch that is off is left out, as one never set is.
+    if policy.resume_on_limit == Some(true) {
+        map.insert("resumeOnLimit".to_owned(), Value::Bool(true));
     }
-    if let Some(compact) = policy.compact_before_limit {
-        map.insert("compactBeforeLimit".to_owned(), Value::Bool(compact));
+    if policy.compact_before_limit == Some(true) {
+        map.insert("compactBeforeLimit".to_owned(), Value::Bool(true));
     }
     if let Some(util) = policy.compact_at_utilisation {
         map.insert("compactAtUtilisation".to_owned(), Value::from(util));

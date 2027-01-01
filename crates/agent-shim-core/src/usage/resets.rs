@@ -48,10 +48,8 @@ impl ResetRow {
             obj.insert("resetsAt".to_owned(), Value::String(r.clone()));
         }
         obj.insert("reset".to_owned(), Value::Bool(self.reset));
-        if let Some(u) = self.utilization
-            && let Some(num) = serde_json::Number::from_f64(u)
-        {
-            obj.insert("utilization".to_owned(), Value::Number(num));
+        if let Some(u) = self.utilization.filter(|u| u.is_finite()) {
+            obj.insert("utilization".to_owned(), crate::numbers::json_number(u));
         }
         if let Some(ref s) = self.status {
             obj.insert("status".to_owned(), Value::String(s.clone()));

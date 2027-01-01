@@ -2,9 +2,9 @@
 
 use std::cmp::Ordering;
 
-use serde_json::{Map, Number, Value};
+use serde_json::{Map, Value};
 
-use crate::numbers::to_fixed;
+use crate::numbers::{json_number, to_fixed};
 
 /// One candidate a virtual model may serve a request from, with the signals the modes read.
 #[derive(Clone, Debug, PartialEq)]
@@ -638,10 +638,6 @@ pub fn observation_of(records: &[ObservedRecord]) -> Observation {
     }
 }
 
-fn number(value: f64) -> Value {
-    Number::from_f64(value).map_or(Value::Null, Value::Number)
-}
-
 impl Selection {
     /// The selection as JSON: a member left undefined is absent.
     pub fn to_json(&self) -> Value {
@@ -662,7 +658,7 @@ impl Candidate {
     pub fn to_json(&self) -> Value {
         let mut members = Map::new();
         members.insert("ref".to_owned(), Value::String(self.reference.clone()));
-        members.insert("order".to_owned(), number(self.order));
+        members.insert("order".to_owned(), json_number(self.order));
         members.insert("available".to_owned(), Value::Bool(self.available));
         for (name, value) in [
             ("remainingAllowance", self.remaining_allowance),
@@ -670,7 +666,7 @@ impl Candidate {
             ("pressure", self.pressure),
         ] {
             if let Some(value) = value {
-                members.insert(name.to_owned(), number(value));
+                members.insert(name.to_owned(), json_number(value));
             }
         }
         members.insert("feasible".to_owned(), Value::Bool(self.feasible));
@@ -680,7 +676,7 @@ impl Candidate {
             ("pricePerMTok", self.price_per_m_tok),
         ] {
             if let Some(value) = value {
-                members.insert(name.to_owned(), number(value));
+                members.insert(name.to_owned(), json_number(value));
             }
         }
         members.insert("isCurrent".to_owned(), Value::Bool(self.is_current));
@@ -693,16 +689,16 @@ impl Observation {
     pub fn to_json(&self) -> Value {
         let mut members = Map::new();
         if let Some(value) = self.latency_ms {
-            members.insert("latencyMs".to_owned(), number(value));
+            members.insert("latencyMs".to_owned(), json_number(value));
         }
         if let Some(value) = self.success_rate {
-            members.insert("successRate".to_owned(), number(value));
+            members.insert("successRate".to_owned(), json_number(value));
         }
         if let Some((input, output, cache_read)) = self.token_mix {
             let mut mix = Map::new();
-            mix.insert("input".to_owned(), number(input));
-            mix.insert("output".to_owned(), number(output));
-            mix.insert("cacheRead".to_owned(), number(cache_read));
+            mix.insert("input".to_owned(), json_number(input));
+            mix.insert("output".to_owned(), json_number(output));
+            mix.insert("cacheRead".to_owned(), json_number(cache_read));
             members.insert("tokenMix".to_owned(), Value::Object(mix));
         }
         Value::Object(members)

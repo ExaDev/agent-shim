@@ -90,10 +90,6 @@ fn json_f64(value: &Value) -> Option<f64> {
     value.as_f64().filter(|n| n.is_finite())
 }
 
-fn json_num_value(n: f64) -> Value {
-    serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number)
-}
-
 /// One quota window parsed from Anthropic's unified headers (or pulled provider quota).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct QuotaWindow {
@@ -133,7 +129,7 @@ impl QuotaWindow {
     pub fn to_json(&self) -> Value {
         let mut obj = Map::new();
         if let Some(u) = self.utilization {
-            obj.insert("utilization".to_owned(), json_num_value(u));
+            obj.insert("utilization".to_owned(), crate::numbers::json_number(u));
         }
         if let Some(ref r) = self.resets_at {
             obj.insert("resetsAt".to_owned(), Value::String(r.clone()));
@@ -142,7 +138,10 @@ impl QuotaWindow {
             obj.insert("status".to_owned(), Value::String(s.clone()));
         }
         if let Some(g) = self.grace_utilization {
-            obj.insert("graceUtilization".to_owned(), json_num_value(g));
+            obj.insert(
+                "graceUtilization".to_owned(),
+                crate::numbers::json_number(g),
+            );
         }
         Value::Object(obj)
     }
@@ -181,9 +180,12 @@ impl ExtraUsageSpend {
     #[must_use]
     pub fn to_json(&self) -> Value {
         let mut obj = Map::new();
-        obj.insert("usedMinor".to_owned(), json_num_value(self.used_minor));
+        obj.insert(
+            "usedMinor".to_owned(),
+            crate::numbers::json_number(self.used_minor),
+        );
         if let Some(limit) = self.limit_minor {
-            obj.insert("limitMinor".to_owned(), json_num_value(limit));
+            obj.insert("limitMinor".to_owned(), crate::numbers::json_number(limit));
         }
         obj.insert("currency".to_owned(), Value::String(self.currency.clone()));
         Value::Object(obj)
@@ -291,7 +293,10 @@ impl UnifiedRateLimit {
             obj.insert("overageStatus".to_owned(), Value::String(s.clone()));
         }
         if let Some(u) = self.overage_utilization {
-            obj.insert("overageUtilization".to_owned(), json_num_value(u));
+            obj.insert(
+                "overageUtilization".to_owned(),
+                crate::numbers::json_number(u),
+            );
         }
         if let Some(ref r) = self.overage_resets_at {
             obj.insert("overageResetsAt".to_owned(), Value::String(r.clone()));
@@ -513,7 +518,10 @@ impl LimitClassification {
             Value::String(self.kind.as_str().to_owned()),
         );
         if let Some(retry) = self.retry_after_seconds {
-            obj.insert("retryAfterSeconds".to_owned(), json_num_value(retry));
+            obj.insert(
+                "retryAfterSeconds".to_owned(),
+                crate::numbers::json_number(retry),
+            );
         }
         if let Some(ref r) = self.reset_at {
             obj.insert("resetAt".to_owned(), Value::String(r.clone()));

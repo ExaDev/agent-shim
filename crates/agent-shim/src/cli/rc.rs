@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use agent_shim_core::config_store::format_json_pretty;
 use agent_shim_core::iso_time::iso_of;
-use agent_shim_core::numbers::js_number_string;
+use agent_shim_core::numbers::{js_number_string, json_number};
 use agent_shim_door::door_client::{
     DoorClient, DoorSseEvent, FrontDoorClientError, read_front_door_control_material,
 };
@@ -500,7 +500,7 @@ fn parse_choice_flags(choose: &[String], other: &[String]) -> Result<Value, Stri
         let selection = if flag == "--other" {
             json!({ "text": selection })
         } else if digits(selection) {
-            number_value(selection.parse::<f64>().unwrap_or(f64::INFINITY))
+            json_number(selection.parse::<f64>().unwrap_or(f64::INFINITY))
         } else {
             Value::String(selection.to_owned())
         };
@@ -528,11 +528,6 @@ fn parse_choice_flags(choose: &[String], other: &[String]) -> Result<Value, Stri
         question += 1.0;
     }
     Ok(Value::Array(choices))
-}
-
-/// A number as `JSON.stringify` writes it: a whole one without a fraction, and none that is not finite.
-fn number_value(number: f64) -> Value {
-    serde_json::from_str(&js_number_string(number)).unwrap_or(Value::Null)
 }
 
 /// The sequence numbers and request id a control write's answer named.
@@ -722,7 +717,7 @@ fn control_write(verb: &str, parsed: &Parsed, ctx: &mut CliContext<'_>) -> Resul
             set(
                 &mut body,
                 "maxBytes",
-                max_bytes.map(|bytes| number_value(bytes.parse().unwrap_or(f64::INFINITY))),
+                max_bytes.map(|bytes| json_number(bytes.parse().unwrap_or(f64::INFINITY))),
             );
             set(&mut body, "encoding", option("encoding"));
             set(&mut extra, "path", text_value(file));

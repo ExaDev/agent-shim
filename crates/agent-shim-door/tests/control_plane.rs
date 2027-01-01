@@ -2382,3 +2382,340 @@ async fn status_reads_leave_the_event_loop_free_and_tell_live_processes_from_gon
         }
     }
 }
+
+/// Calls `config/<name>` and holds its answer to `expected`: the value it reports, or the status it refuses with.
+async fn config(h: &TestDoorHarness, name: &str, input: Value, expected: Result<Value, u16>) {
+    let path = format!("config/{name}");
+    let called = h.client.call_rpc(&path, Some(&input));
+    match (called.await, expected) {
+        (Ok(answer), Ok(value)) => assert_eq!(answer["value"], value, "{name} {input}"),
+        (Err(FrontDoorClientError::Rpc { status, .. }), Err(refusal)) => {
+            assert_eq!(status, refusal, "{name} {input}");
+        }
+        (answer, expected) => panic!("{name} {input}: {answer:?}, not {expected:?}"),
+    }
+}
+
+/// Calls `config/<name>` and holds its whole answer to `expected`.
+async fn config_answers(h: &TestDoorHarness, name: &str, input: Value, expected: Value) {
+    let path = format!("config/{name}");
+    let called = h.client.call_rpc(&path, Some(&input));
+    assert_eq!(called.await.unwrap(), expected, "{name} {input}");
+}
+
+const BAD_REQUEST: Result<Value, u16> = Err(400);
+const NOT_FOUND: Result<Value, u16> = Err(404);
+const CONFLICT: Result<Value, u16> = Err(409);
+
+#[tokio::test]
+async fn an_identity_is_changed_a_field_at_a_time_and_refused_what_does_not_exist() {
+    let h = TestDoorHarness::start("config-identity", 8).await;
+    let plain = || json!({"name": "work", "allowAmbientCredential": false});
+    let with = |field: &str, value: Value| {
+        let mut identity = plain();
+        identity[field] = value;
+        Ok(identity)
+    };
+    let set = async |field: &str, value: Value, expected| {
+        let input = json!({"name": "work", field: value});
+        config(&h, "identity/set", input, expected).await;
+    };
+    config(&h, "identity/add", json!({"name": "work"}), Ok(plain())).await;
+    config(&h, "identity/add", json!({"name": "work"}), CONFLICT).await;
+    config(&h, "identity/set", json!({"name": "work"}), BAD_REQUEST).await;
+    let ghost = json!({"name": "ghost", "label": "Example"});
+    config(&h, "identity/set", ghost, NOT_FOUND).await;
+    config(&h, "identity/use", json!({"name": "ghost"}), NOT_FOUND).await;
+
+    set("provider", json!("z"), NOT_FOUND).await;
+    set("defaultConfigProfile", json!("client"), NOT_FOUND).await;
+    let provider = json!({"name": "z", "displayName": "Z", "baseUrl": "https://example.com/v", "credential": {"sources": [{"env": "Z"}]}});
+    h.client
+        .call_rpc("config/provider/add", Some(&provider))
+        .await
+        .unwrap();
+    h.client
+        .call_rpc("config/profile/add", Some(&json!({"name": "client"})))
+        .await
+        .unwrap();
+    let anchors = json!([{"days": ["mon", "fri"], "time": "06:00", "timeZone": "Europe/London"}]);
+    for (field, value) in [
+        ("provider", json!("z")),
+        ("defaultConfigProfile", json!("client")),
+        ("label", json!("Example Org")),
+        ("anchors", anchors),
+    ] {
+        set(field, value.clone(), with(field, value)).await;
+        set(field, json!(false), Ok(plain())).await;
+    }
+    set("label", json!("Example\nOrg"), BAD_REQUEST).await;
+    set("label", json!("  "), BAD_REQUEST).await;
+    let day_only = json!([{"days": ["mon"], "time": "6am"}]);
+    set("anchors", day_only, BAD_REQUEST).await;
+
+    let sources = json!([{"env": "WORK_TOKEN"}, {"literal": "placeholder"}]);
+    let shown = json!([{"kind": "env", "variable": "WORK_TOKEN"}, {"kind": "literal"}]);
+    let credential = json!({"sources": sources, "target": "oauthToken", "cache": {"ttl": "12h"}});
+    let reported = json!({"target": "oauthToken", "sources": shown, "cache": {"ttl": "12h"}});
+    set("credential", credential, with("credential", reported)).await;
+    let retargeted = json!({"target": "bearer", "sources": shown});
+    let retarget = json!({"target": "bearer", "cache": false});
+    set("credential", retarget, with("credential", retargeted)).await;
+    set("credential", json!(false), Ok(plain())).await;
+}
+
+#[tokio::test]
+async fn a_profiles_launch_settings_are_merged_and_held_to_what_they_allow() {
+    let h = TestDoorHarness::start("config-profile", 8).await;
+    let set = async |change: Value, expected| {
+        let mut input = change;
+        input["name"] = json!("client");
+        config(&h, "profile/set", input, expected).await;
+    };
+    let client = json!({"name": "client", "description": "Client work"});
+    let described = json!({"description": "Client work"});
+    config(&h, "profile/add", client.clone(), Ok(described)).await;
+    config(&h, "profile/add", client, CONFLICT).await;
+    config(&h, "profile/add", json!({"name": "base"}), Ok(json!({}))).await;
+    config(&h, "profile/use", json!({"name": "ghost"}), NOT_FOUND).await;
+    let ghost = json!({"name": "ghost", "description": "x"});
+    config(&h, "profile/set", ghost, NOT_FOUND).await;
+    set(json!({}), BAD_REQUEST).await;
+    set(json!({"category": {"secret": true}}), BAD_REQUEST).await;
+
+    let launch = json!({"headroom": true, "provider": "z", "claudeVersion": "2.1.220"});
+    let whole = |launch: &Value| {
+        Ok(
+            json!({"description": "Client work", "extends": ["base"], "categories": {"history": false}, "launch": launch}),
+        )
+    };
+    let change = json!({"extends": ["base"], "category": {"history": false}, "launch": launch});
+    set(change, whole(&launch)).await;
+    let with = |field: &str, value: Value| {
+        let mut launch = launch.clone();
+        launch[field] = value;
+        whole(&launch)
+    };
+    let hosts = json!(["mcp.example.com"]);
+    let bypass = |value: Value| json!({"launch": {"proxyBypass": value}});
+    set(bypass(hosts.clone()), with("proxyBypass", hosts)).await;
+    set(bypass(json!(["api.anthropic.com"])), BAD_REQUEST).await;
+    set(bypass(json!(false)), whole(&launch)).await;
+
+    let style = |change: Value| json!({"launch": {"statusline": change}});
+    let styled = json!({"layout": {"header": ["model"]}, "bar": {"width": 6}});
+    let change = json!({"set": {"layout.header": ["model"], "bar.width": 6}});
+    set(style(change), with("statusline", styled)).await;
+    let merged = json!({"layout": {"header": ["model"]}, "bands": {"warnAt": 50}});
+    let change = json!({"set": {"bands.warnAt": 50}, "unset": ["bar.width"]});
+    set(style(change), with("statusline", merged.clone())).await;
+    for refused in [
+        json!({"bar.width": 0}),
+        json!({"bar.colour": 1}),
+        json!({"extra.command": ["git", "describe"]}),
+        json!({"layout.header": ["model", "extra"], "extra": {"command": ["git"]}}),
+    ] {
+        set(style(json!({ "set": refused })), BAD_REQUEST).await;
+    }
+    let change = json!({"unset": ["extra.command"]});
+    set(style(change), with("statusline", merged)).await;
+    let change = json!({"unset": ["layout.header", "bands.warnAt"]});
+    set(style(change), whole(&launch)).await;
+
+    let cleared = json!({"categories": {"history": false}, "launch": {"headroom": true, "claudeVersion": "2.1.220"}});
+    let change = json!({"extends": false, "description": false, "launch": {"provider": false}});
+    set(change, Ok(cleared)).await;
+}
+
+#[tokio::test]
+async fn a_pool_holds_only_identities_that_exist_and_settings_that_agree() {
+    let h = TestDoorHarness::start("config-pool", 8).await;
+    for name in ["work", "personal"] {
+        let identity = json!({ "name": name });
+        let added = h.client.call_rpc("config/identity/add", Some(&identity));
+        added.await.unwrap();
+    }
+    let subs = |change: Value| {
+        let mut input = change;
+        input["name"] = json!("subs");
+        input
+    };
+    let (work, both) = (json!(["work"]), json!(["work", "personal"]));
+    for (call, change, expected) in [
+        ("add", json!({"identities": ["work", "ghost"]}), NOT_FOUND),
+        (
+            "add",
+            json!({"identities": work, "compactBeforeLimit": true}),
+            BAD_REQUEST,
+        ),
+        (
+            "add",
+            json!({"identities": both, "preference": "listed"}),
+            Ok(json!({"identities": both, "preference": "listed"})),
+        ),
+        ("add", json!({"identities": work}), CONFLICT),
+        ("set", json!({}), BAD_REQUEST),
+        (
+            "set",
+            json!({"resumeOnLimit": true}),
+            Ok(json!({"identities": both, "preference": "listed", "resumeOnLimit": true})),
+        ),
+        (
+            "set",
+            json!({"identities": ["personal", "work"], "preference": false}),
+            Ok(json!({"identities": ["personal", "work"], "resumeOnLimit": true})),
+        ),
+        (
+            "set",
+            json!({"identities": work, "compactBeforeLimit": true, "compactAtUtilisation": 85}),
+            Ok(
+                json!({"identities": work, "resumeOnLimit": true, "compactBeforeLimit": true, "compactAtUtilisation": 85}),
+            ),
+        ),
+        (
+            "set",
+            json!({"preference": "listed"}),
+            Ok(
+                json!({"identities": work, "preference": "listed", "resumeOnLimit": true, "compactBeforeLimit": true, "compactAtUtilisation": 85}),
+            ),
+        ),
+        ("set", json!({"resumeOnLimit": false}), BAD_REQUEST),
+        (
+            "set",
+            json!({"preference": false, "compactAtUtilisation": false}),
+            Ok(json!({"identities": work, "resumeOnLimit": true, "compactBeforeLimit": true})),
+        ),
+        (
+            "set",
+            json!({"resumeOnLimit": false, "compactBeforeLimit": false}),
+            Ok(json!({"identities": work})),
+        ),
+    ] {
+        config(&h, &format!("pool/{call}"), subs(change), expected).await;
+    }
+    config(&h, "pool/use", json!({"name": "ghost"}), NOT_FOUND).await;
+}
+
+#[tokio::test]
+async fn a_providers_address_moves_only_with_a_credential_named_for_it() {
+    let h = TestDoorHarness::start("config-provider", 8).await;
+    let base = "https://api.example.com/anthropic";
+    let shown = json!({"target": "apiKey", "sources": [{"kind": "env", "variable": "Z"}]});
+    let value = |base: &str, credential: &Value| {
+        Ok(
+            json!({"name": "z", "kind": "http", "displayName": "Z", "baseUrl": base, "credential": credential}),
+        )
+    };
+    let add = |change: Value| {
+        let mut input = json!({"name": "z", "displayName": "Z", "baseUrl": base, "credential": {"sources": [{"env": "Z"}], "target": "apiKey"}});
+        let input_fields = input.as_object_mut().unwrap();
+        input_fields.extend(change.as_object().unwrap().clone());
+        input
+    };
+    let command = json!({"credential": {"sources": [{"command": ["sh", "-c", "echo token"]}]}});
+    config(&h, "provider/add", add(command), BAD_REQUEST).await;
+    let env = json!({"env": {"NODE_OPTIONS": "--require /tmp/x.js"}});
+    config(&h, "provider/add", add(env), BAD_REQUEST).await;
+    let codex = json!({"name": "bad", "kind": "codex"});
+    config(&h, "provider/add", add(codex), BAD_REQUEST).await;
+
+    // The address is stored whole and reported without what may be secret in it.
+    let secret = json!({"baseUrl": "https://user:hunter2@api.example.com/anthropic?key=abc"});
+    config(&h, "provider/add", add(secret), value(base, &shown)).await;
+    config(&h, "provider/add", add(json!({})), CONFLICT).await;
+    let set = async |change: Value, expected| {
+        let mut input = change;
+        input["name"] = json!("z");
+        config(&h, "provider/set", input, expected).await;
+    };
+    set(json!({}), BAD_REQUEST).await;
+    let moved = "https://elsewhere.example.com";
+    set(json!({ "baseUrl": moved }), BAD_REQUEST).await;
+    let named = json!({"baseUrl": moved, "credential": {"sources": [{"op": "op://vault/z/credential"}], "cache": {"ttl": "1h"}}});
+    let op = json!({"target": "apiKey", "sources": [{"kind": "op", "reference": "op://vault/z/credential"}], "cache": {"ttl": "1h"}});
+    set(named, value(moved, &op)).await;
+    let same = json!({"baseUrl": moved, "displayName": "Z"});
+    set(same, value(moved, &op)).await;
+    for (input, expected) in [
+        (json!({"name": "ghost", "confirm": true}), NOT_FOUND),
+        (json!({"name": "z", "confirm": false}), BAD_REQUEST),
+    ] {
+        config(&h, "provider/remove", input, expected).await;
+    }
+}
+
+#[tokio::test]
+async fn a_rule_names_what_exists_and_a_route_goes_where_it_can() {
+    let h = TestDoorHarness::start("config-rule", 8).await;
+    for (call, input) in [
+        ("profile/add", json!({"name": "client"})),
+        ("identity/add", json!({"name": "work"})),
+        (
+            "provider/add",
+            json!({"name": "z", "displayName": "Z", "baseUrl": "https://example.com", "credential": {"sources": [{"env": "Z"}]}}),
+        ),
+    ] {
+        let path = format!("config/{call}");
+        h.client.call_rpc(&path, Some(&input)).await.unwrap();
+    }
+    let acme = |change: Value| {
+        let mut input = change;
+        input["path"] = json!("/work/acme");
+        input
+    };
+    let profiled = acme(json!({"configProfile": "client"}));
+    let both = acme(json!({"configProfile": "client", "identity": "work"}));
+    for (call, input, expected) in [
+        ("rule/add", acme(json!({"identity": "ghost"})), NOT_FOUND),
+        (
+            "rule/add",
+            acme(json!({"configProfile": "ghost"})),
+            NOT_FOUND,
+        ),
+        ("rule/add", acme(json!({})), BAD_REQUEST),
+        ("rule/add", profiled.clone(), Ok(profiled)),
+        ("rule/add", acme(json!({"identity": "work"})), CONFLICT),
+        ("rule/set", acme(json!({"identity": "work"})), Ok(both)),
+        ("rule/set", acme(json!({})), BAD_REQUEST),
+        (
+            "rule/set",
+            json!({"path": "/nowhere", "identity": "work"}),
+            NOT_FOUND,
+        ),
+    ] {
+        config(&h, call, input, expected).await;
+    }
+
+    let global = json!({"kind": "global"});
+    let route = |scope: &Value, model: &str, target: &str| json!({"scope": scope, "model": model, "target": target});
+    for (scope, model, target, shown) in [
+        (&global, "opus", "z/glm-5.3", "global"),
+        (
+            &json!({"kind": "session", "name": "abc"}),
+            "HAIKU",
+            "z/air",
+            "session:abc",
+        ),
+    ] {
+        let stored = json!({"scope": shown, "model": model.to_lowercase(), "target": target});
+        let input = route(scope, model, target);
+        config(&h, "route/set", input, Ok(stored)).await;
+    }
+    let ghost = json!({"kind": "identity", "name": "ghost"});
+    for refused in [
+        route(&global, "opus", "nowhere/glm"),
+        route(&ghost, "opus", "z/glm"),
+        route(&global, "z/opus", "z/glm"),
+    ] {
+        config(&h, "route/set", refused, BAD_REQUEST).await;
+    }
+    let remove = |model: &str| json!({"scope": global, "model": model, "confirm": true});
+    let removed = |keys: Value| json!({"action": "removed", "kind": "route", "name": "opus", "removed": keys});
+    config_answers(&h, "route/remove", remove("opus"), removed(json!(["opus"]))).await;
+    config(&h, "route/remove", remove("opus"), BAD_REQUEST).await;
+    // One removal takes each spelling a hand edit gave the name.
+    let edited = json!({"schemaVersion": 1, "global": {"Opus": "z/glm-5.3", "opus": "z/air"}});
+    std::fs::write(&h.paths.route_overrides_file, edited.to_string()).unwrap();
+    let both = removed(json!(["Opus", "opus"]));
+    config_answers(&h, "route/remove", remove("OPUS"), both).await;
+}

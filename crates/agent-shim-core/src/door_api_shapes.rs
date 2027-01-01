@@ -2271,16 +2271,7 @@ fn shape_val_to_serde(val: trilean_json_shape::Value) -> Value {
     match val {
         trilean_json_shape::Value::Null => Value::Null,
         trilean_json_shape::Value::Bool(b) => Value::Bool(b),
-        trilean_json_shape::Value::Number(n) => {
-            let i = n as i64;
-            if n.fract() == 0.0 && (i as f64) == n {
-                Value::Number(serde_json::Number::from(i))
-            } else if let Some(num) = serde_json::Number::from_f64(n) {
-                Value::Number(num)
-            } else {
-                Value::Null
-            }
-        }
+        trilean_json_shape::Value::Number(n) => crate::numbers::json_number(n),
         trilean_json_shape::Value::String(s) => Value::String(s),
         trilean_json_shape::Value::Array(items) => {
             Value::Array(items.into_iter().map(shape_val_to_serde).collect())

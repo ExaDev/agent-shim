@@ -32,6 +32,7 @@ use agent_shim_core::launcher_core::catalogue::{
     parse_catalogue_settings, quoted_for_log,
 };
 use agent_shim_core::launcher_core::identity::pool_name_of;
+use agent_shim_core::numbers::json_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::pools::pool_member_identity;
 use agent_shim_core::resolve::conditions::parse_duration;
@@ -649,10 +650,8 @@ pub fn write_catalogue_status(
     if let Some(fp) = fingerprint {
         obj.insert("fingerprint".to_owned(), Value::String(fp.to_owned()));
     }
-    if let Some(at) = recorded_at
-        && let Some(num) = serde_json::Number::from_f64(at)
-    {
-        obj.insert("recordedAt".to_owned(), Value::Number(num));
+    if let Some(at) = recorded_at.filter(|at| at.is_finite()) {
+        obj.insert("recordedAt".to_owned(), json_number(at));
     }
     fs.write_file_private(&file, &Value::Object(obj).to_string())
 }

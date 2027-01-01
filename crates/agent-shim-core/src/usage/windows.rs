@@ -23,10 +23,6 @@ fn json_f64(value: &Value) -> Option<f64> {
     value.as_f64().filter(|n| n.is_finite())
 }
 
-fn json_num_value(n: f64) -> Value {
-    serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number)
-}
-
 fn json_positive_u64(value: &Value) -> Option<u64> {
     let num = value.as_number()?;
     if let Some(u) = num.as_u64() {
@@ -366,18 +362,21 @@ impl ProviderQuotaWindow {
         if let Some(ref p) = self.period {
             obj.insert("period".to_owned(), Value::String(p.clone()));
         }
-        obj.insert("utilization".to_owned(), json_num_value(self.utilization));
+        obj.insert(
+            "utilization".to_owned(),
+            crate::numbers::json_number(self.utilization),
+        );
         if let Some(ref r) = self.resets_at {
             obj.insert("resetsAt".to_owned(), Value::String(r.clone()));
         }
         if let Some(l) = self.limit {
-            obj.insert("limit".to_owned(), json_num_value(l));
+            obj.insert("limit".to_owned(), crate::numbers::json_number(l));
         }
         if let Some(u) = self.used {
-            obj.insert("used".to_owned(), json_num_value(u));
+            obj.insert("used".to_owned(), crate::numbers::json_number(u));
         }
         if let Some(rem) = self.remaining {
-            obj.insert("remaining".to_owned(), json_num_value(rem));
+            obj.insert("remaining".to_owned(), crate::numbers::json_number(rem));
         }
         Value::Object(obj)
     }

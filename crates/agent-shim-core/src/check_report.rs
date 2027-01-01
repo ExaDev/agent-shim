@@ -993,10 +993,16 @@ fn cached_state_to_json(state: &CachedCredentialState) -> Value {
                 json!(if *fresh { "fresh" } else { "expired" }),
             );
             #[allow(clippy::cast_precision_loss)]
-            obj.insert("ageMs".to_owned(), json!(*age_ms as f64));
+            obj.insert(
+                "ageMs".to_owned(),
+                crate::numbers::json_number(*age_ms as f64),
+            );
             if let Some(exp) = expires_in_ms {
                 #[allow(clippy::cast_precision_loss)]
-                obj.insert("expiresInMs".to_owned(), json!(*exp as f64));
+                obj.insert(
+                    "expiresInMs".to_owned(),
+                    crate::numbers::json_number(*exp as f64),
+                );
             }
             Value::Object(obj)
         }

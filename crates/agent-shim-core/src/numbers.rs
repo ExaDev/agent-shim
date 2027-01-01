@@ -1,5 +1,7 @@
 //! Number formatting that agrees with JavaScript's, which differs from Rust's on exact ties.
 
+use serde_json::Value;
+
 /// `integer` written with a decimal point `digits` places from the right.
 fn place_decimal_point(integer: u128, digits: usize) -> String {
     let mut text = integer.to_string();
@@ -127,6 +129,12 @@ pub fn js_number(text: &str) -> Option<f64> {
         return None;
     }
     unsigned.parse::<f64>().ok().map(|value| sign * value)
+}
+
+/// `value` as the JSON number JavaScript writes for it: a whole one without a fraction, so that it reads back as an integer, and `null` for one that is not finite.
+#[must_use]
+pub fn json_number(value: f64) -> Value {
+    serde_json::from_str(&js_number_string(value)).unwrap_or(Value::Null)
 }
 
 /// JavaScript's `String(number)`: the shortest digits that read back as the same double, written as plain digits for exponents from -7 up to 20 and as `d.ddde+x` beyond, with `NaN` and the infinities as words and either zero as `0`.

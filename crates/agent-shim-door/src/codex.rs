@@ -34,6 +34,7 @@ use agent_shim_core::codex_core::relay::{CodexRelay, render_sse_frame};
 use agent_shim_core::codex_core::translate::{CodexLogin, ResolvedCodexConfig, translate_request};
 use agent_shim_core::doctor::checks::{SiwcFile, SiwcGrant, parse_siwc_file};
 use agent_shim_core::iso_time::iso_of;
+use agent_shim_core::numbers::json_number;
 use agent_shim_core::sha256::{hex, sha256};
 use agent_shim_core::spawn_fault;
 use agent_shim_host::dial_target_of;
@@ -1353,9 +1354,7 @@ pub fn format_siwc_file(file: &SiwcFile) -> String {
             "scopes".to_owned(),
             Value::Array(g.scopes.iter().cloned().map(Value::String).collect()),
         );
-        if let Some(num) = serde_json::Number::from_f64(g.expires_at) {
-            grant_obj.insert("expiresAt".to_owned(), Value::Number(num));
-        }
+        grant_obj.insert("expiresAt".to_owned(), json_number(g.expires_at));
         root.insert("grant".to_owned(), Value::Object(grant_obj));
     }
     format!(

@@ -1365,7 +1365,7 @@ pub struct ReadJsonOutcome {
 fn ordered_to_value(ordered: &Ordered) -> Value {
     match ordered {
         Ordered::Plain(v) => v.clone(),
-        Ordered::Number(n) => serde_json::Number::from_f64(*n).map_or(Value::Null, Value::Number),
+        Ordered::Number(n) => crate::numbers::json_number(*n),
         Ordered::Array(items) => Value::Array(items.iter().map(ordered_to_value).collect()),
         Ordered::Object(members) => {
             let mut map = Map::with_capacity(members.len());

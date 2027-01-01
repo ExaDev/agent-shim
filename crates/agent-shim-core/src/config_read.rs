@@ -1,7 +1,8 @@
 //! Reading the exact text of a configuration file as `JSON.parse` reads it, keeping the order its members were written in, which a map cannot.
 
-use serde_json::{Map, Number, Value};
+use serde_json::{Map, Value};
 
+use crate::numbers::json_number;
 use crate::sanitise::is_js_space;
 
 /// What the text of a file holds.
@@ -240,7 +241,7 @@ pub(crate) fn enumerated(members: &[(String, Ordered)]) -> Vec<String> {
 fn plain(value: &Ordered) -> Value {
     match value {
         Ordered::Plain(plain) => plain.clone(),
-        Ordered::Number(figure) => Number::from_f64(*figure).map_or(Value::Null, Value::Number),
+        Ordered::Number(figure) => json_number(*figure),
         Ordered::Array(items) => Value::Array(items.iter().map(plain).collect()),
         Ordered::Object(members) => Value::Object(
             members

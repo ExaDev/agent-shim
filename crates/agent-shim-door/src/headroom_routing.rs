@@ -22,6 +22,7 @@ use agent_shim_core::config_store::{
     ConfigFs, ConfigStoreError, IgnoredKeys, format_json_pretty, read_json_file,
     restore_ignored_text, write_text_file_atomic,
 };
+use agent_shim_core::numbers::json_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::runtime_shapes::routing_setting_result;
 use agent_shim_core::sha256::{hex, sha256};
@@ -103,10 +104,8 @@ impl RoutingChoice {
     pub fn to_json(self) -> Value {
         let mut obj = Map::new();
         obj.insert("viaHeadroom".to_owned(), Value::Bool(self.via_headroom));
-        if let Some(f) = self.force
-            && let Some(num) = serde_json::Number::from_f64(f)
-        {
-            obj.insert("force".to_owned(), Value::Number(num));
+        if let Some(force) = self.force.filter(|force| force.is_finite()) {
+            obj.insert("force".to_owned(), json_number(force));
         }
         Value::Object(obj)
     }
@@ -1587,7 +1586,7 @@ mod tests {
         );
         assert_eq!(
             session.to_string(),
-            r#"{"schemaVersion":1,"global":{"viaHeadroom":false},"sessions":{"s":{"viaHeadroom":true,"force":7.0}}}"#
+            r#"{"schemaVersion":1,"global":{"viaHeadroom":false},"sessions":{"s":{"viaHeadroom":true,"force":7}}}"#
         );
     }
 
