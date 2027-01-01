@@ -347,3 +347,90 @@ fn the_ambient_credential_variable_is_read_only_when_it_decides() {
     );
     assert!(codex_credential_guard(&env, false).is_err());
 }
+
+const FIVE_HOUR_RESET: &str = "1700003600";
+const SEVEN_DAY_RESET: &str = "1700500000";
+
+/// The headers of an account whose slots each hold a window of `minutes`, spent by `used` per cent and lifting at `reset`.
+fn windows(slots: &[(&str, &str, &str, &str)]) -> BTreeMap<String, String> {
+    slots
+        .iter()
+        .flat_map(|(slot, minutes, used, reset)| {
+            [
+                (format!("x-codex-{slot}-window-minutes"), *minutes),
+                (format!("x-codex-{slot}-used-percent"), *used),
+                (format!("x-codex-{slot}-reset-at"), *reset),
+            ]
+        })
+        .map(|(name, value)| (name, value.to_owned()))
+        .collect()
+}
+
+#[test]
+fn quota_windows_are_told_apart_by_their_length_and_stated_as_fractions() {
+    let unified =
+        |upstream: &BTreeMap<String, String>, rejected: bool, error: Option<&CodexErrorDetail>| {
+            json!(unified_quota_headers(upstream, rejected, error))
+        };
+    let both = json!({
+        "anthropic-ratelimit-unified-status": "allowed",
+        "anthropic-ratelimit-unified-5h-utilization": "0.61",
+        "anthropic-ratelimit-unified-5h-reset": FIVE_HOUR_RESET,
+        "anthropic-ratelimit-unified-7d-utilization": "0.09",
+        "anthropic-ratelimit-unified-7d-reset": SEVEN_DAY_RESET,
+        "anthropic-ratelimit-unified-reset": FIVE_HOUR_RESET,
+    });
+    for (five_hour, seven_day) in [("primary", "secondary"), ("secondary", "primary")] {
+        let upstream = windows(&[
+            (five_hour, "300", "61", FIVE_HOUR_RESET),
+            (seven_day, "10080", "9", SEVEN_DAY_RESET),
+        ]);
+        assert_eq!(unified(&upstream, false, None), both);
+        assert_eq!(
+            build_usage_snapshot(&upstream, None, 1_700_000_000_000.0),
+            Some(json!({
+                "updated_at": "2023-11-14T22:13:20.000Z",
+                "five_hour": { "used_percentage": 61.0, "resets_at": "2023-11-14T23:13:20.000Z" },
+                "seven_day": { "used_percentage": 9.0, "resets_at": "2023-11-20T17:06:40.000Z" },
+            }))
+        );
+    }
+
+    let weekly = windows(&[("primary", "10080", "40", SEVEN_DAY_RESET)]);
+    assert_eq!(
+        unified(&weekly, false, None),
+        json!({
+            "anthropic-ratelimit-unified-status": "allowed",
+            "anthropic-ratelimit-unified-7d-utilization": "0.4",
+            "anthropic-ratelimit-unified-7d-reset": SEVEN_DAY_RESET,
+            "anthropic-ratelimit-unified-reset": SEVEN_DAY_RESET,
+        })
+    );
+    let snapshot = build_usage_snapshot(&weekly, None, 1_700_000_000_000.0).expect("a snapshot");
+    assert!(snapshot.get("five_hour").is_none());
+    assert_eq!(snapshot["seven_day"]["used_percentage"], 40.0);
+
+    let allowed = json!({ "anthropic-ratelimit-unified-status": "allowed" });
+    let daily = windows(&[("primary", "1440", "50", FIVE_HOUR_RESET)]);
+    for upstream in [daily, BTreeMap::new()] {
+        assert_eq!(unified(&upstream, false, None), allowed);
+        assert!(build_usage_snapshot(&upstream, None, 1_700_000_000_000.0).is_none());
+    }
+}
+
+#[test]
+fn a_refusal_whose_headers_describe_no_window_has_used_up_the_week() {
+    let error = parse_codex_error_envelope(&json!({
+        "error": { "message": "usage limit", "resets_at": 1_700_500_000 }
+    }))
+    .expect("an error");
+    assert_eq!(
+        json!(unified_quota_headers(&BTreeMap::new(), true, Some(&error))),
+        json!({
+            "anthropic-ratelimit-unified-status": "rejected",
+            "anthropic-ratelimit-unified-7d-utilization": "1",
+            "anthropic-ratelimit-unified-7d-reset": SEVEN_DAY_RESET,
+            "anthropic-ratelimit-unified-reset": SEVEN_DAY_RESET,
+        })
+    );
+}

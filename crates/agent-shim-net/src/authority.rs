@@ -262,6 +262,12 @@ mod tests {
             ("0x.example", "0x.example"),
             ("123abc.example", "123abc.example"),
             ("example.com1", "example.com1"),
+            ("a1.b2.c3", "a1.b2.c3"),
+            ("1host", "1host"),
+            ("a-_-b", "a-_-b"),
+            ("xn--bcher-kva.example", "xn--bcher-kva.example"),
+            ("0.0.0.0", "0.0.0.0"),
+            ("255.255.255.255", "255.255.255.255"),
             ("[::1]", "::1"),
             ("[2001:DB8::1]", "2001:db8::1"),
             ("[::ffff:127.0.0.1]", "::ffff:7f00:1"),
@@ -349,5 +355,60 @@ mod tests {
         let max_label = "a".repeat(63);
         assert!(parse_dial_authority(&max_label, DEFAULT_PORT).is_ok());
         assert!(parse_dial_authority(&format!("{max_label}a"), DEFAULT_PORT).is_err());
+    }
+
+    #[test]
+    fn a_host_without_a_port_takes_the_default_one() {
+        for (written, host) in [("api.example.com", "api.example.com"), ("[::1]", "::1")] {
+            assert_eq!(
+                parse_dial_authority(written, DEFAULT_PORT),
+                Ok(DialAuthority {
+                    host: host.to_owned(),
+                    port: DEFAULT_PORT
+                })
+            );
+        }
+        let longest = format!("{0}.{0}.{0}.{1}", "a".repeat(63), "a".repeat(61));
+        assert_eq!(longest.len(), 253);
+        assert!(parse_dial_authority(&longest, DEFAULT_PORT).is_ok());
+        assert!(parse_dial_authority(&format!("{longest}a"), DEFAULT_PORT).is_err());
+    }
+
+    #[test]
+    fn each_refusal_names_its_own_problem() {
+        for (authority, problem) in [
+            ("", "names no host"),
+            (":443", "names no host"),
+            ("host:", "no port after the colon"),
+            ("host:abc", "not a number"),
+            ("host:443abc", "not a number"),
+            ("host:0", "outside 1 to 65535"),
+            ("host:65536", "outside 1 to 65535"),
+            ("host:-1", "not a number"),
+            ("a:b:c", "unbracketed IPv6 literal"),
+            ("::1", "unbracketed IPv6 literal"),
+            ("::1:443", "unbracketed IPv6 literal"),
+            ("[::1", "unterminated bracket"),
+            ("[::1]x", "after the closing bracket"),
+            ("[::1]:", "no port after the colon"),
+            ("[::1]:abc", "not a number"),
+            ("[]:443", "names no host"),
+            ("[example.com]:443", "not an IPv6 literal"),
+            ("[[::1]]:443", "not an IPv6 literal"),
+            ("[127.0.0.1]:443", "not an IPv6 literal"),
+            ("user@host:443", "userinfo"),
+            ("user:pw@[::1]:443", "userinfo"),
+            ("ho]st:443", "brackets"),
+            ("ho[st:443", "brackets"),
+            ("host name:443", "whitespace"),
+            ("host/path:443", "path"),
+        ] {
+            let refused = parse_dial_authority(authority, DEFAULT_PORT).unwrap_err();
+            assert!(
+                refused.refusal.contains(problem),
+                "{authority}: {}",
+                refused.refusal
+            );
+        }
     }
 }

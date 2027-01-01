@@ -18,6 +18,8 @@ static SEQ: AtomicU64 = AtomicU64::new(1);
 /// A process id no running process holds, so every record naming it reads as dead.
 const DEAD_PID: u64 = 2_000_000_000;
 
+const SIGN_IN_FILE: &str = "codex/chatgpt-sign-in.json";
+
 struct Root {
     root: PathBuf,
 }
@@ -185,6 +187,109 @@ fn headroom_and_codex_status_report_a_root_with_nothing_running() {
         .run(&["headroom", "enable"])
         .expect_err("no door is serving");
     assert_eq!(refused.exit_code(), EXIT_USAGE);
+}
+
+#[test]
+fn codex_status_lists_the_door_its_providers_and_its_sessions() {
+    let root = Root::new();
+    let live = u64::from(std::process::id());
+    root.write(
+        "frontdoor/state.json",
+        &json!({ "supervisorPid": live, "port": 4100, "lastPort": 4100 }),
+    );
+    for pid in [live, DEAD_PID] {
+        root.write(
+            &format!("frontdoor/sessions/{pid}.json"),
+            &json!({ "pid": pid, "startedAt": 0, "token": "t" }),
+        );
+    }
+    root.write(
+        "providers/codex.json",
+        &json!({ "kind": "codex", "displayName": "Codex", "credential": { "sources": [{ "literal": "placeholder" }] } }),
+    );
+    root.write(
+        "providers/z.json",
+        &json!({ "displayName": "Z", "baseUrl": "https://z.example", "credential": { "sources": [{ "env": "Z" }] } }),
+    );
+    let text = root.run(&["codex", "status"]).expect("status");
+    for line in [
+        format!("front door: supervisor pid {live} (alive)"),
+        "listener: front door on 127.0.0.1:4100, serving codex providers under /providers/<name>"
+            .to_owned(),
+        "codex providers: codex".to_owned(),
+    ] {
+        assert!(text.lines().any(|found| found == line), "{line}: {text}");
+    }
+    assert!(text.contains("sessions: 2 registered ("), "{text}");
+    assert!(text.contains(&format!("{DEAD_PID} (dead)")), "{text}");
+    assert!(!text.contains(&format!("{live} (dead)")), "{text}");
+
+    root.write(
+        "frontdoor/state.json",
+        &json!({ "lastPort": 4100, "lastError": "gave up" }),
+    );
+    let text = root.run(&["codex", "status"]).expect("status");
+    assert!(
+        text.starts_with(
+            "front door: not running\nlistener: not running (next start on 127.0.0.1:4100)\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("\nlast error: gave up\n"), "{text}");
+}
+
+#[test]
+fn codex_status_tells_who_is_signed_in_and_never_by_what_token() {
+    let root = Root::new();
+    let signed_in = |scopes: &[&str]| {
+        json!({
+            "registeredClientId": "c",
+            "grant": {
+                "clientId": "c",
+                "sub": "s",
+                "email": "person@example.com",
+                "idToken": "made-up-id",
+                "accessToken": "made-up-access",
+                "refreshToken": "made-up-refresh",
+                "scopes": scopes,
+                "expiresAt": 5,
+            },
+        })
+    };
+    let plan = ["openid", "chatgpt.tokens.use.direct"];
+    for (file, line, state) in [
+        (
+            signed_in(&plan),
+            "chatgpt sign-in: signed in as person@example.com",
+            json!({ "state": "signed-in", "email": "person@example.com", "planScope": true, "accessTokenExpiresAt": 5 }),
+        ),
+        (
+            signed_in(&["openid"]),
+            "chatgpt sign-in: signed in as person@example.com, WITHOUT permission to use your ChatGPT plan (run `agent-shim codex login` again and allow it)",
+            json!({ "state": "signed-in", "email": "person@example.com", "planScope": false, "accessTokenExpiresAt": 5 }),
+        ),
+        (
+            json!({ "registeredClientId": "c" }),
+            "chatgpt sign-in: not signed in (run `agent-shim codex login`)",
+            json!({ "state": "none" }),
+        ),
+    ] {
+        root.write(SIGN_IN_FILE, &file);
+        let text = root.run(&["codex", "status"]).expect("status");
+        assert!(text.lines().any(|found| found == line), "{text}");
+        let printed = root.run(&["codex", "status", "--json"]).expect("status");
+        assert!(!printed.contains("made-up"), "{printed}");
+        let status: Value = serde_json::from_str(&printed).expect("json");
+        assert_eq!(status["signIn"], state);
+    }
+
+    fs::write(root.paths().chatgpt_sign_in_file, "{not json").expect("a damaged sign-in");
+    let text = root.run(&["codex", "status"]).expect("status");
+    assert!(
+        text.lines().any(|found| found.starts_with("chatgpt sign-in: ")
+            && found.contains("not valid JSON")),
+        "{text}"
+    );
 }
 
 #[cfg(unix)]

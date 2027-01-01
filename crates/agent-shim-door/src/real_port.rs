@@ -1154,6 +1154,22 @@ mod tests {
         assert_eq!(readings[1].listener, FrontDoorListenerKind::Connect);
         assert!(!readings[1].ok);
         assert_eq!(readings[1].reason.as_deref(), Some("timed out"));
+        assert_eq!(
+            crate::control_api::format_front_door_listeners(&readings),
+            [
+                "provider listener: accepting on 127.0.0.1:18000 (probe took 15 ms)",
+                "connect surface: NOT accepting on 127.0.0.1:18001 (timed out)",
+            ]
+        );
+
+        // A listener the state records no port for is not probed.
+        let connect_only = FrontDoorState {
+            port: None,
+            ..state
+        };
+        let readings = read_front_door_listeners(&connect_only, true, &probes);
+        assert_eq!(readings.len(), 1);
+        assert_eq!(readings[0].listener, FrontDoorListenerKind::Connect);
     }
 
     #[tokio::test]
