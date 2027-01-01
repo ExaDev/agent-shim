@@ -4272,6 +4272,63 @@ mod tests {
             }
         );
 
+        // A second identity holding the same credential, or none, leaves the record as it is.
+        let unnamed = concat!(
+            r#"{"accessToken":"sk-"#,
+            r#"ant-oattok-1","refreshToken":"tok-1","organizationUuid":"uuid-1","accountUuid":"uuid-1"}"#
+        );
+        let held = fs
+            .read_file_utf8(&work_dir.join(".credentials.json"))
+            .unwrap()
+            .unwrap();
+        let other_dir = identities_dir.join("other");
+        fs.mkdir_private(&other_dir).unwrap();
+        fs.write_file_private(&rec_path, unnamed).unwrap();
+        for (in_other, in_work, holders) in [(held.as_str(), held.as_str(), 2), ("{}", "{}", 0)] {
+            fs.write_file_private(&other_dir.join(".credentials.json"), in_other)
+                .unwrap();
+            fs.write_file_private(&work_dir.join(".credentials.json"), in_work)
+                .unwrap();
+            assert_eq!(
+                rc_self_host_mint_facts(fs.as_ref(), &identities_dir, &frontdoor_dir),
+                Some(RcSelfHostMintFacts {
+                    attributable: false,
+                    holders: Some(holders)
+                })
+            );
+            assert_eq!(
+                backfill_rc_self_host_identity(fs.as_ref(), &identities_dir, &frontdoor_dir),
+                RcSelfHostBackfill::Unmatched { holders }
+            );
+            assert_eq!(
+                fs.read_file_utf8(&rec_path).unwrap().as_deref(),
+                Some(unnamed)
+            );
+        }
+
+        // Its own earlier mint is replaced without force, in the directory the identity keeps when it is renamed.
+        fs.write_file_private(&work_dir.join(".credentials.json"), &held)
+            .unwrap();
+        fs.write_file_private(&work_dir.join("identity.json"), r#"{"name":"renamed"}"#)
+            .unwrap();
+        let again = |identity: &str, token: &'static str, force: bool| {
+            mint_rc_self_host_credential(&RcSelfHostMintDeps {
+                fs: Arc::clone(&fs) as Arc<dyn DoorFs>,
+                identities_dir: identities_dir.to_string_lossy().into_owned(),
+                frontdoor_dir: frontdoor_dir.to_string_lossy().into_owned(),
+                identity: identity.to_owned(),
+                new_uuid: Arc::new(|| "uuid-3".to_owned()),
+                random_token: Arc::new(move || token.to_owned()),
+                force,
+                now_ms: Arc::new(|| 1_700_000_000_000),
+            })
+        };
+        assert!(again("renamed", "tok-3", false).unwrap().replaced);
+        let record = read_rc_self_host_record(fs.as_ref(), &frontdoor_dir).unwrap();
+        assert_eq!(record.identity_id.as_deref(), Some("work"));
+        fs.write_file_private(&work_dir.join("identity.json"), r#"{"name":"work"}"#)
+            .unwrap();
+
         // Foreign OAuth credential blocks non-force mint.
         fs.write_file_private(
             &work_dir.join(".credentials.json"),
@@ -4293,6 +4350,7 @@ mod tests {
         })
         .unwrap_err();
         assert!(err.contains("--force"));
+        assert!(!again("work", "tok-4", true).unwrap().replaced);
     }
 
     #[tokio::test]

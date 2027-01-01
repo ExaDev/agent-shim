@@ -10,8 +10,14 @@ use std::time::{Duration, Instant};
 
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_door::door_client::DoorClient;
+use agent_shim_door::keepers::{
+    CatalogueOwner, CatalogueRunStatus, catalogue_credential_fingerprint, read_catalogue_failure,
+    read_catalogue_status,
+};
+use agent_shim_door::real_port::wait_for_catalogues;
 use agent_shim_door::state::{
-    FrontDoorSession, RealDoorFs, read_front_door_state, write_front_door_session,
+    FrontDoorSession, RealDoorFs, read_front_door_codex_record, read_front_door_state,
+    write_front_door_session,
 };
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
 use agent_shim_net::dns::DoorLookup;
@@ -393,4 +399,83 @@ async fn a_door_keeps_a_providers_model_list_as_soon_as_it_serves() {
         assert!(Instant::now() < deadline, "no list: {}", door.log());
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+}
+
+fn epoch_ms() -> f64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.expect("a clock after 1970").as_secs_f64() * 1000.0
+}
+
+/// A launch that waits for providers added while the door served wakes its refresh, and learns what each refresh came to.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_launch_wakes_the_refresh_of_providers_added_since_and_learns_that_it_failed() {
+    let mut door = Door::new("refresh");
+    door.write(
+        "codex-home/auth.json",
+        &json!({ "tokens": { "access_token": "fake-token", "account_id": "fake-account" } }),
+    );
+    let codex_home = door.root.join("codex-home").to_string_lossy().into_owned();
+    let started = epoch_ms();
+    // The path has no codex command, without which a Codex list cannot be asked for.
+    door.start(&[("CODEX_HOME", &codex_home), ("PATH", "/usr/bin:/bin")])
+        .await;
+    door.write(
+        "state/providers/plain.json",
+        &json!({
+            "displayName": "Plain",
+            "baseUrl": "http://127.0.0.1:1",
+            "credential": { "sources": [{ "env": "MISSING_CATALOGUE_TEST_TOKEN" }] },
+            "catalogue": { "tier": "sonnet" },
+        }),
+    );
+    door.write(
+        "state/providers/codex.json",
+        &json!({
+            "kind": "codex",
+            "displayName": "Codex",
+            "credential": { "sources": [{ "env": "TOKEN" }] },
+        }),
+    );
+    let pid = door.child.as_ref().expect("a door").id();
+    let (paths, home) = (door.paths.clone(), door.root.join("home"));
+    let warned = tokio::task::spawn_blocking(move || {
+        wait_for_catalogues(&paths, pid, &std::collections::BTreeMap::new(), &home)
+    })
+    .await
+    .expect("the wait");
+    assert!(
+        warned.is_some_and(|warning| warning.contains("plain") && warning.contains("codex")),
+        "{}",
+        door.log()
+    );
+
+    let record = read_front_door_codex_record(
+        &RealDoorFs,
+        Path::new(&door.paths.frontdoor_dir),
+        pid,
+        false,
+    );
+    let owner = CatalogueOwner {
+        pid,
+        generation: record.expect("read").expect("a generation").generation,
+    };
+    let status = |name| {
+        let status = read_catalogue_status(Arc::new(RealDoorFs), &door.paths, &owner, name);
+        status.expect("a status")
+    };
+    let plain = status("plain");
+    assert_eq!(plain.status, CatalogueRunStatus::Failed);
+    let recorded = plain.recorded_at.expect("a time");
+    assert!((started..=epoch_ms()).contains(&recorded));
+    assert!(read_catalogue_failure(Arc::new(RealDoorFs), &door.paths, &owner, "plain").is_some());
+    let codex = status("codex");
+    assert_eq!(codex.status, CatalogueRunStatus::Failed);
+    assert_eq!(
+        codex.fingerprint,
+        Some(catalogue_credential_fingerprint(
+            true,
+            "fake-token",
+            Some("fake-account")
+        ))
+    );
 }
