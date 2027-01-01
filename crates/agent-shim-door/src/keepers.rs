@@ -2624,25 +2624,19 @@ impl AnthropicUsageRefresher {
             due,
         )));
         let worker_count = self.deps.concurrency.max(1).min(queue.lock().await.len());
-        let mut workers = Vec::with_capacity(worker_count);
+        let mut workers = tokio::task::JoinSet::new();
         for _ in 0..worker_count {
-            let queue = Arc::clone(&queue);
-            workers.push(async move {
+            let (refresher, queue) = (self.clone(), Arc::clone(&queue));
+            workers.spawn(async move {
                 loop {
-                    let next = {
-                        let mut q = queue.lock().await;
-                        q.pop_front()
-                    };
-                    let Some(identity) = next else {
+                    let Some(identity) = queue.lock().await.pop_front() else {
                         break;
                     };
-                    let _ = self.refresh(&identity).await;
+                    refresher.refresh(&identity).await;
                 }
             });
         }
-        for w in workers {
-            w.await;
-        }
+        workers.join_all().await;
     }
 }
 
