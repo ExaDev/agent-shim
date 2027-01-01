@@ -1135,7 +1135,12 @@ fn remove_locked(paths: &LayoutPaths, farm_fs: &RealFarmFs, name: &str) -> Resul
     remove_settled_name_renames(&RealConfigFs, paths)?;
     guard_identity_remove_name(&RealConfigFs, paths, name)?;
     let id = require_identity_id(&RealConfigFs, paths, name)?;
-    let live_pids = live_launches_on(farm_fs, &paths.launches_dir, &id, &real_is_process_running);
+    let live_pids = live_launches_on(
+        &RealConfigFs,
+        &paths.launches_dir,
+        &id,
+        &real_is_process_running,
+    )?;
     if id != name {
         guard_identity_unfinished(
             &RealConfigFs,
@@ -1605,19 +1610,21 @@ impl SessionProbePort for RealSessionProbe<'_> {
         ))
     }
 
-    fn live_launches_on(&self, identity: &str) -> Vec<SessionProcess> {
-        live_launches_on(
-            &RealFarmFs::new(),
+    fn live_launches_on(&self, identity: &str) -> Result<Vec<SessionProcess>, String> {
+        let pids = live_launches_on(
+            &RealConfigFs,
             &self.paths.launches_dir,
             identity,
             &real_is_process_running,
         )
-        .into_iter()
-        .map(|pid| SessionProcess {
-            pid,
-            program: LAUNCH_PROGRAM.to_owned(),
-        })
-        .collect()
+        .map_err(|fault| fault.to_string())?;
+        Ok(pids
+            .into_iter()
+            .map(|pid| SessionProcess {
+                pid,
+                program: LAUNCH_PROGRAM.to_owned(),
+            })
+            .collect())
     }
 }
 

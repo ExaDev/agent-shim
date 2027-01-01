@@ -702,7 +702,7 @@ fn normalize_lexical_path(path: &Path) -> PathBuf {
 }
 
 fn launch_runs_minted(
-    fs: &dyn DoorFs,
+    fs: &Arc<dyn DoorFs>,
     launches_dir: &Path,
     identities_dir: &Path,
     session: &FrontDoorSession,
@@ -712,9 +712,12 @@ fn launch_runs_minted(
         return normalize_lexical_path(Path::new(config_dir))
             == normalize_lexical_path(&identities_dir.join(minted_id));
     }
-    let farm_fs = DoorFarmFs(fs);
-    let recorded = launch_identities_of(&farm_fs, &launches_dir.to_string_lossy(), session.pid);
-    recorded.is_empty() || recorded.iter().any(|id| id == minted_id)
+    let config_fs = DoorConfigFs(Arc::clone(fs));
+    // Records that cannot be read attribute the launch to nobody, which fails closed as no record does.
+    launch_identities_of(&config_fs, &launches_dir.to_string_lossy(), session.pid)
+        .map_or(true, |recorded| {
+            recorded.is_empty() || recorded.iter().any(|id| id == minted_id)
+        })
 }
 
 fn read_sessions(fs: &dyn DoorFs, sessions_dir: &Path) -> Vec<FrontDoorSession> {
@@ -752,7 +755,7 @@ pub fn create_rc_self_host_launch_check(deps: RcSelfHostLaunchCheckDeps) -> RcSe
             match found {
                 None => true,
                 Some(session) => launch_runs_minted(
-                    deps_launch.fs.as_ref(),
+                    &deps_launch.fs,
                     &deps_launch.launches_dir,
                     &deps_launch.identities_dir,
                     &session,
@@ -788,7 +791,7 @@ pub fn create_rc_self_host_launch_check(deps: RcSelfHostLaunchCheckDeps) -> RcSe
                 }
                 if let Some(launch) = by_pid.get(&pid) {
                     return launch_runs_minted(
-                        deps.fs.as_ref(),
+                        &deps.fs,
                         &deps.launches_dir,
                         &deps.identities_dir,
                         launch,

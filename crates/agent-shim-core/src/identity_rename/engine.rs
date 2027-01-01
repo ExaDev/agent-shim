@@ -296,7 +296,12 @@ pub trait SessionProbePort {
     ///
     /// Gives why it cannot tell, which refuses the move: "none found" would then be a guess.
     fn sessions_on(&self, directory: &str) -> Result<Vec<SessionProcess>, String>;
-    fn live_launches_on(&self, identity: &str) -> Vec<SessionProcess>;
+    /// The launches of `identity` that are running.
+    ///
+    /// # Errors
+    ///
+    /// Gives why it cannot tell, which refuses the move.
+    fn live_launches_on(&self, identity: &str) -> Result<Vec<SessionProcess>, String>;
 }
 
 /// No-op session probe returning no running sessions or launches.
@@ -308,8 +313,8 @@ impl SessionProbePort for NoopSessionProbe {
         Ok(Vec::new())
     }
 
-    fn live_launches_on(&self, _identity: &str) -> Vec<SessionProcess> {
-        Vec::new()
+    fn live_launches_on(&self, _identity: &str) -> Result<Vec<SessionProcess>, String> {
+        Ok(Vec::new())
     }
 }
 
@@ -1399,7 +1404,8 @@ fn require_no_sessions(
         .sessions
         .sessions_on(&dir_str)
         .map_err(IdentityRenameError::StepFailed)?;
-    using.extend(ports.sessions.live_launches_on(id));
+    let launches = ports.sessions.live_launches_on(id);
+    using.extend(launches.map_err(IdentityRenameError::StepFailed)?);
     if !using.is_empty() {
         let formatted: Vec<String> = using
             .iter()

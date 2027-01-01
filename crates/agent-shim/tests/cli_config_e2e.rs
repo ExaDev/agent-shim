@@ -1081,8 +1081,8 @@ impl SessionProbePort for CannotTell {
         Err("cannot tell".to_owned())
     }
 
-    fn live_launches_on(&self, _: &str) -> Vec<SessionProcess> {
-        Vec::new()
+    fn live_launches_on(&self, _: &str) -> Result<Vec<SessionProcess>, String> {
+        Ok(Vec::new())
     }
 }
 

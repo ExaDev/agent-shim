@@ -2314,7 +2314,8 @@ fn remove_identity_locked<'a>(
         .ok_or_else(|| DoorApiError::not_found(format!("Identity \"{name}\" not found.")))?;
     let farm_fs = DoorFarmFs(deps.fs.as_ref());
     let is_running = deps.is_running.as_ref();
-    let live_pids = live_launches_on(&farm_fs, &paths.launches_dir, &id, &is_running);
+    let live_pids =
+        live_launches_on(fs, &paths.launches_dir, &id, &is_running).map_err(map_store_error)?;
     if id != name {
         guard_identity_unfinished(fs, paths, &id, &format!("remove identity \"{id}\""))
             .map_err(map_rename_error)?;

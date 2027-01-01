@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde_json::{Value, json};
 
@@ -776,13 +777,8 @@ fn report_lock_launch_records_and_farm_lifecycle() {
         },
         &|pid| pid == 99,
     );
-    assert_eq!(
-        live_launches_on(&fs, "/launches", "work", &|p| p == 99),
-        vec![99]
-    );
-    assert_eq!(launch_identities_of(&fs, "/launches", 99), vec!["work"]);
     unregister_launch(&fs, &dead_rec);
-    assert!(live_launches_on(&fs, "/launches", "work", &|_| true).is_empty());
+    assert!(fs.read_file_utf8(&dead_rec).is_none());
 
     // Farm resync + no-op + carry_over + resolve_conflicts + recover + dangling link check
     fs.write_file_utf8("/home/.claude/skills/my.md", "hi");
@@ -1001,4 +997,31 @@ fn an_unsafe_selector_is_refused_as_an_unsafe_name_with_where_it_came_from() {
         "AGENT_SHIM_IDENTITY: \"../x\" is not a valid identity name: a name {}, or be pool:<name> for a pool.",
         crate::names::file_name_rule()
     )));
+}
+
+#[test]
+fn launch_records_name_the_running_launches_and_a_fault_is_never_no_launch() {
+    let fs = MemoryConfigFs::new();
+    for (pid, identity) in [(99, "work"), (98, "work"), (97, "home")] {
+        let record = format!(
+            r#"{{"pid":{pid},"identity":"{identity}","startedAt":"2026-12-12T00:00:00.000Z"}}"#
+        );
+        let file = format!("/launches/{pid}.t.json");
+        fs.write_utf8(Path::new(&file), &record).unwrap();
+    }
+    fs.write_utf8(Path::new("/launches/96.t.json"), "{}")
+        .unwrap();
+    let live = |identity: &str| live_launches_on(&fs, "/launches", identity, &|pid| pid != 98);
+    assert_eq!(live("work").unwrap(), [99]);
+    assert!(live("nobody").unwrap().is_empty());
+    assert_eq!(
+        launch_identities_of(&fs, "/launches", 98).unwrap(),
+        ["work"]
+    );
+    let nowhere = live_launches_on(&fs, "/none", "work", &|_| true);
+    assert!(nowhere.unwrap().is_empty());
+
+    fs.inject_read_fault("/launches/97.t.json", "EMFILE");
+    assert!(live("work").unwrap_err().to_string().contains("EMFILE"));
+    assert!(launch_identities_of(&fs, "/launches", 98).is_err());
 }

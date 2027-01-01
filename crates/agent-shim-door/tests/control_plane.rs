@@ -1327,6 +1327,35 @@ async fn identity_remove_refuses_while_a_launch_holds_the_resync_lock() {
     h.close().await;
 }
 
+#[tokio::test]
+async fn identity_remove_refuses_while_a_launch_record_cannot_be_read() {
+    let h = TestDoorHarness::start("remove-launches", 64).await;
+    h.client
+        .call_rpc("config/identity/add", Some(&json!({ "name": "alpha" })))
+        .await
+        .expect("config.identity.add");
+    // A record nothing can read: whose launch it is cannot be told, so it may be this identity's.
+    let record = Path::new(&h.paths.launches_dir).join(format!("{LIVE_PID}.held.json"));
+    std::fs::create_dir_all(&record).expect("an unreadable record");
+    let remove = json!({ "name": "alpha", "confirm": true });
+    let refused = h
+        .client
+        .call_rpc("config/identity/remove", Some(&remove))
+        .await
+        .expect_err("a launch record that cannot be read");
+    assert!(refused.to_string().contains("directory"), "{refused}");
+    let stored = Path::new(&h.paths.identities_dir).join("alpha/identity.json");
+    assert!(stored.is_file());
+
+    std::fs::remove_dir(&record).expect("remove the record");
+    h.client
+        .call_rpc("config/identity/remove", Some(&remove))
+        .await
+        .expect("no launch is recorded");
+    assert!(!stored.exists());
+    h.close().await;
+}
+
 /// A Keychain that notes whether the identity names lock was held when an entry was deleted from it.
 struct LockWatchingKeychain {
     lock: PathBuf,

@@ -243,12 +243,9 @@ impl SessionProbePort for MockSessions {
             .cloned()
             .unwrap_or_default())
     }
-    fn live_launches_on(&self, identity: &str) -> Vec<SessionProcess> {
-        self.launches
-            .borrow()
-            .get(identity)
-            .cloned()
-            .unwrap_or_default()
+    fn live_launches_on(&self, identity: &str) -> Result<Vec<SessionProcess>, String> {
+        let launches = self.launches.borrow().get(identity).cloned();
+        Ok(launches.unwrap_or_default())
     }
 }
 

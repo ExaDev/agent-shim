@@ -1,7 +1,10 @@
 //! Live per-launch ownership records (`launches/<pid>.<token>.json`) protecting active launches during renames.
 
+use std::path::Path;
+
 use serde_json::{Value, json};
 
+use crate::config_store::{ConfigFs, ConfigStoreError, io_error_with_code};
 use crate::iso_time::{iso_of, parse_iso_ms};
 use crate::path_join::join_path;
 
@@ -30,12 +33,27 @@ fn record_file(directory: &str, pid: u32, token: &str) -> String {
     join_path(directory, &format!("{pid}.{token}{RECORD_SUFFIX}"))
 }
 
-fn read_record(fs: &dyn FarmFs, directory: &str, name: &str) -> Option<LaunchRecord> {
-    if !name.ends_with(RECORD_SUFFIX) {
-        return None;
+/// Every launch record in `directory`; a file that holds no record is none.
+fn read_records(fs: &dyn ConfigFs, directory: &str) -> Result<Vec<LaunchRecord>, ConfigStoreError> {
+    let listed = fs
+        .list_dir(Path::new(directory))
+        .map_err(|error| io_error_with_code(Path::new(directory), fs, error))?;
+    let mut records = Vec::new();
+    for name in listed.unwrap_or_default() {
+        if !name.ends_with(RECORD_SUFFIX) {
+            continue;
+        }
+        let file = join_path(directory, &name);
+        let raw = fs
+            .read_utf8(Path::new(&file))
+            .map_err(|error| io_error_with_code(Path::new(&file), fs, error))?;
+        records.extend(raw.as_deref().and_then(record_of));
     }
-    let raw = fs.read_file_utf8(&join_path(directory, name))?;
-    let parsed: Value = serde_json::from_str(&raw).ok()?;
+    Ok(records)
+}
+
+fn record_of(raw: &str) -> Option<LaunchRecord> {
+    let parsed: Value = serde_json::from_str(raw).ok()?;
     let obj = parsed.as_object()?;
     if obj.len() != 3 {
         return None;
@@ -69,10 +87,12 @@ pub fn register_launch(
 ) -> String {
     fs.mkdir_private(directory);
     for name in fs.readdir(directory) {
-        if let Some(record) = read_record(fs, directory, &name)
+        let file = join_path(directory, &name);
+        if name.ends_with(RECORD_SUFFIX)
+            && let Some(record) = fs.read_file_utf8(&file).as_deref().and_then(record_of)
             && !is_running(record.pid)
         {
-            fs.remove_recursive(&join_path(directory, &name));
+            fs.remove_recursive(&file);
         }
     }
     let file = record_file(directory, owner.pid, &owner.token);
@@ -92,35 +112,38 @@ pub fn unregister_launch(fs: &dyn FarmFs, record_path: &str) {
 }
 
 /// Sorted PIDs of currently running launchers operating on `identity` (ignores stale records cleanly).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the fault of a record, or of the directory, that cannot be read: whose launch it is cannot be told, so it may be this identity's.
 pub fn live_launches_on(
-    fs: &dyn FarmFs,
+    fs: &dyn ConfigFs,
     directory: &str,
     identity: &str,
     is_running: &dyn Fn(u32) -> bool,
-) -> Vec<u32> {
-    let mut pids: Vec<u32> = fs
-        .readdir(directory)
+) -> Result<Vec<u32>, ConfigStoreError> {
+    let mut pids: Vec<u32> = read_records(fs, directory)?
         .into_iter()
-        .filter_map(|name| {
-            let record = read_record(fs, directory, &name)?;
-            (record.identity == identity && is_running(record.pid)).then_some(record.pid)
-        })
+        .filter(|record| record.identity == identity && is_running(record.pid))
+        .map(|record| record.pid)
         .collect();
     pids.sort_unstable();
-    pids
+    Ok(pids)
 }
 
 /// Returns the identity IDs held in active launch records owned by launcher `pid`.
-#[must_use]
-pub fn launch_identities_of(fs: &dyn FarmFs, directory: &str, pid: u32) -> Vec<String> {
-    let prefix = format!("{pid}.");
-    fs.readdir(directory)
+///
+/// # Errors
+///
+/// Returns the fault of a record, or of the directory, that cannot be read.
+pub fn launch_identities_of(
+    fs: &dyn ConfigFs,
+    directory: &str,
+    pid: u32,
+) -> Result<Vec<String>, ConfigStoreError> {
+    Ok(read_records(fs, directory)?
         .into_iter()
-        .filter(|name| name.starts_with(&prefix))
-        .filter_map(|name| {
-            let record = read_record(fs, directory, &name)?;
-            (record.pid == pid).then_some(record.identity)
-        })
-        .collect()
+        .filter(|record| record.pid == pid)
+        .map(|record| record.identity)
+        .collect())
 }
