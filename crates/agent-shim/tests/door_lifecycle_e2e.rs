@@ -4,6 +4,7 @@
 
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -17,6 +18,7 @@ use agent_shim_door::state::{
 use agent_shim_net::dial::{DoorDialer, SourcePortRange};
 use agent_shim_net::dns::DoorLookup;
 use agent_shim_net::http_client::{HttpTarget, PooledHttpClient};
+use agent_shim_os::process::session_of;
 use http::{HeaderMap, Method};
 
 /// How long any one step of a local door may take before the test says it never will.
@@ -71,6 +73,8 @@ impl Door {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
+            // As a launcher starts it.
+            .process_group(0)
             .spawn()
             .expect("spawn the supervisor");
         let mut door = Self {
@@ -191,6 +195,13 @@ impl Tunnel {
         self.0.read_exact(&mut echoed).expect("the echo");
         assert_eq!(echoed, text.as_bytes());
     }
+}
+
+#[test]
+fn a_door_has_no_terminal_of_its_launchers() {
+    let door = Door::start("session");
+    let pid = door.child.id();
+    assert_eq!(session_of(pid).expect("the door's session"), pid);
 }
 
 #[test]

@@ -33,6 +33,14 @@ use crate::supervise::marks::run_supervise_mark_command;
 use self::error::CliError;
 use self::format::CliContext;
 
+/// Gives a daemon a session of its own. One that cannot have it serves all the same, and its log says so.
+fn leave_the_terminal() {
+    #[cfg(unix)]
+    if let Err(error) = agent_shim_os::process::lead_own_session() {
+        eprintln!("agent-shim: this daemon keeps its launcher's terminal: {error}");
+    }
+}
+
 /// Dispatches the native CLI commands: configuration, catalogue, job, credential, inspection and the read-only and settings commands of the daemons.
 ///
 /// Returns `Ok(true)` if handled cleanly or `Ok(false)` when `parsed` targets a command, or a verb of one, outside this layer.
@@ -82,10 +90,12 @@ pub fn dispatch_config_command(
             Ok(true)
         }
         Some("__frontdoor-supervisor") => {
+            leave_the_terminal();
             frontdoor::serve_front_door(ctx)?;
             Ok(true)
         }
         Some("__headroom-supervisor") => {
+            leave_the_terminal();
             headroom::supervise_headroom(ctx)?;
             Ok(true)
         }

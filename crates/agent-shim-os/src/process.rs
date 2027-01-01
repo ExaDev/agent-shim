@@ -22,7 +22,10 @@ use std::time::Instant;
 use std::os::unix::process::CommandExt;
 
 #[cfg(unix)]
-use rustix::process::{Pid, Signal, kill_process, kill_process_group, test_kill_process};
+use rustix::process::{
+    Pid, Signal, getpgid, getppid, getsid, kill_process, kill_process_group, setpgid, setsid,
+    test_kill_process,
+};
 
 /// POSIX signals used across frontdoor, supervision, and launcher lifecycles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -394,6 +397,36 @@ impl SharedRead {
 #[cfg(unix)]
 pub fn running_among(pids: &[u32]) -> Vec<u32> {
     let mut seen = HashSet::new();
+/// The session `pid` is in, named by its leader's process id.
+///
+/// # Errors
+///
+/// Returns the OS error when the process does not exist or cannot be asked about.
+#[cfg(unix)]
+pub fn session_of(pid: u32) -> io::Result<u32> {
+    let target = to_rustix_pid(pid).ok_or(io::ErrorKind::InvalidInput)?;
+    Ok(getsid(Some(target))?.as_raw_nonzero().get().unsigned_abs())
+}
+
+/// Puts this process in a session of its own, so that no terminal is its own. A daemon that kept its launcher's terminal would be stopped, with every session it serves, the first time a child of it read from there.
+///
+/// # Errors
+///
+/// Returns the OS error when the process leads a group and its parent, whose group it has to join first, is gone.
+#[cfg(unix)]
+pub fn lead_own_session() -> io::Result<()> {
+    let own = rustix::process::getpid();
+    if getsid(None)? == own {
+        return Ok(());
+    }
+    // The leader of a process group may not start a session.
+    if getpgid(None)? == own {
+        setpgid(None, Some(getpgid(getppid())?))?;
+    }
+    setsid()?;
+    Ok(())
+}
+
     let mut alive = Vec::new();
     for &pid in pids {
         if pid == 0 || !seen.insert(pid) {
