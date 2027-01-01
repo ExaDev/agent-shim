@@ -148,8 +148,11 @@ pub fn lenders_of(
 /// How long a read of a lender's Keychain item may take: Claude Code wrote the item, so a read that waits on a person has nobody to answer it.
 const KEYCHAIN_READ_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// The Keychain a lender's login is asked of, and the system user Claude Code files its items under.
-type LenderKeychain = (Arc<dyn SecurityRunner + Send + Sync>, String);
+/// What names the system user Claude Code files its Keychain items under, or nothing when it cannot tell.
+pub type SystemUserFn = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+
+/// The Keychain a lender's login is asked of, and whose items are read from it.
+type LenderKeychain = (Arc<dyn SecurityRunner + Send + Sync>, SystemUserFn);
 
 /// [`LenderLoginPort`] asking the macOS Keychain on Darwin and reading `.credentials.json` through a [`DoorFs`].
 #[derive(Clone)]
@@ -170,10 +173,8 @@ impl DoorLenderLoginPort {
     #[must_use]
     pub fn new(fs: Arc<dyn DoorFs>) -> Self {
         #[cfg(target_os = "macos")]
-        let keychain = system_user().map(|user| {
-            let runner: Arc<dyn SecurityRunner + Send + Sync> = Arc::new(RealSecurityRunner);
-            (runner, user)
-        });
+        let keychain: Option<LenderKeychain> =
+            Some((Arc::new(RealSecurityRunner), Arc::new(system_user)));
         #[cfg(not(target_os = "macos"))]
         let keychain = None;
         Self { fs, keychain }
@@ -184,7 +185,7 @@ impl DoorLenderLoginPort {
     pub fn with_keychain(
         fs: Arc<dyn DoorFs>,
         runner: Arc<dyn SecurityRunner + Send + Sync>,
-        account: String,
+        account: SystemUserFn,
     ) -> Self {
         Self {
             fs,
@@ -202,10 +203,14 @@ impl LenderLoginPort for DoorLenderLoginPort {
     fn read_keychain_login(&self, identity_dir: &str) -> Option<String> {
         let (runner, account) = self.keychain.as_ref()?;
         let service = claude_code_keychain_service(identity_dir);
-        let bytes =
-            read_generic_password(runner.as_ref(), &service, account, KEYCHAIN_READ_TIMEOUT)
-                .ok()
-                .flatten()?;
+        let bytes = read_generic_password(
+            runner.as_ref(),
+            &service,
+            &account()?,
+            KEYCHAIN_READ_TIMEOUT,
+        )
+        .ok()
+        .flatten()?;
         String::from_utf8(bytes).ok()
     }
 }
@@ -385,6 +390,33 @@ pub fn stored_bearer_of(
             lender_login_usable(&login, now, LENDER_LOGIN_GRACE_MS).then_some(login.token)
         })
     })
+}
+
+/// The login `borrower_id` uses for `surface`, read on the blocking pool as [`stored_bearer_of`] reads one: the Keychain can take seconds to answer.
+async fn lent_bearer(
+    login_port: Arc<dyn LenderLoginPort + Send + Sync>,
+    identities_dir: String,
+    identities: Vec<LendingIdentity>,
+    borrower_id: String,
+    surface: &'static str,
+    now_ms: u64,
+) -> Option<(String, LentRequest)> {
+    tokio::task::spawn_blocking(move || {
+        let views: Vec<IdentityGrantView<'_>> = identities
+            .iter()
+            .map(|i| IdentityGrantView {
+                id: &i.id,
+                name: &i.name,
+                grants: &i.grants,
+                tool_logins: &i.tool_logins,
+            })
+            .collect();
+        let port = login_port.as_ref();
+        select_lending_bearer(&views, port, &identities_dir, &borrower_id, surface, now_ms)
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 /// Dependencies injected into [`artifact_authorization_rewriter`].
@@ -1291,16 +1323,16 @@ pub fn connector_proxy_authorization_rewriter(
             let Some(lid) = lender_id else {
                 return ForwardRewriteOutcome::Pass(req);
             };
-            let Some(login) =
-                read_lender_login(deps.login_port.as_ref(), &deps.identities_dir, &lid)
-            else {
+            let bearer_of = stored_bearer_of(
+                Arc::clone(&deps.login_port),
+                deps.identities_dir.clone(),
+                Arc::clone(&deps.now_ms),
+            );
+            let Some(bearer) = bearer_of(lid).await else {
                 return ForwardRewriteOutcome::Pass(req);
             };
-            if !lender_login_usable(&login, (deps.now_ms)(), LENDER_LOGIN_GRACE_MS) {
-                return ForwardRewriteOutcome::Pass(req);
-            }
             ForwardRewriteOutcome::Rewrite {
-                authorization: format!("Bearer {}", login.token),
+                authorization: format!("Bearer {bearer}"),
                 target,
                 req,
             }
@@ -1354,23 +1386,16 @@ pub fn tool_surface_authorization_rewriter(deps: Arc<ToolSurfaceAuthDeps>) -> Re
                 Ok(identities) => identities,
                 Err(reason) => return ForwardRewriteOutcome::Failed(reason),
             };
-            let views: Vec<IdentityGrantView<'_>> = all_identities
-                .iter()
-                .map(|i| IdentityGrantView {
-                    id: &i.id,
-                    name: &i.name,
-                    grants: &i.grants,
-                    tool_logins: &i.tool_logins,
-                })
-                .collect();
-            let Some((bearer, lent)) = select_lending_bearer(
-                &views,
-                deps.login_port.as_ref(),
-                &deps.identities_dir,
-                &borrower_id,
+            let Some((bearer, lent)) = lent_bearer(
+                Arc::clone(&deps.login_port),
+                deps.identities_dir.clone(),
+                all_identities,
+                borrower_id,
                 surface,
                 (deps.now_ms)(),
-            ) else {
+            )
+            .await
+            else {
                 return ForwardRewriteOutcome::Pass(req);
             };
             if let Some(ref cb) = deps.on_lent {
@@ -1421,23 +1446,16 @@ pub fn wired_lend_web_search(
         let on_lent = on_lent.clone();
         Box::pin(async move {
             let all_identities = all_identities?;
-            let views: Vec<IdentityGrantView<'_>> = all_identities
-                .iter()
-                .map(|i| IdentityGrantView {
-                    id: &i.id,
-                    name: &i.name,
-                    grants: &i.grants,
-                    tool_logins: &i.tool_logins,
-                })
-                .collect();
-            let Some((token, lent)) = select_lending_bearer(
-                &views,
-                login_port.as_ref(),
-                &dir,
-                &borrower_id,
+            let Some((token, lent)) = lent_bearer(
+                login_port,
+                dir,
+                all_identities,
+                borrower_id,
                 "web-search",
                 now_ms(),
-            ) else {
+            )
+            .await
+            else {
                 return Ok(None);
             };
             if let Some(ref cb) = on_lent {

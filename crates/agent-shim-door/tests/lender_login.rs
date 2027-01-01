@@ -1,6 +1,7 @@
 //! Which of a lender's stored logins the door reads, over a stand-in for the Keychain.
 #![allow(clippy::tests_outside_test_module)]
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -55,7 +56,7 @@ fn a_lenders_login_is_the_keychains_and_else_its_credentials_file() {
         let port = DoorLenderLoginPort::with_keychain(
             Arc::new(RealDoorFs),
             Arc::clone(&keychain) as Arc<dyn SecurityRunner + Send + Sync>,
-            "someone".to_owned(),
+            Arc::new(|| Some("someone".to_owned())),
         );
         let login = read_lender_login(&port, &identities.to_string_lossy(), "work");
         assert_eq!(login.unwrap().token, expected, "{status:?} {stderr}");
@@ -73,6 +74,22 @@ fn a_lenders_login_is_the_keychains_and_else_its_credentials_file() {
             [(command.map(str::to_owned).to_vec(), Duration::from_secs(5))],
             "{status:?} {stderr}"
         );
+    }
+
+    // A system user that could not be told once is asked for again at the next read.
+    let asked = AtomicUsize::new(0);
+    let port = DoorLenderLoginPort::with_keychain(
+        Arc::new(RealDoorFs),
+        Arc::new(Keychain {
+            status: Some(0),
+            stderr: held,
+            asked: Mutex::default(),
+        }),
+        Arc::new(move || (asked.fetch_add(1, Ordering::Relaxed) > 0).then(|| "someone".to_owned())),
+    );
+    for expected in ["filed", "kept"] {
+        let login = read_lender_login(&port, &identities.to_string_lossy(), "work");
+        assert_eq!(login.unwrap().token, expected);
     }
     std::fs::remove_dir_all(&identities).unwrap();
 }

@@ -7,6 +7,7 @@ use std::path::Path;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread::ThreadId;
 use std::time::Duration;
 
 use agent_shim_core::credentials::lending::{
@@ -17,9 +18,10 @@ use agent_shim_core::stores::identities::IdentityGrant;
 use agent_shim_door::lending::{
     ARTIFACT_BODY_CAP_BYTES, ArtifactHttp, ArtifactHttpRequest, ArtifactHttpResponse,
     ArtifactLender, ArtifactLendingDeps, ConnectorHttpGetFn, ConnectorListMergeDeps,
-    ConnectorProxyAuthDeps, LendingIdentity, SharedConnectorOwners,
-    artifact_authorization_rewriter, connector_proxy_authorization_rewriter,
-    create_lender_connector_id_lookup, wired_merge_connector_list,
+    ConnectorProxyAuthDeps, IdentitiesFn, LendingIdentity, SharedConnectorOwners,
+    ToolSurfaceAuthDeps, artifact_authorization_rewriter, connector_proxy_authorization_rewriter,
+    create_lender_connector_id_lookup, tool_surface_authorization_rewriter, wired_lend_web_search,
+    wired_merge_connector_list,
 };
 use agent_shim_net::connect::{
     CONNECT_CONNECTOR_PROXY_HOST, CONNECT_INTERCEPT_HOST, ForwardRewriteOutcome, RewriteForwardedFn,
@@ -584,6 +586,20 @@ impl LenderLoginPort for Logins {
     }
 }
 
+/// A login of every lender, and the threads it was read on.
+#[derive(Default)]
+struct Threads(Mutex<Vec<ThreadId>>);
+
+impl LenderLoginPort for Threads {
+    fn read_credentials_file(&self, _: &str) -> Option<String> {
+        None
+    }
+    fn read_keychain_login(&self, _: &str) -> Option<String> {
+        self.0.lock().unwrap().push(std::thread::current().id());
+        Some(json!({ "accessToken": "home-tok" }).to_string())
+    }
+}
+
 fn connector(id: &str) -> Value {
     json!({ "id": id, "display_name": id, "type": "mcp_server" })
 }
@@ -648,6 +664,10 @@ impl Connectors {
     }
 
     fn proxy(&self) -> RewriteForwardedFn {
+        self.proxy_over(Arc::new(Logins(Arc::clone(&self.unreadable))))
+    }
+
+    fn proxy_over(&self, login_port: Arc<dyn LenderLoginPort + Send + Sync>) -> RewriteForwardedFn {
         let (lenders, clock) = (Arc::clone(&self.lenders), Arc::clone(&self.now));
         connector_proxy_authorization_rewriter(Arc::new(ConnectorProxyAuthDeps {
             identity_of_token: Arc::new(|token| Ok((token == TOKEN).then(|| "work".to_owned()))),
@@ -668,7 +688,7 @@ impl Connectors {
                     .collect())
             }),
             identities_dir: "/ids".to_owned(),
-            login_port: Arc::new(Logins(Arc::clone(&self.unreadable))),
+            login_port,
             now_ms: Arc::new(|| 1_000),
             owners: Arc::clone(&self.owners),
             lender_connector_ids: create_lender_connector_id_lookup(
@@ -839,5 +859,71 @@ async fn a_connector_no_lender_lists_is_the_borrowers_own_once_every_list_was_re
         world.fetched.lock().unwrap().len(),
         asked + 2,
         "a kept list is read again in time"
+    );
+}
+
+#[tokio::test]
+async fn a_lenders_login_is_never_read_on_the_event_loop() {
+    let logins = Arc::new(Threads::default());
+    let host = CONNECT_CONNECTOR_PROXY_HOST;
+    let proxy = Connectors::new().proxy_over(Arc::clone(&logins) as _);
+    assert_eq!(
+        call(&proxy, host, Some(TOKEN), "srv-home").await,
+        under(HOME, "{}")
+    );
+
+    let identity = |id: &str, lends: &str, tools: &[&str]| LendingIdentity {
+        id: id.to_owned(),
+        name: id.to_owned(),
+        grants: vec![IdentityGrant {
+            to: lends.to_owned(),
+            features: vec!["server-tools".to_owned()],
+            sessions: None,
+        }],
+        tool_logins: tools
+            .iter()
+            .map(|tool| ((*tool).to_owned(), "home".to_owned()))
+            .collect(),
+    };
+    let stored = vec![
+        identity("home", "work", &[]),
+        identity("work", "nobody", &["design", "web-search"]),
+    ];
+    let identities: IdentitiesFn = Arc::new(move || Ok(stored.clone()));
+    let surface = tool_surface_authorization_rewriter(Arc::new(ToolSurfaceAuthDeps {
+        identity_of_token: Arc::new(|_| Ok(Some("work".to_owned()))),
+        identities: Arc::clone(&identities),
+        identities_dir: "/ids".to_owned(),
+        login_port: Arc::clone(&logins) as _,
+        now_ms: Arc::new(|| 1_000),
+        on_lent: None,
+    }));
+    let request = Request::builder()
+        .uri("/v1/design")
+        .body(full_body("{}"))
+        .unwrap();
+    let outcome = surface(
+        CONNECT_INTERCEPT_HOST.to_owned(),
+        request,
+        Some(TOKEN.to_owned()),
+    );
+    assert_eq!(outcome_of(outcome.await).await, under(HOME, "{}"));
+
+    let search = wired_lend_web_search(
+        identities,
+        "/ids".to_owned(),
+        Arc::clone(&logins) as _,
+        Arc::new(|| 1_000),
+        None,
+    );
+    assert_eq!(search("work").await, Ok(Some("home-tok".to_owned())));
+
+    let read_on = logins.0.lock().unwrap();
+    let here = std::thread::current().id();
+    assert_eq!(read_on.len(), 3);
+    let on_the_loop = read_on.iter().filter(|&&thread| thread == here).count();
+    assert_eq!(
+        on_the_loop, 0,
+        "reads of a login that held up the event loop"
     );
 }

@@ -89,16 +89,17 @@ impl SecurityRunner for RealSecurityRunner {
     }
 }
 
-/// The system user this process runs as, which Claude Code files its Keychain items under, or `None` when the system names none.
+/// The system user this process runs as, which Claude Code files its Keychain items under, or `None` when the system names none. Only an answer is remembered, so a lookup that failed is made again.
 #[must_use]
 pub fn system_user() -> Option<String> {
-    static USER: OnceLock<Option<String>> = OnceLock::new();
-    USER.get_or_init(|| {
-        let named = run_within("/usr/bin/id", &["-un"], None, ATTRIBUTE_TIMEOUT);
-        let user = named.stdout.trim();
-        (named.status == Some(0) && !user.is_empty()).then(|| user.to_owned())
-    })
-    .clone()
+    static USER: OnceLock<String> = OnceLock::new();
+    if let Some(user) = USER.get() {
+        return Some(user.clone());
+    }
+    let named = run_within("/usr/bin/id", &["-un"], None, ATTRIBUTE_TIMEOUT);
+    let user = named.stdout.trim();
+    (named.status == Some(0) && !user.is_empty())
+        .then(|| USER.get_or_init(|| user.to_owned()).clone())
 }
 
 /// Runs `program`, giving it `stdin` and killing it when it takes longer than `timeout`.
