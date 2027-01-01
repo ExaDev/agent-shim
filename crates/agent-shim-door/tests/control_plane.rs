@@ -10,6 +10,7 @@ use agent_shim_core::agents::read::{SessionAgentTree, SessionSummary};
 use agent_shim_core::agents::sessions::SessionView;
 use agent_shim_core::check_report::{AmbientCredentialGuardResult, CheckReport, CredentialReport};
 use agent_shim_core::doctor::report::DoctorReport;
+use agent_shim_core::door_api_shapes::RC_SESSION_COMMAND_MAX_WAIT_MS;
 use agent_shim_core::families::family_key_of;
 use agent_shim_core::identity_rename::journal::name_rename_record_file;
 use agent_shim_core::paths::LayoutPaths;
@@ -53,6 +54,7 @@ const CONTROL_TOKEN: &str = "control-plane-integration-secret-token";
 const GENERATION: &str = "gen_control_plane_test_1";
 const SESSION_1: &str = "cse_test_session_1";
 const SESSION_2: &str = "cse_test_session_2";
+const MINTED_REQUEST: &str = "req_minted";
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -82,11 +84,15 @@ impl Drop for TempDir {
 struct MockRcState {
     injected: Vec<(String, String)>,
     answered: Vec<(String, String, RcAnswerDecision)>,
-    commands: Vec<(String, String)>,
+    /// The verb, its session and its other arguments, in the order they were asked for.
+    commands: Vec<(String, String, Value)>,
 }
 
 struct MockRcRuntime {
     now: f64,
+    /// A session that is listed and has filed nothing.
+    quiet_session: Option<&'static str>,
+    interrupt_fails: Option<RcFailure>,
     state: Mutex<MockRcState>,
 }
 
@@ -94,18 +100,54 @@ impl MockRcRuntime {
     fn new() -> Self {
         Self {
             now: 1_776_000_000_000.0,
+            quiet_session: None,
+            interrupt_fails: None,
             state: Mutex::new(MockRcState::default()),
         }
+    }
+
+    fn record(&self, verb: &str, session_id: &str, arguments: &Value) {
+        self.state.lock().expect("lock").commands.push((
+            verb.to_owned(),
+            session_id.to_owned(),
+            arguments.clone(),
+        ));
+    }
+
+    fn wrote(&self, verb: &str, session_id: &str, arguments: &Value) -> RcWriteResult {
+        self.record(verb, session_id, arguments);
+        RcWriteResult::Ok {
+            sequence_nums: vec![44.0],
+            request_id: Some(MINTED_REQUEST.to_owned()),
+        }
+    }
+
+    fn commanded(&self, verb: &str, session_id: &str, arguments: &Value) -> RcCommandResult {
+        self.record(verb, session_id, arguments);
+        RcCommandResult::Ok(match verb {
+            "goal_get" => json!({ "route": "self-hosted", "goal": null }),
+            "goal_set" => {
+                json!({ "route": "self-hosted", "condition": arguments[0], "superseded": null })
+            }
+            "goal_clear" => json!({ "route": "self-hosted", "cleared": null }),
+            "turn" => json!({ "route": "supervised", "uuid": "turn-1" }),
+            _ => json!({ "route": "supervised", "trigger": "plugin" }),
+        })
     }
 }
 
 impl RcRuntimePort for MockRcRuntime {
     fn list(&self) -> Vec<Value> {
-        vec![json!({
-            "id": SESSION_1,
-            "createdAt": self.now - 10_000.0,
-            "lastSeenAt": self.now,
-        })]
+        std::iter::once(SESSION_1)
+            .chain(self.quiet_session)
+            .map(|id| {
+                json!({
+                    "id": id,
+                    "createdAt": self.now - 10_000.0,
+                    "lastSeenAt": self.now,
+                })
+            })
+            .collect()
     }
 
     fn status_of(&self, session_id: Option<&str>) -> Vec<Value> {
@@ -190,15 +232,10 @@ impl RcRuntimePort for MockRcRuntime {
 
     fn interrupt<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
         Box::pin(async move {
-            self.state
-                .lock()
-                .expect("lock")
-                .commands
-                .push(("interrupt".to_owned(), session_id.to_owned()));
-            RcWriteResult::Ok {
-                sequence_nums: vec![44.0],
-                request_id: None,
+            if let Some(failure) = &self.interrupt_fails {
+                return RcWriteResult::Err(failure.clone());
             }
+            self.wrote("interrupt", session_id, &json!([]))
         })
     }
 
@@ -207,17 +244,7 @@ impl RcRuntimePort for MockRcRuntime {
         session_id: &'a str,
         model: &'a str,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            self.state
-                .lock()
-                .expect("lock")
-                .commands
-                .push(("set_model".to_owned(), format!("{session_id}:{model}")));
-            RcWriteResult::Ok {
-                sequence_nums: vec![45.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("set_model", session_id, &json!([model])) })
     }
 
     fn set_permission_mode<'a>(
@@ -225,16 +252,7 @@ impl RcRuntimePort for MockRcRuntime {
         session_id: &'a str,
         mode: &'a str,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            self.state.lock().expect("lock").commands.push((
-                "set_permission_mode".to_owned(),
-                format!("{session_id}:{mode}"),
-            ));
-            RcWriteResult::Ok {
-                sequence_nums: vec![46.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("set_permission_mode", session_id, &json!([mode])) })
     }
 
     fn end_session<'a>(
@@ -242,16 +260,7 @@ impl RcRuntimePort for MockRcRuntime {
         session_id: &'a str,
         reason: Option<&'a str>,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            self.state.lock().expect("lock").commands.push((
-                "end_session".to_owned(),
-                format!("{session_id}:{}", reason.unwrap_or("none")),
-            ));
-            RcWriteResult::Ok {
-                sequence_nums: vec![47.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("end_session", session_id, &json!([reason])) })
     }
 
     fn archive<'a>(
@@ -296,197 +305,146 @@ impl RcRuntimePort for MockRcRuntime {
 
     fn get_usage<'a>(
         &'a self,
-        _session_id: &'a str,
-        _skip_behaviors: Option<bool>,
+        session_id: &'a str,
+        skip_behaviors: Option<bool>,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![48.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("get_usage", session_id, &json!([skip_behaviors])) })
     }
 
     fn get_context_usage<'a>(
         &'a self,
-        _session_id: &'a str,
-        _detail: Option<&'a str>,
+        session_id: &'a str,
+        detail: Option<&'a str>,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![49.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("get_context_usage", session_id, &json!([detail])) })
     }
 
     fn read_file<'a>(
         &'a self,
-        _session_id: &'a str,
-        _path: &'a str,
-        _options: RcReadFileOptions,
+        session_id: &'a str,
+        path: &'a str,
+        options: RcReadFileOptions,
     ) -> BoxFuture<'a, RcWriteResult> {
         Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![50.0],
-                request_id: None,
-            }
+            self.wrote(
+                "read_file",
+                session_id,
+                &json!([path, options.max_bytes, options.encoding]),
+            )
         })
     }
 
     fn file_suggestions<'a>(
         &'a self,
-        _session_id: &'a str,
-        _query: &'a str,
+        session_id: &'a str,
+        query: &'a str,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![51.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("file_suggestions", session_id, &json!([query])) })
     }
 
-    fn keep_alive<'a>(&'a self, _session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![52.0],
-                request_id: None,
-            }
-        })
+    fn keep_alive<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move { self.wrote("keep_alive", session_id, &json!([])) })
     }
 
-    fn mcp_status<'a>(&'a self, _session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![53.0],
-                request_id: None,
-            }
-        })
+    fn mcp_status<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, RcWriteResult> {
+        Box::pin(async move { self.wrote("mcp_status", session_id, &json!([])) })
     }
 
     fn mcp_reconnect<'a>(
         &'a self,
-        _session_id: &'a str,
-        _server_name: &'a str,
+        session_id: &'a str,
+        server_name: &'a str,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![54.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("mcp_reconnect", session_id, &json!([server_name])) })
     }
 
     fn mcp_authenticate<'a>(
         &'a self,
-        _session_id: &'a str,
-        _server_name: &'a str,
-        _redirect_uri: &'a str,
+        session_id: &'a str,
+        server_name: &'a str,
+        redirect_uri: &'a str,
     ) -> BoxFuture<'a, RcWriteResult> {
         Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![55.0],
-                request_id: None,
-            }
+            self.wrote(
+                "mcp_authenticate",
+                session_id,
+                &json!([server_name, redirect_uri]),
+            )
         })
     }
 
     fn mcp_oauth_callback_url<'a>(
         &'a self,
-        _session_id: &'a str,
-        _server_name: &'a str,
-        _callback_url: &'a str,
+        session_id: &'a str,
+        server_name: &'a str,
+        callback_url: &'a str,
     ) -> BoxFuture<'a, RcWriteResult> {
         Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![56.0],
-                request_id: None,
-            }
+            self.wrote(
+                "mcp_oauth_callback_url",
+                session_id,
+                &json!([server_name, callback_url]),
+            )
         })
     }
 
     fn teleport<'a>(
         &'a self,
-        _session_id: &'a str,
-        _marker: &'a str,
+        session_id: &'a str,
+        marker: &'a str,
     ) -> BoxFuture<'a, RcWriteResult> {
-        Box::pin(async move {
-            RcWriteResult::Ok {
-                sequence_nums: vec![57.0],
-                request_id: None,
-            }
-        })
+        Box::pin(async move { self.wrote("teleport", session_id, &json!([marker])) })
     }
 
     fn goal_get<'a>(
         &'a self,
-        _session_id: &'a str,
-        _options: RcSessionCommandOptions,
+        session_id: &'a str,
+        options: RcSessionCommandOptions,
     ) -> BoxFuture<'a, RcCommandResult> {
-        Box::pin(async move {
-            RcCommandResult::Ok(json!({
-                "status": "none",
-                "route": "self-hosted",
-            }))
-        })
+        Box::pin(async move { self.commanded("goal_get", session_id, &json!([options.wait_ms])) })
     }
 
     fn goal_set<'a>(
         &'a self,
-        _session_id: &'a str,
+        session_id: &'a str,
         condition: &'a str,
-        _options: RcSessionCommandOptions,
+        options: RcSessionCommandOptions,
     ) -> BoxFuture<'a, RcCommandResult> {
         Box::pin(async move {
-            RcCommandResult::Ok(json!({
-                "status": "set",
-                "condition": condition,
-                "route": "self-hosted",
-            }))
+            self.commanded("goal_set", session_id, &json!([condition, options.wait_ms]))
         })
     }
 
     fn goal_clear<'a>(
         &'a self,
-        _session_id: &'a str,
-        _options: RcSessionCommandOptions,
+        session_id: &'a str,
+        options: RcSessionCommandOptions,
     ) -> BoxFuture<'a, RcCommandResult> {
-        Box::pin(async move {
-            RcCommandResult::Ok(json!({
-                "status": "cleared",
-                "route": "self-hosted",
-            }))
-        })
+        Box::pin(async move { self.commanded("goal_clear", session_id, &json!([options.wait_ms])) })
     }
 
     fn compact<'a>(
         &'a self,
-        _session_id: &'a str,
-        _instructions: Option<&'a str>,
-        _options: RcSessionCommandOptions,
+        session_id: &'a str,
+        instructions: Option<&'a str>,
+        options: RcSessionCommandOptions,
     ) -> BoxFuture<'a, RcCommandResult> {
         Box::pin(async move {
-            RcCommandResult::Ok(json!({
-                "status": "compacted",
-                "route": "self-hosted",
-            }))
+            self.commanded(
+                "compact",
+                session_id,
+                &json!([instructions, options.wait_ms]),
+            )
         })
     }
 
     fn turn<'a>(
         &'a self,
-        _session_id: &'a str,
-        _text: &'a str,
-        _options: RcSessionCommandOptions,
+        session_id: &'a str,
+        text: &'a str,
+        options: RcSessionCommandOptions,
     ) -> BoxFuture<'a, RcCommandResult> {
-        Box::pin(async move {
-            RcCommandResult::Ok(json!({
-                "status": "completed",
-                "turn": "done",
-                "route": "self-hosted",
-            }))
-        })
+        Box::pin(async move { self.commanded("turn", session_id, &json!([text, options.wait_ms])) })
     }
 
     fn routes_of<'a>(&'a self, session_ids: &'a [String]) -> BoxFuture<'a, HashMap<String, Value>> {
@@ -2933,4 +2891,309 @@ async fn a_rule_names_what_exists_and_a_route_goes_where_it_can() {
     std::fs::write(&h.paths.route_overrides_file, edited.to_string()).unwrap();
     let both = removed(json!(["Opus", "opus"]));
     config_answers(&h, "route/remove", remove("OPUS"), both).await;
+}
+
+#[tokio::test]
+async fn session_events_are_paged_by_one_consumers_buffer_and_their_streams_end_with_the_log() {
+    const PAGE: usize = 100;
+    let h = TestDoorHarness::start("session-event-pages", PAGE + 1).await;
+    for _ in 0..=PAGE {
+        h.session_events.append(RcSessionTransition::SessionEnded {
+            session: SESSION_1.to_owned(),
+            reason: RcSessionEndReason::Archived,
+            at: 1.0,
+        });
+    }
+    for input in [json!({}), json!({ "limit": PAGE })] {
+        let page = h
+            .client
+            .call_rpc("rcSessions/eventsPage", Some(&input))
+            .await
+            .expect("a page");
+        assert_eq!(page["events"].as_array().map(Vec::len), Some(PAGE));
+        assert_eq!(page["more"], true, "{input}");
+    }
+    let (status, _) = refusal(
+        &h,
+        "rcSessions/eventsPage",
+        Some(&json!({ "limit": PAGE + 1 })),
+    )
+    .await;
+    assert_eq!(status, 400);
+
+    let stream = h
+        .send_raw(
+            Method::GET,
+            "/__agent-shim/orpc/rest/rc/session-events",
+            Some(CONTROL_TOKEN),
+            None,
+            &[],
+        )
+        .await;
+    assert_eq!(stream.status(), StatusCode::OK);
+    h.session_events.close();
+    tokio::time::timeout(Duration::from_secs(5), stream.into_body().collect())
+        .await
+        .expect("an open stream ends with the log")
+        .expect("and ends whole");
+    h.close().await;
+}
+
+#[tokio::test]
+async fn live_usage_tells_a_session_that_filed_nothing_from_one_never_observed() {
+    const QUIET: &str = "cse_quiet";
+    let h = TestDoorHarness::start_with("live-usage", 64, |deps| {
+        deps.rc = Arc::new(MockRcRuntime {
+            quiet_session: Some(QUIET),
+            ..MockRcRuntime::new()
+        });
+    })
+    .await;
+    let named = h
+        .client
+        .call_rpc("usage/live", Some(&json!({ "session": SESSION_1 })))
+        .await
+        .expect("live usage");
+    assert_eq!(named["sessions"][0]["session"], SESSION_1);
+    assert_eq!(named["latest"], named["sessions"][0]);
+    assert_eq!(
+        refusal(&h, "usage/live", Some(&json!({ "session": QUIET }))).await,
+        (
+            404,
+            format!(
+                "session {QUIET} has filed no rate_limit_event on its stream yet: the worker emits one only once a turn has completed, so retry after this session's next turn"
+            )
+        )
+    );
+    h.close().await;
+}
+
+#[tokio::test]
+async fn a_launch_answer_outside_its_closed_shape_is_refused_without_what_it_held() {
+    const SECRET_SHAPED: &str = "made-up-token-value";
+    let h = TestDoorHarness::start_with("leaking-launch", 64, |deps| {
+        let resolve = Arc::clone(&deps.resolve_launch);
+        deps.resolve_launch = Arc::new(move |path, argv, env| {
+            let resolved = resolve(path, argv, env);
+            Box::pin(async move {
+                let mut answer = resolved.await?;
+                answer["leaked"] = json!(SECRET_SHAPED);
+                Ok(answer)
+            })
+        });
+    })
+    .await;
+    let answer = h
+        .send_raw(
+            Method::POST,
+            "/__agent-shim/orpc/launch/resolve",
+            Some(CONTROL_TOKEN),
+            Some(Bytes::from(r#"{"json":{"path":"/work"}}"#)),
+            &[],
+        )
+        .await;
+    let (status, body) = TestDoorHarness::read_json(answer).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(!body.to_string().contains(SECRET_SHAPED), "{body}");
+    h.close().await;
+}
+
+#[tokio::test]
+async fn a_failed_remote_control_write_answers_by_whose_fault_it_is() {
+    for (failure, status, code) in [
+        (RcFailure::invalid_input("why"), 400, "BAD_REQUEST"),
+        (RcFailure::not_observed("why"), 404, "NOT_FOUND"),
+        (RcFailure::session_state("why"), 409, "CONFLICT"),
+        (RcFailure::upstream("why"), 502, "BAD_GATEWAY"),
+    ] {
+        let h = TestDoorHarness::start_with("refused-write", 64, |deps| {
+            deps.rc = Arc::new(MockRcRuntime {
+                interrupt_fails: Some(failure),
+                ..MockRcRuntime::new()
+            });
+        })
+        .await;
+        let answer = h
+            .send_raw(
+                Method::POST,
+                "/__agent-shim/orpc/rest/rc/interrupt",
+                Some(CONTROL_TOKEN),
+                Some(Bytes::from(format!(r#"{{"session":"{SESSION_1}"}}"#))),
+                &[],
+            )
+            .await;
+        let (got, body) = TestDoorHarness::read_json(answer).await;
+        assert_eq!(got.as_u16(), status, "{body}");
+        assert_eq!(body["code"], code);
+        assert_eq!(body["message"], "why");
+        h.close().await;
+    }
+}
+
+#[tokio::test]
+async fn every_remote_control_verb_hands_its_arguments_on_and_names_the_request_it_minted() {
+    let h = TestDoorHarness::start("rc-verbs", 64).await;
+    let request =
+        json!({ "session": SESSION_1, "request": MINTED_REQUEST, "sequenceNums": [44.0] });
+    let event = json!({ "session": SESSION_1, "sequenceNums": [44.0] });
+    for (procedure, input, verb, arguments, answer) in [
+        ("interrupt", json!({}), "interrupt", json!([]), &request),
+        (
+            "setModel",
+            json!({ "model": "opus" }),
+            "set_model",
+            json!(["opus"]),
+            &request,
+        ),
+        (
+            "setPermissionMode",
+            json!({ "mode": "plan" }),
+            "set_permission_mode",
+            json!(["plan"]),
+            &request,
+        ),
+        (
+            "endSession",
+            json!({ "reason": "done for today" }),
+            "end_session",
+            json!(["done for today"]),
+            &request,
+        ),
+        (
+            "endSession",
+            json!({}),
+            "end_session",
+            json!([null]),
+            &request,
+        ),
+        ("keepAlive", json!({}), "keep_alive", json!([]), &event),
+        (
+            "getUsage",
+            json!({ "skipBehaviors": true }),
+            "get_usage",
+            json!([true]),
+            &request,
+        ),
+        (
+            "getContextUsage",
+            json!({ "detail": "summary" }),
+            "get_context_usage",
+            json!(["summary"]),
+            &request,
+        ),
+        (
+            "readFile",
+            json!({ "path": "src/index.ts", "maxBytes": 4096, "encoding": "base64" }),
+            "read_file",
+            json!(["src/index.ts", 4096, "base64"]),
+            &request,
+        ),
+        (
+            "fileSuggestions",
+            json!({ "query": "src/front" }),
+            "file_suggestions",
+            json!(["src/front"]),
+            &request,
+        ),
+        (
+            "teleport",
+            json!({ "marker": "__MARKER__" }),
+            "teleport",
+            json!(["__MARKER__"]),
+            &event,
+        ),
+        ("mcpStatus", json!({}), "mcp_status", json!([]), &request),
+        (
+            "mcpReconnect",
+            json!({ "serverName": "github" }),
+            "mcp_reconnect",
+            json!(["github"]),
+            &request,
+        ),
+        (
+            "mcpAuthenticate",
+            json!({ "serverName": "github", "redirectUri": "https://example.com/cb" }),
+            "mcp_authenticate",
+            json!(["github", "https://example.com/cb"]),
+            &request,
+        ),
+        (
+            "mcpOAuthCallbackUrl",
+            json!({ "serverName": "github", "callbackUrl": "https://example.com/cb?code=x" }),
+            "mcp_oauth_callback_url",
+            json!(["github", "https://example.com/cb?code=x"]),
+            &request,
+        ),
+    ] {
+        let mut asked = input;
+        asked["session"] = json!(SESSION_1);
+        let answered = h
+            .client
+            .call_rpc(&format!("rc/{procedure}"), Some(&asked))
+            .await;
+        assert_eq!(answered.expect(procedure), *answer, "{procedure}");
+        assert_eq!(
+            h.rc.state.lock().expect("lock").commands.pop(),
+            Some((verb.to_owned(), SESSION_1.to_owned(), arguments))
+        );
+    }
+    h.close().await;
+}
+
+#[tokio::test]
+async fn the_goal_compaction_and_turn_verbs_hand_on_their_wait_and_answer_with_the_sessions_report()
+{
+    let h = TestDoorHarness::start("rc-commands", 64).await;
+    for (procedure, input, verb, arguments) in [
+        ("goalGet", json!({}), "goal_get", json!([null])),
+        (
+            "goalSet",
+            json!({ "condition": "the build is green", "waitMs": 5000 }),
+            "goal_set",
+            json!(["the build is green", 5000]),
+        ),
+        ("goalClear", json!({}), "goal_clear", json!([null])),
+        ("compact", json!({}), "compact", json!([null, null])),
+        (
+            "compactWithInstructions",
+            json!({ "instructions": "keep the decisions" }),
+            "compact",
+            json!(["keep the decisions", null]),
+        ),
+        (
+            "turn",
+            json!({ "text": "  carry on  ", "waitMs": 5000 }),
+            "turn",
+            json!(["  carry on  ", 5000]),
+        ),
+    ] {
+        let mut asked = input;
+        asked["session"] = json!(SESSION_1);
+        let answer = h
+            .client
+            .call_rpc(&format!("rc/{procedure}"), Some(&asked))
+            .await
+            .expect(procedure);
+        assert_eq!(answer["session"], SESSION_1, "{procedure}");
+        assert!(answer["route"].is_string(), "{procedure}");
+        assert_eq!(
+            h.rc.state.lock().expect("lock").commands.pop(),
+            Some((verb.to_owned(), SESSION_1.to_owned(), arguments))
+        );
+    }
+    let too_long = json!({ "session": SESSION_1, "condition": "x", "waitMs": RC_SESSION_COMMAND_MAX_WAIT_MS + 1 });
+    let empty = json!({ "session": SESSION_1, "text": "" });
+    for (procedure, input) in [("rc/goalSet", too_long), ("rc/turn", empty)] {
+        assert_eq!(
+            refusal(&h, procedure, Some(&input)).await.0,
+            400,
+            "{procedure}"
+        );
+    }
+    let choosing =
+        json!({ "session": SESSION_1, "request": "r", "approve": false, "choices": [["lint"]] });
+    assert_eq!(refusal(&h, "rc/answer", Some(&choosing)).await.0, 400);
+    assert!(h.rc.state.lock().expect("lock").commands.is_empty());
+    assert!(h.rc.state.lock().expect("lock").answered.is_empty());
+    h.close().await;
 }

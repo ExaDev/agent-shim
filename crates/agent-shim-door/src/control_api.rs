@@ -3832,9 +3832,12 @@ async fn dispatch_procedure(
             let limit = input
                 .get("limit")
                 .and_then(Value::as_u64)
-                .and_then(|n| usize::try_from(n).ok());
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(DOOR_EVENT_BUFFER_EVENTS);
             Ok(DispatchOutcome::Json(
-                deps.session_events.read(since, session, limit).to_json(),
+                deps.session_events
+                    .read(since, session, Some(limit))
+                    .to_json(),
             ))
         }
 
