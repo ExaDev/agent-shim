@@ -38,8 +38,8 @@ use crate::ensure::{
 };
 use crate::handover::{HANDOVER_SOCKET_ENV, NODE_CHANNEL_ENV};
 use crate::keepers::{
-    CatalogueOwner, OnUnreadable, StoredCatalogue, TolerantReader, read_catalogue_failure,
-    read_catalogue_status, saved_catalogue_fingerprint,
+    CatalogueOwner, FingerprintError, OnUnreadable, StoredCatalogue, TolerantReader,
+    read_catalogue_failure, read_catalogue_status, saved_catalogue_fingerprint,
 };
 use crate::provider_route::DoorConfigFs;
 use crate::replacement::RequestedReplacementReason;
@@ -861,6 +861,14 @@ fn provider_kind(provider: &Value) -> &str {
         .unwrap_or("http")
 }
 
+/// What a wait for the door's model lists needs besides files: two clocks, a sleep, and the request that asks the door at a port, trusting a certificate and sending a control token, to refresh.
+pub struct CatalogueWaitPorts<'a> {
+    pub now_ms: &'a dyn Fn() -> f64,
+    pub monotonic_ms: &'a dyn Fn() -> f64,
+    pub sleep: &'a dyn Fn(Duration),
+    pub request_refresh: &'a dyn Fn(u16, &str, &str) -> ListenerVerdict,
+}
+
 /// Waits for stale/missing provider model catalogues to be refreshed by `supervisor_pid`. Returns any joined warning message.
 #[must_use]
 pub fn wait_for_catalogues(
@@ -869,7 +877,27 @@ pub fn wait_for_catalogues(
     env: &BTreeMap<String, String>,
     home_dir: &Path,
 ) -> Option<String> {
-    let deadline = monotonic_ms() + CATALOGUE_REFRESH_DEADLINE_MS as f64;
+    let ports = CatalogueWaitPorts {
+        now_ms: &epoch_ms_f64,
+        monotonic_ms: &monotonic_ms,
+        sleep: &std::thread::sleep,
+        request_refresh: &|port, cert, token| {
+            request_catalogue_refresh_safe_sync(port, cert, token, PROBE_TIMEOUT)
+        },
+    };
+    wait_for_catalogues_with(paths, supervisor_pid, env, home_dir, &ports)
+}
+
+/// [`wait_for_catalogues`] over `ports`.
+#[must_use]
+pub fn wait_for_catalogues_with(
+    paths: &LayoutPaths,
+    supervisor_pid: u32,
+    env: &BTreeMap<String, String>,
+    home_dir: &Path,
+    ports: &CatalogueWaitPorts<'_>,
+) -> Option<String> {
+    let deadline = (ports.monotonic_ms)() + CATALOGUE_REFRESH_DEADLINE_MS as f64;
     let fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
     let stored = StoredCatalogue::new(
         paths.clone(),
@@ -899,7 +927,7 @@ pub fn wait_for_catalogues(
             generation: o.generation.clone(),
         });
 
-        let now_ms = epoch_ms_f64();
+        let now_ms = (ports.now_ms)();
         let mut need_wait = false;
 
         for entry in entries {
@@ -957,9 +985,16 @@ pub fn wait_for_catalogues(
                     &strict_reader,
                 ) {
                     Ok(v) => v,
-                    Err(msg) => {
+                    Err(FingerprintError::Unreadable(error)) => {
                         warnings.insert(format!(
-                            "Cannot read catalogue credentials for {name}: {msg}"
+                            "Cannot read the catalogue credentials for {name} ({})",
+                            error.fault
+                        ));
+                        continue;
+                    }
+                    Err(FingerprintError::Invalid(message)) => {
+                        warnings.insert(format!(
+                            "Cannot read catalogue credentials for {name}: {message}"
                         ));
                         continue;
                     }
@@ -1015,7 +1050,7 @@ pub fn wait_for_catalogues(
         if !need_wait {
             break;
         }
-        if monotonic_ms() >= deadline {
+        if (ports.monotonic_ms)() >= deadline {
             warnings.insert("Timed out waiting for provider catalogues".to_owned());
             return Some(warnings.into_iter().collect::<Vec<_>>().join("; "));
         }
@@ -1054,7 +1089,7 @@ pub fn wait_for_catalogues(
                     "The serving front door's catalogue certificate is unavailable".to_owned(),
                 );
             };
-            let verdict = request_catalogue_refresh_safe_sync(port, &cert, &tok, PROBE_TIMEOUT);
+            let verdict = (ports.request_refresh)(port, &cert, &tok);
             if let ListenerVerdict::Failed { reason } = verdict {
                 return Some(format!(
                     "The front door refused a catalogue refresh: {reason}"
@@ -1063,7 +1098,7 @@ pub fn wait_for_catalogues(
             requested = true;
         }
 
-        std::thread::sleep(Duration::from_millis(FRONTDOOR_LAUNCHER_POLL_MS));
+        (ports.sleep)(Duration::from_millis(FRONTDOOR_LAUNCHER_POLL_MS));
         let cur_pid =
             read_front_door_state(fs.as_ref(), Path::new(&paths.frontdoor_state_file), false)
                 .ok()

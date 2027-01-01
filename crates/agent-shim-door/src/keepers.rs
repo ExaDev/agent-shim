@@ -571,7 +571,7 @@ pub enum FingerprintError {
 impl fmt::Display for FingerprintError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unreadable(error) => error.fmt(f),
+            Self::Unreadable(error) => write!(f, "its login cannot be read ({})", error.fault),
             Self::Invalid(message) => f.write_str(message),
         }
     }

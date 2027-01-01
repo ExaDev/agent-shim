@@ -34,8 +34,8 @@ use agent_shim_core::usage::store::{list_usage_snapshots, snapshot_path};
 use agent_shim_door::catalogue_refresh::{RefreshCatalogueDeps, refresh_provider_catalogue};
 use agent_shim_door::codex::{CodexLogins, PooledUpstreamFetch};
 use agent_shim_door::keepers::{
-    CatalogueOwner, OnUnreadable, StoredCatalogue, TolerantReader, UpstreamCatalogueFetch,
-    saved_catalogue_fingerprint,
+    CatalogueOwner, FingerprintError, OnUnreadable, StoredCatalogue, TolerantReader,
+    UpstreamCatalogueFetch, saved_catalogue_fingerprint,
 };
 use agent_shim_door::provider_route::{
     RealAsyncCredentialPort, SharedCredentialResolver, parse_credential_block,
@@ -1141,10 +1141,12 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
                 &home_str,
                 &reader,
             )
-            .map_err(|fault| {
-                CliError::Usage(format!(
-                    "The login of the Codex provider \"{name}\" cannot be read ({fault}); fix the permissions of its file."
-                ))
+            .map_err(|error| match error {
+                FingerprintError::Unreadable(error) => CliError::Usage(format!(
+                    "The login of the Codex provider \"{name}\" cannot be read ({}); fix the permissions of its file.",
+                    error.fault
+                )),
+                FingerprintError::Invalid(message) => CliError::Failure(message),
             })?;
             if fp.is_none() || c.credential_fingerprint.as_deref() != fp.as_deref() {
                 return Err(CliError::Usage(format!(
