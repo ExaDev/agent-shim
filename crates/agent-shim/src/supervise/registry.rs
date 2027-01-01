@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use agent_shim_core::config_read::read_json_text;
 use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, FsEntryKind, io_error_with_code};
-use agent_shim_core::identity_records::{NameRead, RecordsPort, name_of_parsed};
+use agent_shim_core::identity_records::{NameRead, RecordsFault, RecordsPort, name_of_parsed};
 use agent_shim_core::iso_time::{iso_of, parse_iso_ms};
 use agent_shim_core::launcher_core::claude_session::context_tokens_of_transcript;
 use agent_shim_core::launcher_core::farm::{FarmFs, FarmNodeKind};
@@ -894,15 +894,15 @@ impl ConfigFs for FarmConfigFsAdapter<'_> {
 pub struct FarmRecordsPort<'a>(pub &'a dyn FarmFs);
 
 impl RecordsPort for FarmRecordsPort<'_> {
-    fn readdir(&self, directory: &str) -> Vec<String> {
-        self.0.readdir(directory)
+    fn readdir(&self, directory: &str) -> Result<Vec<String>, RecordsFault> {
+        Ok(self.0.readdir(directory))
     }
 
-    fn read_name(&self, identity_json: &str) -> NameRead {
+    fn read_name(&self, identity_json: &str) -> Result<NameRead, RecordsFault> {
         let Some(raw) = self.0.read_file_utf8(identity_json) else {
-            return NameRead::Absent;
+            return Ok(NameRead::Absent);
         };
-        read_json_text(&raw).map_or(NameRead::Unreadable, |read| name_of_parsed(&read.value))
+        Ok(read_json_text(&raw).map_or(NameRead::Unreadable, |read| name_of_parsed(&read.value)))
     }
 
     fn same_directory(&self, first: &str, second: &str) -> bool {

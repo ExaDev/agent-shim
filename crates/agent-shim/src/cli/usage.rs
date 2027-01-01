@@ -175,16 +175,16 @@ impl AccountView {
     }
 }
 
-fn identity_label_map(paths: &LayoutPaths) -> BTreeMap<String, String> {
+fn identity_label_map(paths: &LayoutPaths) -> Result<BTreeMap<String, String>, CliError> {
     let mut labels = BTreeMap::new();
-    for rec in identity_records(&RealConfigFs, paths) {
+    for rec in identity_records(&RealConfigFs, paths)? {
         let label = match rec.name {
             Some(name) => name,
             None => unreadable_identity_label(&rec.id),
         };
         labels.insert(rec.id, label);
     }
-    labels
+    Ok(labels)
 }
 
 fn label_for(labels: &BTreeMap<String, String>, id: &str) -> String {
@@ -208,7 +208,7 @@ pub fn collect_usage_report(
         Some(name) => Some(require_identity_id(&fs, paths, name)?),
         None => None,
     };
-    let labels = identity_label_map(paths);
+    let labels = identity_label_map(paths)?;
     let log = read_usage_log(&fs, Path::new(&paths.usage_log_dir), filters.since_ms);
 
     let filtered_records: Vec<_> = log
@@ -762,7 +762,7 @@ fn refresh_quotas_real(
         Some(name) => Some(require_identity_id(&fs, &ctx.paths, name)?),
         None => None,
     };
-    let labels = identity_label_map(&ctx.paths);
+    let labels = identity_label_map(&ctx.paths)?;
     let snapshots_dir = Path::new(&ctx.paths.usage_snapshots_dir);
     let identities_dir = Path::new(&ctx.paths.identities_dir);
 
@@ -786,7 +786,7 @@ fn refresh_quotas_real(
 
     let mut anthropic_names: Vec<String> = Vec::new();
     if provider.is_none() || provider == Some(ANTHROPIC_PROVIDER) {
-        let name_by_id: BTreeMap<String, String> = identity_records(&fs, &ctx.paths)
+        let name_by_id: BTreeMap<String, String> = identity_records(&fs, &ctx.paths)?
             .into_iter()
             .filter_map(|rec| rec.name.map(|name| (rec.id, name)))
             .collect();

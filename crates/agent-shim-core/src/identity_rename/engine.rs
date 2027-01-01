@@ -505,7 +505,7 @@ pub fn renamed_identity(
     from: &str,
     options: RenameOptions,
 ) -> Result<ResolvedRenameTarget, IdentityRenameError> {
-    let records = identity_records(fs, paths);
+    let records = identity_records(fs, paths)?;
     let record = if options.by_id {
         records.iter().find(|candidate| candidate.id == from)
     } else {
@@ -1546,7 +1546,7 @@ fn require_movable(
             .is_macos
             .then_some(&kc_cache_probe as &dyn Fn(&str) -> bool),
         Some((&lock_entry, from)),
-    );
+    )?;
     if let Some(error) = unasked.into_inner() {
         return Err(error);
     }
@@ -2238,7 +2238,7 @@ pub fn move_identity(
         ports.lock_options,
         ports.token_seed,
         || {
-            remove_settled_name_renames(ports.fs, paths);
+            remove_settled_name_renames(ports.fs, paths)?;
             Ok((vec![from.to_owned(), to.to_owned()], ()))
         },
     )?;
@@ -2697,7 +2697,7 @@ pub fn rename_identity(
         ports.lock_options,
         ports.token_seed,
         || {
-            remove_settled_name_renames(ports.fs, paths);
+            remove_settled_name_renames(ports.fs, paths)?;
             let resolved = renamed_identity(ports.fs, paths, from, options)?;
             let id = resolved.id.clone();
             Ok((vec![resolved.id], id))
@@ -2707,7 +2707,7 @@ pub fn rename_identity(
 
     let res = (|| -> Result<IdentityRenameReport, IdentityRenameError> {
         let mut plan = plan_name_change(paths, from, to, ports, options)?;
-        let resumed = unfinished_name_renames(ports.fs, paths)
+        let resumed = unfinished_name_renames(ports.fs, paths)?
             .into_iter()
             .find(|r| r.id == id && r.from == plan.name && r.to == to);
         let started_at = resumed.as_ref().map_or_else(

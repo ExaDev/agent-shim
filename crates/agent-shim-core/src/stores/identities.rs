@@ -12,8 +12,9 @@ use crate::config_store::{
     patch_json_fields, read_json_file, write_json_file_atomic, write_text_atomic,
 };
 use crate::identity_records::{
-    IdentityRecord, NameRead, RecordsPort, duplicate_identity_names, free_identity_id,
-    identity_id_in, identity_name_in, is_resync_farm_of, name_of_parsed, read_identity_records,
+    IdentityRecord, NameRead, RecordsFault, RecordsPort, duplicate_identity_names,
+    free_identity_id, identity_id_in, identity_name_in, is_resync_farm_of, name_of_parsed,
+    name_read_of_fault, read_identity_records,
 };
 use crate::identity_rename::journal::missing_identity_remedy;
 use crate::names::{is_file_name, is_stored_name, stored_name_rule, unsafe_name_message};
@@ -101,21 +102,42 @@ pub enum IdentityCredentialChange {
 /// Adapters connecting [`ConfigFs`] to [`RecordsPort`].
 struct ConfigRecordsPort<'a>(&'a dyn ConfigFs);
 
+impl ConfigRecordsPort<'_> {
+    fn fault(&self, path: &str, error: &std::io::Error) -> RecordsFault {
+        RecordsFault {
+            path: path.to_owned(),
+            code: self.0.fault_code(error),
+            message: error.to_string(),
+        }
+    }
+}
+
+impl From<RecordsFault> for ConfigStoreError {
+    fn from(fault: RecordsFault) -> Self {
+        Self::Io {
+            path: PathBuf::from(fault.path),
+            code: fault.code,
+            message: fault.message,
+        }
+    }
+}
+
 impl RecordsPort for ConfigRecordsPort<'_> {
-    fn readdir(&self, directory: &str) -> Vec<String> {
-        self.0
-            .list_dir(Path::new(directory))
-            .ok()
-            .flatten()
-            .unwrap_or_default()
+    fn readdir(&self, directory: &str) -> Result<Vec<String>, RecordsFault> {
+        let listed = self.0.list_dir(Path::new(directory));
+        let entries = listed.map_err(|error| self.fault(directory, &error))?;
+        Ok(entries.unwrap_or_default())
     }
 
-    fn read_name(&self, identity_json: &str) -> NameRead {
+    fn read_name(&self, identity_json: &str) -> Result<NameRead, RecordsFault> {
         match self.0.read_utf8(Path::new(identity_json)) {
-            Ok(Some(text)) => crate::config_read::read_json_text(&text)
-                .map_or(NameRead::Unreadable, |read| name_of_parsed(&read.value)),
-            Ok(None) => NameRead::Absent,
-            Err(_) => NameRead::Unreadable,
+            Ok(Some(text)) => Ok(crate::config_read::read_json_text(&text)
+                .map_or(NameRead::Unreadable, |read| name_of_parsed(&read.value))),
+            Ok(None) => Ok(NameRead::Absent),
+            Err(error) => {
+                let fault = self.fault(identity_json, &error);
+                name_read_of_fault(fault.code.as_deref()).ok_or(fault)
+            }
         }
     }
 
@@ -282,9 +304,18 @@ pub fn identity_farm_entries(
 }
 
 /// Reads all identity records over [`ConfigFs`], deduplicating symlinked twins cleanly.
-#[must_use]
-pub fn identity_records(fs: &dyn ConfigFs, paths: &LayoutPaths) -> Vec<IdentityRecord> {
-    read_identity_records(&ConfigRecordsPort(fs), &paths.identities_dir)
+///
+/// # Errors
+///
+/// Returns `ConfigStoreError::Io` when the identities cannot be listed, or a name cannot be read for the moment.
+pub fn identity_records(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<Vec<IdentityRecord>, ConfigStoreError> {
+    Ok(read_identity_records(
+        &ConfigRecordsPort(fs),
+        &paths.identities_dir,
+    )?)
 }
 
 /// Resolves the storage id of identity `name`, or `Ok(None)` when undefined.
@@ -297,7 +328,7 @@ pub fn identity_id_of(
     paths: &LayoutPaths,
     name: &str,
 ) -> Result<Option<String>, ConfigStoreError> {
-    let records = identity_records(fs, paths);
+    let records = identity_records(fs, paths)?;
     identity_id_in(&records, name).map_err(Into::into)
 }
 
@@ -311,8 +342,8 @@ pub fn identity_not_found(
     paths: &LayoutPaths,
     name: &str,
 ) -> Result<ConfigStoreError, ConfigStoreError> {
-    let _ = duplicate_identity_names(&identity_records(fs, paths));
-    let remedy = missing_identity_remedy(fs, paths, name)
+    let _ = duplicate_identity_names(&identity_records(fs, paths)?);
+    let remedy = missing_identity_remedy(fs, paths, name)?
         .unwrap_or_else(|| format!("Run `agent-shim identity add {name}` first."));
     Ok(ConfigStoreError::NotFound {
         kind: "identity",
@@ -391,9 +422,16 @@ pub fn displaced_identity_message(
 }
 
 /// Current name recorded for storage `id`, or `None`.
-#[must_use]
-pub fn identity_name_of(fs: &dyn ConfigFs, paths: &LayoutPaths, id: &str) -> Option<String> {
-    identity_name_in(&identity_records(fs, paths), id)
+///
+/// # Errors
+///
+/// Returns `ConfigStoreError::Io` when the identities cannot be read.
+pub fn identity_name_of(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+    id: &str,
+) -> Result<Option<String>, ConfigStoreError> {
+    Ok(identity_name_in(&identity_records(fs, paths)?, id))
 }
 
 /// Whether any identity record claims `name`.
@@ -679,7 +717,7 @@ pub fn list_identities(
     is_time_zone: TimeZoneCheck<'_>,
 ) -> Result<Vec<IdentityListing>, ConfigStoreError> {
     let dir_listing = list_identity_directories(fs, paths)?;
-    let records = identity_records(fs, paths);
+    let records = identity_records(fs, paths)?;
     let active = read_active_identity(fs, paths)?;
     let names_map: BTreeMap<String, Option<String>> = records
         .iter()
@@ -810,7 +848,10 @@ fn folded_cache_file(id: &str) -> String {
 }
 
 /// Checks whether state or files exist under `id` (or differing only in case), returning the human-readable reason.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns `ConfigStoreError::Io` when the identities cannot be read.
 pub fn state_filed_under_id(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
@@ -818,7 +859,7 @@ pub fn state_filed_under_id(
     logged_ids: &BTreeSet<String>,
     keychain_has_cache: Option<&dyn Fn(&str) -> bool>,
     moving: Option<(&str, &str)>, // (lock_entry_name, moving_from_id)
-) -> Option<String> {
+) -> Result<Option<String>, ConfigStoreError> {
     let folded = id.to_lowercase();
     let dir_entries = fs
         .list_dir(Path::new(&paths.identities_dir))
@@ -836,13 +877,13 @@ pub fn state_filed_under_id(
         } else {
             String::new()
         };
-        return Some(format!(
+        return Ok(Some(format!(
             "{} exists{note}",
             join_path(&paths.identities_dir, entry)
-        ));
+        )));
     }
 
-    let records = identity_records(fs, paths);
+    let records = identity_records(fs, paths)?;
     let id_folded_cache = folded_cache_file(id);
     if let Some(sharing) = records.iter().find(|other| {
         other.id.to_lowercase() != folded
@@ -859,9 +900,9 @@ pub fn state_filed_under_id(
                 sharing.id
             )
         };
-        return Some(format!(
+        return Ok(Some(format!(
             "the credential cache would file it in {file}, {detail}"
-        ));
+        )));
     }
 
     let cache_dir = Path::new(&paths.root).join("credential-cache");
@@ -894,43 +935,63 @@ pub fn state_filed_under_id(
                     ", and a file name that differs from {base} only in case is the same file on a filesystem that ignores case"
                 )
             };
-            return Some(format!("{} exists{note}", parent.join(spelled).display()));
+            return Ok(Some(format!(
+                "{} exists{note}",
+                parent.join(spelled).display()
+            )));
         }
     }
 
     if let Some(probe) = keychain_has_cache
         && probe(&identity_cache_key(id))
     {
-        return Some(format!(
+        return Ok(Some(format!(
             "the Keychain caches a credential under \"{}\"",
             identity_cache_key(id)
-        ));
+        )));
     }
 
     if let Some(logged) = logged_ids
         .iter()
         .find(|candidate| candidate.to_lowercase() == folded)
     {
-        return Some(format!(
+        return Ok(Some(format!(
             "the usage log holds requests filed under \"{logged}\""
-        ));
+        )));
     }
 
-    None
+    Ok(None)
 }
 
 /// Computes the deterministic free storage id (`<name>` or `<name>-<n>`) for adding an identity named `name`.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns `ConfigStoreError::Io` when the identities cannot be read.
 pub fn free_identity_id_for_add(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     name: &str,
     logged_ids: &BTreeSet<String>,
     keychain_has_cache: Option<&dyn Fn(&str) -> bool>,
-) -> String {
-    free_identity_id(name, &|candidate| {
-        state_filed_under_id(fs, paths, candidate, logged_ids, keychain_has_cache, None).is_some()
-    })
+) -> Result<String, ConfigStoreError> {
+    // A candidate whose use cannot be told ends the search, which then answers with the fault.
+    let fault = std::cell::RefCell::new(None);
+    let id = free_identity_id(name, &|candidate| match state_filed_under_id(
+        fs,
+        paths,
+        candidate,
+        logged_ids,
+        keychain_has_cache,
+        None,
+    ) {
+        Ok(taken) => taken.is_some(),
+        Err(error) => {
+            fault.replace(Some(error));
+            false
+        }
+    });
+    fault.into_inner().map_or(Ok(id), Err)
 }
 
 /// Validates and writes a `claude setup-token` (`sk-ant-oat<n>-<url_safe>`) at private permissions.
@@ -1023,14 +1084,15 @@ pub fn add_identity(
     require_new_identity_name(name)?;
     let chosen_id = match checked_id {
         Some(id) => {
-            if state_filed_under_id(fs, paths, id, logged_ids, keychain_has_cache, None).is_some() {
+            if state_filed_under_id(fs, paths, id, logged_ids, keychain_has_cache, None)?.is_some()
+            {
                 return Err(ConfigStoreError::Refused(format!(
                     "Cannot add identity \"{name}\": identities/{id}, the directory it was checked against, was taken while it was being added. Run the command again."
                 )));
             }
             id.to_owned()
         }
-        None => free_identity_id_for_add(fs, paths, name, logged_ids, keychain_has_cache),
+        None => free_identity_id_for_add(fs, paths, name, logged_ids, keychain_has_cache)?,
     };
     let mut doc = Map::new();
     doc.insert("name".to_owned(), Value::String(name.to_owned()));
@@ -1911,7 +1973,7 @@ impl IdentityNameReader {
                 return Ok(kept_name.clone());
             }
             self.resolves += 1;
-            let name = identity_name_of(fs, paths, id);
+            let name = identity_name_of(fs, paths, id)?;
             self.absent.insert(id.to_owned(), (read, name.clone()));
             return Ok(name);
         }

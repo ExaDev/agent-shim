@@ -2307,7 +2307,7 @@ fn remove_identity_locked<'a>(
     token: &str,
 ) -> Result<(String, DoorNamesLock<'a>), DoorApiError> {
     let names = door_names_lock(fs, paths, deps, pid, token)?;
-    remove_settled_name_renames(fs, paths);
+    remove_settled_name_renames(fs, paths).map_err(map_store_error)?;
     guard_identity_remove_name(fs, paths, name).map_err(map_rename_error)?;
     let id = identity_id_of(fs, paths, name)
         .map_err(map_store_error)?
@@ -2441,7 +2441,8 @@ async fn run_config_procedure(
                         let candidate_id = owner.strip_prefix("identity ").unwrap_or(owner);
                         keychain_cached_ids.contains(candidate_id)
                     }),
-                );
+                )
+                .map_err(map_store_error)?;
                 if deps.keychain.is_darwin() {
                     let owner = identity_cache_key(&candidate);
                     match deps.keychain.cache_holds(&owner).await {
@@ -2467,7 +2468,7 @@ async fn run_config_procedure(
 
             // The write holds the names lock, so no rename or second add takes the name or the directory between the checks and the file.
             let _guard = door_names_lock(&fs, paths, deps, pid, &tok)?;
-            remove_settled_name_renames(&fs, paths);
+            remove_settled_name_renames(&fs, paths).map_err(map_store_error)?;
             guard_identity_add_name(&fs, paths, name).map_err(map_rename_error)?;
             let (_id, created) = add_identity(
                 &fs,

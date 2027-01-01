@@ -396,7 +396,8 @@ pub fn mint_rc_self_host_credential(
     records_paths
         .identities_dir
         .clone_from(&deps.identities_dir);
-    let records = identity_records(&cfg_fs as &dyn ConfigFs, &records_paths);
+    let records = identity_records(&cfg_fs as &dyn ConfigFs, &records_paths)
+        .map_err(|error| error.to_string())?;
     let id = identity_id_in(&records, &deps.identity)
         .map_err(|dup| dup.message())?
         .ok_or_else(|| format!("No identity named \"{}\".", deps.identity))?;

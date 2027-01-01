@@ -20,14 +20,12 @@ use agent_shim_core::claude_shim::{ShimFs, ShimLinkError};
 use agent_shim_core::config_store::{ConfigFs, is_file_fault_code};
 use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
 use agent_shim_core::doctor::report::DoctorReport;
-use agent_shim_core::identity_records::{
-    NameRead, RecordsPort, identity_id_in, read_identity_records,
-};
+use agent_shim_core::identity_records::identity_id_in;
 use agent_shim_core::names::provider_file_path;
 use agent_shim_core::numbers::js_number;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::selection::{Observation, ObservedRecord, observation_of};
-use agent_shim_core::stores::identities::{IdentityNameReader, list_identities};
+use agent_shim_core::stores::identities::{IdentityNameReader, identity_records, list_identities};
 use agent_shim_core::stores::models::read_models;
 use agent_shim_core::stores::pools::read_pools;
 use agent_shim_core::stores::providers::{
@@ -311,45 +309,6 @@ impl AgentFs for StdCorePorts {
 
     fn realpath(&self, path: &Path) -> Option<PathBuf> {
         std::fs::canonicalize(path).ok()
-    }
-}
-
-impl RecordsPort for StdCorePorts {
-    fn readdir(&self, directory: &str) -> Vec<String> {
-        let Ok(rd) = std::fs::read_dir(directory) else {
-            return Vec::new();
-        };
-        let mut names = Vec::new();
-        for entry in rd.flatten() {
-            names.push(entry.file_name().to_string_lossy().into_owned());
-        }
-        names.sort();
-        names
-    }
-
-    fn read_name(&self, identity_json: &str) -> NameRead {
-        match std::fs::read_to_string(identity_json) {
-            Ok(raw) => match serde_json::from_str::<Value>(&raw)
-                .ok()
-                .and_then(|v| v.get("name").and_then(Value::as_str).map(str::to_owned))
-            {
-                Some(name) if !name.is_empty() => NameRead::Name(name),
-                _ => NameRead::Unreadable,
-            },
-            Err(err) if err.kind() == io::ErrorKind::NotFound => NameRead::Absent,
-            Err(_) => NameRead::Unreadable,
-        }
-    }
-
-    fn same_directory(&self, first: &str, second: &str) -> bool {
-        match (std::fs::canonicalize(first), std::fs::canonicalize(second)) {
-            (Ok(a), Ok(b)) => a == b,
-            _ => false,
-        }
-    }
-
-    fn is_symlink(&self, entry: &str) -> bool {
-        std::fs::symlink_metadata(entry).is_ok_and(|m| m.file_type().is_symlink())
     }
 }
 
@@ -1066,7 +1025,7 @@ pub fn collect_door_pool_pick(
     }
     let (sticky, sticky_problem) =
         read_sticky_pick(&cfg_fs, Path::new(&paths.usage_picks_file), dir);
-    let records = read_identity_records(&StdCorePorts, &paths.identities_dir);
+    let records = identity_records(&cfg_fs, paths).map_err(|e| e.to_string())?;
     let id_of = |name: &str| identity_id_in(&records, name).ok().flatten();
     let members = MemberProviders::load(&cfg_fs, paths, home, dir).map_err(|e| e.to_string())?;
     let provider_of = |member: &str| members.of(member);
@@ -1329,9 +1288,10 @@ fn usage_snapshot_fault(error: &UsageSnapshotError) -> LocalStateFault {
     }
 }
 
+/// The name of every identity stored now, none while they cannot be read: an event then carries the id alone.
 fn identity_name_map_of(fs: &Arc<dyn DoorFs>, paths: &LayoutPaths) -> HashMap<String, String> {
-    let _ = fs;
-    read_identity_records(&StdCorePorts, &paths.identities_dir)
+    identity_records(&DoorConfigFs(Arc::clone(fs)), paths)
+        .unwrap_or_default()
         .into_iter()
         .filter_map(|r| Some((r.id, r.name?)))
         .collect()

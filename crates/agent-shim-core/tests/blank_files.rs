@@ -102,7 +102,7 @@ fn a_blank_or_null_file_of_the_store_is_damaged_and_not_missing() {
                 ),
             }
         }
-        let records = identity_records(&fs, &paths);
+        let records = identity_records(&fs, &paths).expect("records");
         assert_eq!(records.len(), 1, "{text:?}");
         assert_eq!(records[0].id, "work");
         assert_eq!(records[0].name, None);

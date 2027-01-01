@@ -733,50 +733,73 @@ fn references_to_name(fs: &dyn ConfigFs, paths: &LayoutPaths, name: &str) -> Vec
 }
 
 /// Whether `record` no longer describes a rename left half done: the identity stored under its id already carries the new name, which the rename writes last, and (unless another identity also claims the old name) no reference still names the old name, so the rename finished and only the record's removal was lost; or nothing is stored under that id any more, so there is nothing left to finish.
-#[must_use]
+///
+/// # Errors
+///
+/// The fault of identities that cannot be read.
 pub fn is_name_rename_settled(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     record: &NameRenameRecord,
-) -> bool {
-    let records = identity_records(fs, paths);
+) -> Result<bool, ConfigStoreError> {
+    let records = identity_records(fs, paths)?;
     let Some(stored) = records.iter().find(|candidate| candidate.id == record.id) else {
-        return true;
+        return Ok(true);
     };
     if stored.name.as_deref() != Some(record.to.as_str()) {
-        return false;
+        return Ok(false);
     }
     let shared = records.iter().any(|candidate| {
         candidate.id != record.id && candidate.name.as_deref() == Some(record.from.as_str())
     });
-    shared || references_to_name(fs, paths, &record.from).is_empty()
+    Ok(shared || references_to_name(fs, paths, &record.from).is_empty())
 }
 
 /// Every interrupted name-only rename record that is still unfinished.
-#[must_use]
-pub fn unfinished_name_renames(fs: &dyn ConfigFs, paths: &LayoutPaths) -> Vec<NameRenameRecord> {
-    read_name_rename_records(fs, paths)
-        .into_iter()
-        .filter(|rec| !is_name_rename_settled(fs, paths, rec))
-        .collect()
+///
+/// # Errors
+///
+/// The fault of identities that cannot be read.
+pub fn unfinished_name_renames(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<Vec<NameRenameRecord>, ConfigStoreError> {
+    let mut unfinished = Vec::new();
+    for record in read_name_rename_records(fs, paths) {
+        if !is_name_rename_settled(fs, paths, &record)? {
+            unfinished.push(record);
+        }
+    }
+    Ok(unfinished)
 }
 
 /// Deletes every settled name-only rename record under `paths.identity_name_renames_dir`.
-pub fn remove_settled_name_renames(fs: &dyn ConfigFs, paths: &LayoutPaths) {
+///
+/// # Errors
+///
+/// The fault of identities that cannot be read.
+pub fn remove_settled_name_renames(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<(), ConfigStoreError> {
     for rec in read_name_rename_records(fs, paths) {
-        if is_name_rename_settled(fs, paths, &rec) {
+        if is_name_rename_settled(fs, paths, &rec)? {
             remove_name_rename_record(fs, paths, &rec.from, &rec.to);
         }
     }
+    Ok(())
 }
 
 /// The sentence `doctor` and a refusal give for an unfinished rename of the name alone: what it is, what it has rewritten, and the command that finishes it.
-#[must_use]
+///
+/// # Errors
+///
+/// The fault of identities that cannot be read.
 pub fn describe_interrupted_name_rename(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     record: &NameRenameRecord,
-) -> String {
+) -> Result<String, ConfigStoreError> {
     let references = references_to_name(fs, paths, &record.to);
     let rewritten = if references.is_empty() {
         String::new()
@@ -788,7 +811,7 @@ pub fn describe_interrupted_name_rename(
         )
     };
     // `--id` is needed when another identity also claims the old name, which then reaches neither; when the id merely differs from the name the old name would still reach the identity, and the `--id` form is given there too because it reaches it whatever the names become.
-    let claimants = identity_records(fs, paths)
+    let claimants = identity_records(fs, paths)?
         .iter()
         .filter(|candidate| candidate.name.as_deref() == Some(record.from.as_str()))
         .count();
@@ -800,30 +823,34 @@ pub fn describe_interrupted_name_rename(
     } else {
         format!("agent-shim identity rename {} {}", record.from, record.to)
     };
-    format!(
+    Ok(format!(
         "A rename of identity \"{}\" to \"{}\" was interrupted{rewritten}. Finish it with `{finish}`.",
         record.from, record.to
-    )
+    ))
 }
 
 /// What a person told that no identity is named `name` should do: when an interrupted rename of the name alone is giving an identity that name, finish it. Nothing when none is.
-#[must_use]
+///
+/// # Errors
+///
+/// The fault of identities that cannot be read.
 pub fn missing_identity_remedy(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     name: &str,
-) -> Option<String> {
-    unfinished_name_renames(fs, paths)
-        .into_iter()
+) -> Result<Option<String>, ConfigStoreError> {
+    unfinished_name_renames(fs, paths)?
+        .iter()
         .find(|record| record.to == name)
-        .map(|record| describe_interrupted_name_rename(fs, paths, &record))
+        .map(|record| describe_interrupted_name_rename(fs, paths, record))
+        .transpose()
 }
 
 /// Refuses `action` if an unfinished name-only rename (excluding `except`) holds `name`.
 ///
 /// # Errors
 ///
-/// Returns [`IdentityRenameError::InterruptedNameRename`] when blocked.
+/// Returns [`IdentityRenameError::InterruptedNameRename`] when blocked, and the fault of identities that cannot be read.
 pub fn require_no_interrupted_name_rename(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
@@ -831,7 +858,7 @@ pub fn require_no_interrupted_name_rename(
     action: &str,
     except: Option<(&str, &str, &str)>,
 ) -> Result<(), IdentityRenameError> {
-    let held = unfinished_name_renames(fs, paths).into_iter().find(|rec| {
+    let held = unfinished_name_renames(fs, paths)?.into_iter().find(|rec| {
         (rec.from == name || rec.to == name)
             && except.is_none_or(|(eid, ef, et)| !(rec.id == eid && rec.from == ef && rec.to == et))
     });
@@ -841,7 +868,7 @@ pub fn require_no_interrupted_name_rename(
             from: record.from.clone(),
             to: record.to.clone(),
             message: {
-                let description = describe_interrupted_name_rename(fs, paths, &record);
+                let description = describe_interrupted_name_rename(fs, paths, &record)?;
                 let mut characters = description.chars();
                 let lowered: String = characters
                     .next()

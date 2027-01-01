@@ -1332,16 +1332,20 @@ fn interrupted_name_rename_record_lifecycle() {
         started_at: format_utc_iso_ms(NOW_MS),
     };
     write_name_rename_record(&w.fs, &w.paths, &rec).expect("write rec");
-    assert!(!is_name_rename_settled(&w.fs, &w.paths, &rec));
+    assert!(!is_name_rename_settled(&w.fs, &w.paths, &rec).expect("identities"));
     assert!(guard_identity_add_name(&w.fs, &w.paths, "client").is_err());
-    assert!(missing_identity_remedy(&w.fs, &w.paths, "client").is_some());
+    assert!(
+        missing_identity_remedy(&w.fs, &w.paths, "client")
+            .expect("identities")
+            .is_some()
+    );
 
     // The name is written last: with it written and a reference still naming the old name, the rename is not over.
     w.write_json(
         "identities/work/identity.json",
         &json!({ "name": "client", "allowAmbientCredential": false }),
     );
-    assert!(!is_name_rename_settled(&w.fs, &w.paths, &rec));
+    assert!(!is_name_rename_settled(&w.fs, &w.paths, &rec).expect("identities"));
     // Killed after its last step, every reference has been rewritten and only the record's removal was lost.
     for reference in [
         "config.json",
@@ -1355,9 +1359,13 @@ fn interrupted_name_rename_record_lifecycle() {
     }
     w.fs.remove_file(Path::new(&w.paths.active_identity_file))
         .expect("remove selection");
-    assert!(is_name_rename_settled(&w.fs, &w.paths, &rec));
-    remove_settled_name_renames(&w.fs, &w.paths);
-    assert!(unfinished_name_renames(&w.fs, &w.paths).is_empty());
+    assert!(is_name_rename_settled(&w.fs, &w.paths, &rec).expect("identities"));
+    remove_settled_name_renames(&w.fs, &w.paths).expect("identities");
+    assert!(
+        unfinished_name_renames(&w.fs, &w.paths)
+            .expect("identities")
+            .is_empty()
+    );
 
     // Non-matching / stray file in identity-name-renames is surfaced.
     w.fs.write_private(
@@ -1467,7 +1475,7 @@ fn interrupted_name_renames_say_what_they_rewrote_and_how_to_finish() {
     };
     write_name_rename_record(&w.fs, &w.paths, &record).expect("record");
     assert_eq!(
-        describe_interrupted_name_rename(&w.fs, &w.paths, &record),
+        describe_interrupted_name_rename(&w.fs, &w.paths, &record).expect("identities"),
         "A rename of identity \"work\" to \"client\" was interrupted. Finish it with `agent-shim identity rename work client`."
     );
 
@@ -1483,7 +1491,7 @@ fn interrupted_name_renames_say_what_they_rewrote_and_how_to_finish() {
     w.fs.write_private(Path::new(&w.paths.active_identity_file), "client\n", false)
         .expect("active");
     assert_eq!(
-        describe_interrupted_name_rename(&w.fs, &w.paths, &record),
+        describe_interrupted_name_rename(&w.fs, &w.paths, &record).expect("identities"),
         "A rename of identity \"work\" to \"client\" was interrupted and has already rewritten references to \"client\" (pool team, rule /x, the active selection). Finish it with `agent-shim identity rename work client`."
     );
 
@@ -1496,6 +1504,7 @@ fn interrupted_name_renames_say_what_they_rewrote_and_how_to_finish() {
     };
     assert!(
         describe_interrupted_name_rename(&w.fs, &w.paths, &by_id)
+            .expect("identities")
             .ends_with("Finish it with `agent-shim identity rename work client --id`.")
     );
 

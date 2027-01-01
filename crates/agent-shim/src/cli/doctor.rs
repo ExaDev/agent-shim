@@ -10,7 +10,7 @@ use agent_shim_core::check_report::{CommandRunPort, ListenerVerdict, credentials
 use agent_shim_core::claude_shim::{
     ClaudeShimState, PathShadowStatus, command_filename, find_path_shadow, refine_path_shadow,
 };
-use agent_shim_core::config_store::ConfigFs;
+use agent_shim_core::config_store::{ConfigFs, ConfigStoreError};
 use agent_shim_core::credentials::CredentialPort as _;
 use agent_shim_core::doctor::{
     AllowlistFileProblem, DanglingFarmLink, DisplacedIdentityRecord, DoctorBinaryDiscovery,
@@ -453,7 +453,7 @@ pub fn collect_doctor_report(
     let home = resolve_home_dir(&ctx.env);
 
     let dir_listing = list_identity_directories(&RealConfigFs, &ctx.paths)?;
-    let records = identity_records(&RealConfigFs, &ctx.paths);
+    let records = identity_records(&RealConfigFs, &ctx.paths)?;
 
     let displaced_records: Vec<_> = records
         .iter()
@@ -661,13 +661,13 @@ pub fn collect_doctor_report(
             name: r.name,
         })
         .collect();
-    let name_renames: Vec<(String, String)> = unfinished_name_renames(&RealConfigFs, &ctx.paths)
+    let name_renames: Vec<(String, String)> = unfinished_name_renames(&RealConfigFs, &ctx.paths)?
         .into_iter()
         .map(|rec| {
-            let desc = describe_interrupted_name_rename(&RealConfigFs, &ctx.paths, &rec);
-            (rec.from, desc)
+            let desc = describe_interrupted_name_rename(&RealConfigFs, &ctx.paths, &rec)?;
+            Ok((rec.from, desc))
         })
-        .collect();
+        .collect::<Result<_, ConfigStoreError>>()?;
     let stray_name_rename_files: Vec<String> =
         stray_name_rename_record_files(&RealConfigFs, &ctx.paths)
             .into_iter()

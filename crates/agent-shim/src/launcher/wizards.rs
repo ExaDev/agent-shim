@@ -292,7 +292,8 @@ pub fn require_identity_addable(
                 false
             })
     };
-    let id = free_identity_id_for_add(fs, paths, name, &logged, Some(&cached));
+    let id = free_identity_id_for_add(fs, paths, name, &logged, Some(&cached))
+        .map_err(|error| LaunchError::refused(error.to_string()))?;
     if let Some(error) = unasked.into_inner() {
         return Err(error);
     }
@@ -323,7 +324,8 @@ pub fn add_identity_locked(
     let farm_fs = RealFarmFs::new();
     let lock_ports = real_identity_names_lock_ports(&farm_fs, &token);
     with_identity_names_lock(paths, &lock_ports, || {
-        remove_settled_name_renames(fs, paths);
+        remove_settled_name_renames(fs, paths)
+            .map_err(|error| LaunchError::refused(error.to_string()))?;
         guard_identity_add_name(fs, paths, name).map_err(rename_err)?;
         let logged = logged_identity_ids(fs, paths);
         add_identity(

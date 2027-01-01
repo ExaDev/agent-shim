@@ -246,12 +246,12 @@ fn read_account(paths: &LayoutPaths, id: &str) -> Result<AccountRead, CliError> 
 }
 
 /// What names the identity stored under an id in a report of state filed by id: its name, `identities/<id> (unreadable)` for one whose name cannot be read, and `identities/<id> (gone)` for state left under an id no identity is stored under.
-fn labeller(paths: &LayoutPaths) -> Box<dyn Fn(&str) -> String> {
-    let records: BTreeMap<String, Option<String>> = identity_records(&RealConfigFs, paths)
+fn labeller(paths: &LayoutPaths) -> Result<impl Fn(&str) -> String, CliError> {
+    let records: BTreeMap<String, Option<String>> = identity_records(&RealConfigFs, paths)?
         .into_iter()
         .map(|record| (record.id, record.name))
         .collect();
-    Box::new(move |id| match records.get(id) {
+    Ok(move |id: &str| match records.get(id) {
         None => gone_identity_label(id),
         Some(name) => name
             .clone()
@@ -302,7 +302,7 @@ fn collect_rows(paths: &LayoutPaths, entries: &[IdentityListing]) -> Result<Vec<
             AccountRead::Absent | AccountRead::Problem(_) => None,
         })
         .collect();
-    let name_of = labeller(paths);
+    let name_of = labeller(paths)?;
     let mut reads: Vec<Option<AccountRead>> = reads.into_iter().map(Some).collect();
     group_by_login(&keys, |key| key.clone())
         .into_iter()
@@ -1132,7 +1132,7 @@ fn cmd_revoke(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
 
 /// Removes the identity while the identity names lock is held, taking the identity's resync lock after it so that no launch resyncing it has its lock deleted from under it, or shares it with a later identity given the id.
 fn remove_locked(paths: &LayoutPaths, farm_fs: &RealFarmFs, name: &str) -> Result<(), CliError> {
-    remove_settled_name_renames(&RealConfigFs, paths);
+    remove_settled_name_renames(&RealConfigFs, paths)?;
     guard_identity_remove_name(&RealConfigFs, paths, name)?;
     let id = require_identity_id(&RealConfigFs, paths, name)?;
     let live_pids = live_launches_on(farm_fs, &paths.launches_dir, &id, &real_is_process_running);

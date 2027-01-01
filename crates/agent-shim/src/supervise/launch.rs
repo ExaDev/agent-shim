@@ -565,7 +565,7 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
             let fs_n = farm_fs.clone();
             let ids_dir = params.paths.identities_dir.clone();
             Arc::new(move |id| {
-                let records = read_identity_records(&FarmRecordsPort(&*fs_n), &ids_dir);
+                let records = read_identity_records(&FarmRecordsPort(&*fs_n), &ids_dir).ok()?;
                 records
                     .into_iter()
                     .find(|c| c.id == id)

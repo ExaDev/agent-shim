@@ -349,7 +349,7 @@ pub fn handle_identity_lock_v1_with_ports(
     let lock_ports = non_waiting_identity_names_lock_ports(&farm_fs, &token);
 
     let outcome = with_identity_names_lock(&ctx.paths, &lock_ports, || -> Result<(), CliError> {
-        let records = identity_records(&RealConfigFs, &ctx.paths);
+        let records = identity_records(&RealConfigFs, &ctx.paths)?;
         if !records.iter().any(|r| r.name.as_deref() == Some(name)) {
             return Err(CliError::SilentExit(REMOTE_NO_IDENTITY_STATUS));
         }

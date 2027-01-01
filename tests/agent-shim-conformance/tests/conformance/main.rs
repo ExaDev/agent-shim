@@ -1873,7 +1873,8 @@ let policy =
                 &agent_shim_core::identity_records::read_identity_records(
                     &port,
                     args.get(1)?.as_str()?,
-                ),
+                )
+                .ok()?,
             ))
         }
         "duplicateIdentityNames" => {
@@ -2870,24 +2871,36 @@ fn records_json(records: &[agent_shim_core::identity_records::IdentityRecord]) -
 struct RecordsWorld(Option<Value>);
 
 impl agent_shim_core::identity_records::RecordsPort for RecordsWorld {
-    fn readdir(&self, directory: &str) -> Vec<String> {
-        self.0
+    fn readdir(
+        &self,
+        directory: &str,
+    ) -> Result<Vec<String>, agent_shim_core::identity_records::RecordsFault> {
+        Ok(self
+            .0
             .as_ref()
             .and_then(|world| world.get("dirs")?.get(directory))
             .and_then(string_list)
-            .unwrap_or_default()
+            .unwrap_or_default())
     }
-    fn read_name(&self, identity_json: &str) -> agent_shim_core::identity_records::NameRead {
+    fn read_name(
+        &self,
+        identity_json: &str,
+    ) -> Result<
+        agent_shim_core::identity_records::NameRead,
+        agent_shim_core::identity_records::RecordsFault,
+    > {
         use agent_shim_core::identity_records::NameRead;
-        match self
-            .0
-            .as_ref()
-            .and_then(|world| world.get("names")?.get(identity_json))
-        {
-            None | Some(Value::Null) => NameRead::Absent,
-            Some(Value::String(name)) => NameRead::Name(name.clone()),
-            Some(_) => NameRead::Unreadable,
-        }
+        Ok(
+            match self
+                .0
+                .as_ref()
+                .and_then(|world| world.get("names")?.get(identity_json))
+            {
+                None | Some(Value::Null) => NameRead::Absent,
+                Some(Value::String(name)) => NameRead::Name(name.clone()),
+                Some(_) => NameRead::Unreadable,
+            },
+        )
     }
     fn same_directory(&self, first: &str, second: &str) -> bool {
         first == second

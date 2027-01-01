@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use agent_shim_core::config_store::ConfigStoreError;
 use agent_shim_core::identity_records::{identity_id_in, identity_name_in, read_identity_records};
 use agent_shim_core::iso_time::{iso_of, parse_iso_ms};
 use agent_shim_core::launcher_core::claude_session::project_dir_name_of;
@@ -178,8 +179,17 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
                 }
             };
 
-            let records =
-                read_identity_records(&FarmRecordsPort(&*deps.farm_fs), &deps.paths.identities_dir);
+            let records = match read_identity_records(
+                &FarmRecordsPort(&*deps.farm_fs),
+                &deps.paths.identities_dir,
+            ) {
+                Ok(records) => records,
+                Err(fault) => {
+                    return MoveOutcome::Stay {
+                        reason: ConfigStoreError::from(fault).to_string(),
+                    };
+                }
+            };
             let mut committed_by_name = BTreeMap::new();
             for (id, tokens) in committed_context_tokens(&others, &usage) {
                 if let Some(name) = identity_name_in(&records, &id) {
@@ -321,8 +331,17 @@ pub fn create_identity_mover(deps: Arc<MoverDeps>) -> IdentityMoverFn {
         };
 
         let outcome = (|| -> MoveOutcome {
-            let records =
-                read_identity_records(&FarmRecordsPort(&*deps.farm_fs), &deps.paths.identities_dir);
+            let records = match read_identity_records(
+                &FarmRecordsPort(&*deps.farm_fs),
+                &deps.paths.identities_dir,
+            ) {
+                Ok(records) => records,
+                Err(fault) => {
+                    return MoveOutcome::Stay {
+                        reason: ConfigStoreError::from(fault).to_string(),
+                    };
+                }
+            };
             let to_record = records.iter().find(|r| r.id == request.to);
             let Some(to_record) = to_record else {
                 return MoveOutcome::Stay {

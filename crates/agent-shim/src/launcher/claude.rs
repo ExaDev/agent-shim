@@ -967,6 +967,7 @@ fn decide_launch(
             Ok(None) => {
                 let src = identity_decision.source.map_or("unknown", |s| s.as_str());
                 let remedy = missing_identity_remedy(params.fs, params.paths, name)
+                    .map_err(|error| LaunchError::refused(error.to_string()))?
                     .unwrap_or_else(|| format!("Run `agent-shim identity add {name}` first."));
                 let msg = format!(
                     "agent-shim: no identity named \"{name}\" (selected via {src}). {remedy}"

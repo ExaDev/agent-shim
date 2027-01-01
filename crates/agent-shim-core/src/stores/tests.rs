@@ -79,7 +79,7 @@ fn identities_crud_tokens_grants_tool_logins_and_removal() {
     .expect("add personal");
     assert_eq!(id2, "personal-2");
     assert_eq!(
-        free_identity_id_for_add(&fs, &paths, "work", &logged, None),
+        free_identity_id_for_add(&fs, &paths, "work", &logged, None).expect("id"),
         "work-2"
     );
 
