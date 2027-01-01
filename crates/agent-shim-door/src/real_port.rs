@@ -45,7 +45,7 @@ use crate::provider_route::DoorConfigFs;
 use crate::replacement::RequestedReplacementReason;
 use crate::state::{
     DoorFs, FrontDoorSessionDetails, FrontDoorState, RealDoorFs, read_front_door_codex_record,
-    read_front_door_state, remove_front_door_session,
+    read_front_door_state, read_start_lock, remove_front_door_session,
 };
 #[cfg(unix)]
 use crate::supervisor::front_door_liveness_of;
@@ -597,21 +597,19 @@ fn spawn_detached_door(
     Ok(child.id())
 }
 
-/// The pid holding the start lock when that holder is alive, which means a door is already being started. A dead holder's lock is litter and is cleared, as the launcher's ensure clears it.
-fn live_lock_holder(lock: &Path) -> Option<u32> {
-    let text = std::fs::read_to_string(lock).ok()?;
-    let holder = serde_json::from_str::<Value>(&text)
-        .ok()?
-        .get("pid")?
-        .as_u64();
-    let holder = holder.and_then(|pid| u32::try_from(pid).ok());
-    if let Some(pid) = holder
-        && real_is_process_running(pid)
-    {
-        return holder;
+/// The pid holding the start lock when that holder is alive, which means a door is already being started. Any other lock is litter and is cleared, as the launcher's ensure clears it.
+///
+/// # Errors
+///
+/// Returns the filesystem error when the lock cannot be cleared, since no replacement could take it.
+fn live_lock_holder(lock: &Path) -> io::Result<Option<u32>> {
+    let holder = read_start_lock(&RealDoorFs, lock)
+        .map(|held| held.pid)
+        .filter(|pid| real_is_process_running(*pid));
+    if holder.is_none() {
+        RealDoorFs.remove_recursive(lock)?;
     }
-    let _ = std::fs::remove_file(lock);
-    None
+    Ok(holder)
 }
 
 /// Starts the door that replaces this one in the watchdog's respawn chain (`spawnReplacement`): it waits for `own_pid` to be gone before it binds, is of the generation after `generation`, and takes the start lock so a launch that finds this door's pid dead waits for it. Every outcome goes to `log`.
@@ -624,11 +622,20 @@ pub fn start_replacement_door(
     let next = generation.saturating_add(1);
     let cooldown = respawn_delay_ms(next);
     let lock = Path::new(&paths.frontdoor_lock_file);
-    if let Some(holder) = live_lock_holder(lock) {
-        log(&format!(
-            "not starting a replacement: process {holder} holds the start lock, so a door is already being started and a second one would race it for the sticky ports"
-        ));
-        return;
+    match live_lock_holder(lock) {
+        Ok(None) => {}
+        Ok(Some(holder)) => {
+            log(&format!(
+                "not starting a replacement: process {holder} holds the start lock, so a door is already being started and a second one would race it for the sticky ports"
+            ));
+            return;
+        }
+        Err(error) => {
+            log(&format!(
+                "could not start a replacement door: the start lock of a door that is not starting could not be cleared: {error}"
+            ));
+            return;
+        }
     }
     let spawned = spawn_detached_door(
         paths,

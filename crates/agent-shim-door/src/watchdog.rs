@@ -346,7 +346,8 @@ impl DoorWatchdog {
                 let bound_ms = stall_bound.as_secs_f64() * 1000.0;
 
                 while !stopped_thread.load(Ordering::Relaxed) {
-                    std::thread::sleep(check_interval);
+                    // Woken early by `stop`, so a door that retires is not held until the next check.
+                    std::thread::park_timeout(check_interval);
                     if stopped_thread.load(Ordering::Relaxed) {
                         break;
                     }
@@ -420,6 +421,7 @@ impl DoorWatchdog {
         if let Ok(mut g) = self.thread.lock()
             && let Some(handle) = g.take()
         {
+            handle.thread().unpark();
             let _ = handle.join();
         }
     }
@@ -579,5 +581,50 @@ mod tests {
             .expect("a silent loop is reported");
         hung.stop();
         assert!(report.scheduled_silence_ms >= 400);
+    }
+
+    #[tokio::test]
+    async fn a_loop_the_machine_starved_is_kept_and_its_return_is_logged() {
+        let (lines, logged) = std::sync::mpsc::channel();
+        let starved = DoorWatchdog::start(WatchdogConfig {
+            stall_bound: Duration::from_millis(100),
+            check_interval: Duration::from_millis(50),
+            beat_enabled: false,
+            read_load: Arc::new(|| MachineLoadReading {
+                load_average: 1e9,
+                cpus: 1,
+            }),
+            on_stall: Arc::new(|report| panic!("a starved loop was called stalled: {report:?}")),
+            log: Arc::new(move |line| {
+                let _ = lines.send(line.to_owned());
+            }),
+        });
+        let next = || {
+            logged
+                .recv_timeout(Duration::from_secs(120))
+                .expect("the wait and its end are logged")
+        };
+        let waits = next();
+        assert!(waits.contains("has not run for"), "{waits}");
+        starved.beat.fetch_add(1, Ordering::Relaxed);
+        let ran = next();
+        assert!(ran.contains("ran again after"), "{ran}");
+        starved.stop();
+    }
+
+    #[tokio::test]
+    async fn stopping_the_watchdog_does_not_wait_out_its_check() {
+        let check_interval = Duration::from_secs(60);
+        let watchdog = DoorWatchdog::start(WatchdogConfig {
+            check_interval,
+            ..WatchdogConfig::default()
+        });
+        let (stopped, seen) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            watchdog.stop();
+            let _ = stopped.send(());
+        });
+        seen.recv_timeout(check_interval / 10)
+            .expect("a door that retires is not held until the next check");
     }
 }

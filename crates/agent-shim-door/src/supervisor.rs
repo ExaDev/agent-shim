@@ -647,7 +647,10 @@ pub async fn run_front_door_supervisor(
     if predecessor.is_none() {
         let mut claim = sticky_state(last_port, last_connect_port, last_direct_port);
         claim.supervisor_pid = Some(ports.own_pid);
-        let _ = write_front_door_state(fs.as_ref(), &state_file, &claim);
+        if let Err(err) = write_front_door_state(fs.as_ref(), &state_file, &claim) {
+            let message = format!("could not record that this door is starting: {err}");
+            return fail(message, last_port, last_connect_port, last_direct_port).await;
+        }
     }
 
     let previous_sticky = last_port;
@@ -776,22 +779,6 @@ pub async fn run_front_door_supervisor(
     }
     last_direct_port = Some(direct.port());
 
-    let _ = write_front_door_direct_record(
-        fs.as_ref(),
-        &direct_dir,
-        FrontDoorDirectRecord {
-            pid: ports.own_pid,
-            direct_port: direct.port(),
-        },
-    );
-    let _ = write_front_door_codex_home(
-        fs.as_ref(),
-        &frontdoor_dir,
-        ports.own_pid,
-        &ports.codex_home,
-        &ports.catalogue_generation,
-    );
-
     let serving_state = FrontDoorState {
         protocol: Some(FRONT_DOOR_PROTOCOL),
         supervisor_pid: Some(ports.own_pid),
@@ -803,7 +790,31 @@ pub async fn run_front_door_supervisor(
         last_direct_port,
         last_error: None,
     };
-    let _ = write_front_door_state(fs.as_ref(), &state_file, &serving_state);
+    let record = FrontDoorDirectRecord {
+        pid: ports.own_pid,
+        direct_port: direct.port(),
+    };
+    let recorded = write_front_door_direct_record(fs.as_ref(), &direct_dir, record)
+        .and_then(|()| {
+            write_front_door_codex_home(
+                fs.as_ref(),
+                &frontdoor_dir,
+                ports.own_pid,
+                &ports.codex_home,
+                &ports.catalogue_generation,
+            )
+        })
+        .and_then(|()| write_front_door_state(fs.as_ref(), &state_file, &serving_state));
+    if let Err(err) = recorded {
+        // A door no launch can find would hold its ports until it idled out.
+        direct.close().await;
+        connect.close().await;
+        http.close().await;
+        remove_front_door_direct_record(fs.as_ref(), &direct_dir, ports.own_pid);
+        remove_front_door_codex_home(fs.as_ref(), &frontdoor_dir, ports.own_pid);
+        let message = format!("could not record what the front door serves on: {err}");
+        return fail(message, last_port, last_connect_port, last_direct_port).await;
+    }
 
     let own_gen = &ports.catalogue_generation;
     prune_abandoned_catalogue_generations(
