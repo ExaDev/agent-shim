@@ -285,7 +285,12 @@ fn instant(value: Option<&Value>, scale: f64) -> Result<String, CliError> {
         .ok_or_else(|| failure("Invalid time value"))
 }
 
-fn lines_of_session_list(sessions: &[Value]) -> Result<Vec<String>, CliError> {
+/// What `frontdoor rc list` prints of the sessions the door observed.
+///
+/// # Errors
+///
+/// Returns an error when a session names a time no date has.
+pub fn lines_of_session_list(sessions: &[Value]) -> Result<Vec<String>, CliError> {
     if sessions.is_empty() {
         return Ok(vec!["no Remote Control sessions observed".to_owned()]);
     }
@@ -318,7 +323,12 @@ fn server_state_words(state: &Value) -> String {
     .join(", ")
 }
 
-fn lines_of_pending(pending: &[Value]) -> Result<Vec<String>, CliError> {
+/// What `frontdoor rc pending` prints of the requests waiting on an answer.
+///
+/// # Errors
+///
+/// Returns an error when a request names a time no date has.
+pub fn lines_of_pending(pending: &[Value]) -> Result<Vec<String>, CliError> {
     if pending.is_empty() {
         return Ok(vec!["no pending control requests observed".to_owned()]);
     }
@@ -378,7 +388,12 @@ fn lines_of_pending(pending: &[Value]) -> Result<Vec<String>, CliError> {
     Ok(lines)
 }
 
-fn lines_of_statuses(statuses: &[Value]) -> Result<Vec<String>, CliError> {
+/// What `frontdoor rc status` prints of each session.
+///
+/// # Errors
+///
+/// Returns an error when a status names a time no date has.
+pub fn lines_of_statuses(statuses: &[Value]) -> Result<Vec<String>, CliError> {
     if statuses.is_empty() {
         return Ok(vec!["no Remote Control sessions observed".to_owned()]);
     }
@@ -474,7 +489,11 @@ fn lines_of_statuses(statuses: &[Value]) -> Result<Vec<String>, CliError> {
 }
 
 /// One selection per `--choose` or `--other` value, listed by question in question order (`parseRcChoiceFlags`).
-fn parse_choice_flags(choose: &[String], other: &[String]) -> Result<Value, String> {
+///
+/// # Errors
+///
+/// Returns what is wrong with a value that names no question or selection, or the first question left without one.
+pub fn parse_choice_flags(choose: &[String], other: &[String]) -> Result<Value, String> {
     // Keyed by the bits of the question's number: every one is positive, so their order is the numbers' order.
     let mut by_question: BTreeMap<u64, Vec<Value>> = BTreeMap::new();
     let entries = choose
@@ -1201,7 +1220,11 @@ fn percent_of(fraction: f64) -> String {
 }
 
 /// The quota summary `frontdoor rc watch` prints beside a `rate_limit_event`.
-fn rate_limit_words(info: &Value) -> Result<String, CliError> {
+///
+/// # Errors
+///
+/// Returns an error when a window resets at a time no date has.
+pub fn rate_limit_words(info: &Value) -> Result<String, CliError> {
     let mut parts = vec![field(info, "status")];
     if info.get("rateLimitType").is_some() {
         parts.push(field(info, "rateLimitType"));
@@ -1247,7 +1270,11 @@ fn rate_limit_words(info: &Value) -> Result<String, CliError> {
 }
 
 /// One line of `frontdoor rc watch`.
-fn stream_line(event: &Value) -> Result<String, CliError> {
+///
+/// # Errors
+///
+/// Returns an error when a quota window resets at a time no date has.
+pub fn stream_line(event: &Value) -> Result<String, CliError> {
     let session = field(event, "session");
     let envelope = event.get("envelope").cloned().unwrap_or(Value::Null);
     let stream_event = RcStreamEvent {
@@ -1320,7 +1347,11 @@ fn watch(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
 }
 
 /// One line of `frontdoor rc events`.
-fn session_event_line(event: &Value) -> Result<String, CliError> {
+///
+/// # Errors
+///
+/// Returns an error when the event names a time no date has.
+pub fn session_event_line(event: &Value) -> Result<String, CliError> {
     let kind = field(event, "kind");
     let detail = match kind.as_str() {
         "session-ended" => field(event, "reason"),
@@ -1572,5 +1603,20 @@ mod tests {
             "?session=a%20b%26c%3D%C3%A9!"
         );
         assert_eq!(session_query(None), "");
+    }
+
+    #[test]
+    fn a_watched_event_shows_its_payload_in_the_order_it_was_sent() {
+        let event = serde_json::from_str(
+            r#"{"session":"cse_1","envelope":{"event_type":"control_request","sequence_num":12,"source":"worker","payload":{"type":"control_request","request_id":"req_1"}}}"#,
+        )
+        .ok();
+        assert_eq!(
+            event.map(|event: Value| stream_line(&event).map_err(|error| error.to_string())),
+            Some(Ok(
+                r#"cse_1  control_request  sequence_num 12  source worker  {"type":"control_request","request_id":"req_1"}"#
+                    .to_owned()
+            ))
+        );
     }
 }

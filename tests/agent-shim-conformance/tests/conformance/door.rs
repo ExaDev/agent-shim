@@ -2,12 +2,15 @@
 
 use std::collections::BTreeMap;
 
-use agent_shim::headroom::commands::{headroom_proxy_args, headroom_spawn_env};
+use agent_shim::headroom::commands::{
+    HeadroomSessionStatus, HeadroomStatus, format_headroom_status, headroom_proxy_args,
+    headroom_spawn_env,
+};
 use agent_shim::headroom::settings::{
     HeadroomGlobalConfig, hash_settings, settings_args, settings_env, settings_of,
 };
 use agent_shim::headroom::supervisor::{
-    backoff_for_attempt, resolve_supervisor_config, version_satisfies,
+    UndeterminedFrontDoor, backoff_for_attempt, resolve_supervisor_config, version_satisfies,
 };
 use agent_shim_core::antigravity_core::quota::{
     AntigravityQuotaBucket, AntigravityQuotaMap, AntigravityQuotaParams,
@@ -22,24 +25,27 @@ use agent_shim_core::codex_core::anthropic::{
     AnthropicMessagesRequest, AnthropicSystem, parse_messages_request,
 };
 use agent_shim_core::codex_core::auth::{
-    catalogue_credential_fingerprint, cli_catalogue_fingerprint,
+    catalogue_credential_fingerprint, cli_catalogue_fingerprint, parse_catalogue_binding,
 };
 use agent_shim_core::codex_core::identity::{
     CodexCredentialGuardResult, canonical_codex_home, codex_credential_guard,
 };
 use agent_shim_core::codex_core::translate as codex;
 use agent_shim_core::doctor::checks::{
-    AllowlistDrift, EarlierReleaseDaemon, diagnose_allowlist_drift, earlier_release_allowlist_hash,
-    format_allowlist_file, hash_allowlist, is_moving_git_source, parse_allowlist_file,
-    parse_siwc_file, pinned_git_commit,
+    AllowlistDrift, DaemonIdentity, EarlierReleaseDaemon, daemon_identity,
+    diagnose_allowlist_drift, earlier_release_allowlist_hash, format_allowlist_file,
+    hash_allowlist, is_moving_git_source, parse_allowlist_file, parse_siwc_file, pinned_git_commit,
 };
-use agent_shim_door::capture::redact_text;
 use agent_shim_door::codex::{
     AuthorizeRequest, ReturningHint, build_authorize_url, format_siwc_file, parse_callback,
 };
-use agent_shim_door::headroom_routing::{RoutingScope, with_routing_choice_document};
-use agent_shim_door::route::parse_provider_path;
+use agent_shim_door::headroom_routing::{
+    AllowlistFileProblem, RoutingScope, with_routing_choice_document,
+};
+use agent_shim_door::keepers::HeadroomStateRecord;
 use serde_json::{Map, Value, json};
+
+mod front_door;
 
 /// The functions [`call`] answers for.
 pub const FUNCTIONS: &[&str] = &[
@@ -65,17 +71,101 @@ pub const FUNCTIONS: &[&str] = &[
     "codex.mapEffort",
     "codex.mapModel",
     "codex.parseCallback",
+    "codex.parseCatalogueBinding",
     "codex.parseSiwcFile",
     "codex.resolveCodexConfig",
     "codex.shortToolName",
     "codex.systemReminder",
     "codex.translateRequest",
+    "door.alreadyHandingOverLine",
+    "door.alreadyRetiringLine",
+    "door.buildRcControlRequestPayload",
+    "door.buildRcEndSessionPayload",
+    "door.buildRcEventWriteBody",
+    "door.buildRcFileSuggestionsPayload",
+    "door.buildRcGetContextUsagePayload",
+    "door.buildRcGetUsagePayload",
+    "door.buildRcInterruptPayload",
+    "door.buildRcKeepAlivePayload",
+    "door.buildRcMarkReadBody",
+    "door.buildRcMcpAuthenticatePayload",
+    "door.buildRcMcpOAuthCallbackUrlPayload",
+    "door.buildRcMcpReconnectPayload",
+    "door.buildRcMcpStatusPayload",
+    "door.buildRcReadFilePayload",
+    "door.buildRcSetModelPayload",
+    "door.buildRcSetPermissionModePayload",
+    "door.buildRcUserMessagePayload",
+    "door.canonicalRequestTarget",
+    "door.capabilityFromProxyAuthorization",
+    "door.connectProxyUrl",
+    "door.declaredLength",
+    "door.dialTargetOf",
+    "door.encodedRequestMessage",
+    "door.exitNowLine",
+    "door.formatFrontDoorListeners",
+    "door.formatFrontDoorStatus",
+    "door.formatRcPendingList",
+    "door.formatRcRateLimitInfo",
+    "door.formatRcSessionEvent",
+    "door.formatRcSessionList",
+    "door.formatRcSessionStatus",
+    "door.formatRcStreamEvent",
+    "door.frontDoorLivenessFromPs",
+    "door.handoverLine",
+    "door.hasSeveralTopLevelModels",
+    "door.identifyRequest",
+    "door.internalHeaderValue",
+    "door.ipBytes",
+    "door.isEncoded",
+    "door.isInterceptedHost",
+    "door.isLiveCapability",
+    "door.isMessagesInferencePath",
+    "door.isMessagesRequest",
+    "door.isPrivateAddress",
+    "door.isRcContextUsageDetail",
+    "door.isRcPermissionMode",
+    "door.isRcReadFileEncoding",
+    "door.isRcSessionExchange",
+    "door.isRcSessionFamilyPath",
+    "door.isSessionRecordName",
+    "door.launchKeyOf",
+    "door.lineageOf",
+    "door.parseConnectTarget",
+    "door.parseDialAuthority",
     "door.parseProviderPath",
+    "door.parseRcChoiceFlags",
+    "door.parseRcGoalOutput",
+    "door.parseRcStreamEnvelope",
+    "door.quotedForLog",
+    "door.rcEventWriteResultFromAnswer",
+    "door.rcExcerpt",
+    "door.rcPersonTurnOf",
+    "door.rcQuestionsOfToolRequest",
+    "door.rcRateLimitInfoOf",
+    "door.rcSelfHostOfflineAnswer",
+    "door.rcSidebarSessionId",
+    "door.rcWebFetchAllowsPrivateFromEnv",
+    "door.redactBody",
+    "door.redactHeaders",
     "door.redactText",
+    "door.replacementLine",
+    "door.requestClassOf",
+    "door.resolveRcQuestionAnswers",
+    "door.respawnDelayMs",
+    "door.retireLine",
+    "door.servedByPipeline",
+    "door.sessionRecordName",
+    "door.topLevelModel",
+    "door.topLevelModels",
+    "door.usageChangeEventOf",
+    "door.withoutContentLength",
     "headroom.backoffForAttempt",
+    "headroom.daemonIdentity",
     "headroom.diagnoseAllowlistDrift",
     "headroom.earlierReleaseAllowlistHash",
     "headroom.formatAllowlistFile",
+    "headroom.formatHeadroomStatus",
     "headroom.hashAllowlist",
     "headroom.hashSettings",
     "headroom.headroomProxyArgs",
@@ -164,11 +254,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Value> {
         ("codex", function) => codex_call(function, &args),
         ("antigravity", function) => antigravity_call(function, &args),
         ("headroom", function) => headroom_call(function, &args),
-        ("door", "parseProviderPath") => Some(or_undefined(
-            parse_provider_path(args.text(0)?)
-                .map(|(provider, path)| json!({ "provider": provider, "rest": path })),
-        )),
-        ("door", "redactText") => Some(json!(redact_text(args.text(0)?))),
+        ("door", function) => front_door::call(function, &args),
         _ => None,
     }
 }
@@ -239,6 +325,9 @@ fn codex_call(function: &str, args: &Args<'_>) -> Option<Value> {
             Ok(fingerprint) => or_undefined(fingerprint),
             Err(message) => raised(&message),
         },
+        "parseCatalogueBinding" => or_undefined(parse_catalogue_binding(args.text(0)).map(|binding| {
+            json!({ "fingerprint": binding.fingerprint, "source": binding.source, "revision": binding.revision })
+        })),
         "canonicalCodexHome" => json!(canonical_codex_home(
             &text_map(args.value(0))?,
             args.text(1)?
@@ -425,6 +514,69 @@ fn antigravity_call(function: &str, args: &Args<'_>) -> Option<Value> {
     })
 }
 
+/// The status of a daemon that runs on headroom's own defaults, the only settings a case gives.
+fn headroom_status(status: &Value) -> Option<HeadroomStatus> {
+    let pid = |value: &Value, name| u32::try_from(member(value, name)?.as_u64()?).ok();
+    let list = |name| member(status, name)?.as_array();
+    let flag = |value: &Value, name| member(value, name)?.as_bool();
+    if member(status, "settings")?
+        .as_object()?
+        .iter()
+        .next()
+        .is_some()
+    {
+        return None;
+    }
+    Some(HeadroomStatus {
+        state: HeadroomStateRecord::from_json(member(status, "state")?)?,
+        supervisor_alive: flag(status, "supervisorAlive")?,
+        headroom_alive: flag(status, "headroomAlive")?,
+        sessions: (list("sessions")?.iter())
+            .map(|session| {
+                Some(HeadroomSessionStatus {
+                    pid: pid(session, "pid")?,
+                    started_at: member(session, "startedAt")?.as_f64()?,
+                    supervisor_pid: pid(session, "supervisorPid")?,
+                    alive: flag(session, "alive")?,
+                })
+            })
+            .collect::<Option<_>>()?,
+        allowlist: texts(member(status, "allowlist"))?,
+        allowlist_file: text_member(status, "allowlistFile")?,
+        allowlist_file_problem: match member(status, "allowlistFileProblem") {
+            None => None,
+            Some(problem) => Some(AllowlistFileProblem {
+                message: text_member(problem, "message")?,
+                repairable: flag(problem, "repairable")?,
+            }),
+        },
+        undetermined_front_doors: (list("undeterminedFrontDoors")?.iter())
+            .map(|door| {
+                Some(UndeterminedFrontDoor {
+                    pid: pid(door, "pid")?,
+                    origin: text_member(door, "origin")?,
+                    reason: text_member(door, "reason")?,
+                })
+            })
+            .collect::<Option<_>>()?,
+        allowlist_drift: match member(status, "allowlistDrift") {
+            None => None,
+            Some(drift) if member(drift, "startedByEarlierRelease").is_some() => {
+                Some(AllowlistDrift::EarlierRelease)
+            }
+            Some(drift) => Some(AllowlistDrift::File {
+                missing_from_file: texts(member(drift, "missingFromFile"))?,
+                stale_in_file: texts(member(drift, "staleInFile"))?,
+                hash_lags: flag(drift, "hashLags")?,
+            }),
+        },
+        settings: settings_of(&HeadroomGlobalConfig::default()),
+        settings_drifted: flag(status, "settingsDrifted")?,
+        log_path: text_member(status, "logPath")?,
+        log_exists: flag(status, "logExists")?,
+    })
+}
+
 fn headroom_call(function: &str, args: &Args<'_>) -> Option<Value> {
     let configured = |index| {
         args.value(index)
@@ -512,6 +664,13 @@ fn headroom_call(function: &str, args: &Args<'_>) -> Option<Value> {
                 }
             }))
         }
+        "daemonIdentity" => json!(match daemon_identity(args.text(0), args.text(1)?) {
+            DaemonIdentity::ThisRelease => "this-release",
+            DaemonIdentity::EarlierRelease => "earlier-release",
+            DaemonIdentity::NotHeadroom => "not-headroom",
+            DaemonIdentity::Unreadable => "unreadable",
+        }),
+        "formatHeadroomStatus" => json!(format_headroom_status(&headroom_status(args.value(0)?)?)),
         "withRoutingChoice" => {
             let scope = args.value(1)?;
             let scope = match text_member(scope, "kind")?.as_str() {

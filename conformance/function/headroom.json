@@ -1023,6 +1023,59 @@
       ]
     },
     {
+      "from": "headroom/commands.test.ts: collectHeadroomStatus > does not check an allowlist file for a daemon started by an earlier release, which reads none",
+      "id": "headroom.does-not-check-an-allowlist-file-for-a-daemon-started-by-an-earlier-release-whic",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistDrift": {
+                "startedByEarlierRelease": true
+              },
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123 (DRIFTED: the daemon was started by an earlier release with an allowlist fixed at start; it restarts once its sessions end, its allowlist cannot be shown to admit the serving front door (the door moved, or a provider changed, since it started), and until then provider launches are refused)",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
+        }
+      ]
+    },
+    {
       "from": "headroom/supervisor.test.ts: runSupervisor > does not compare commits for a source that follows a moving ref",
       "id": "headroom.does-not-compare-commits-for-a-source-that-follows-a-moving-ref",
       "kind": "function",
@@ -1088,6 +1141,53 @@
             }
           },
           "fn": "headroom.pinnedGitCommit"
+        }
+      ]
+    },
+    {
+      "from": "headroom/earlierRelease.test.ts: daemonIdentity > does not judge a process that is not a headroom proxy on our socket, such as one that reused the daemon's pid",
+      "id": "headroom.does-not-judge-a-process-that-is-not-a-headroom-proxy-on-our-socket-such-as-one",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/usr/bin/vim notes.md",
+            "/s.sock"
+          ],
+          "expect": {
+            "value": "not-headroom"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom proxy --uds /other.sock",
+            "/s.sock"
+          ],
+          "expect": {
+            "value": "not-headroom"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom serve --uds /s.sock",
+            "/s.sock"
+          ],
+          "expect": {
+            "value": "not-headroom"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom proxy --uds /dir/--allowed-base-urls-file-lookalike.sock",
+            "/dir/--allowed-base-urls-file-lookalike.sock"
+          ],
+          "expect": {
+            "value": "earlier-release"
+          },
+          "fn": "headroom.daemonIdentity"
         }
       ]
     },
@@ -1905,6 +2005,53 @@
             "value": "x-agent-shim-identity: personal\nx-agent-shim-session: 19f3c894-6b24-4d14-bbbd-28fdbda9e9c9\nx-agent-shim-auth: launch-token-for-tests"
           },
           "fn": "headroom.mergeAnthropicCustomHeaders"
+        }
+      ]
+    },
+    {
+      "from": "headroom/earlierRelease.test.ts: daemonIdentity > finds our socket path in a command line even when the path holds a space",
+      "id": "headroom.finds-our-socket-path-in-a-command-line-even-when-the-path-holds-a-space",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "headroom proxy --uds /Users/a b/.agent-shim/headroom/run/42.sock --no-rate-limit",
+            "/Users/a b/.agent-shim/headroom/run/42.sock"
+          ],
+          "expect": {
+            "value": "earlier-release"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom proxy --uds /Users/a b/.agent-shim/headroom/run/42.sock --allowed-base-urls-file /Users/a b/.agent-shim/headroom/run/allowlist.txt",
+            "/Users/a b/.agent-shim/headroom/run/42.sock"
+          ],
+          "expect": {
+            "value": "this-release"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom proxy --uds=/Users/a b/.agent-shim/headroom/run/42.sock",
+            "/Users/a b/.agent-shim/headroom/run/42.sock"
+          ],
+          "expect": {
+            "value": "earlier-release"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom proxy --uds /Users/a b/.agent-shim/headroom/run/42.sock.old",
+            "/Users/a b/.agent-shim/headroom/run/42.sock"
+          ],
+          "expect": {
+            "value": "not-headroom"
+          },
+          "fn": "headroom.daemonIdentity"
         }
       ]
     },
@@ -4807,6 +4954,62 @@
       ]
     },
     {
+      "from": "headroom/commands.test.ts: formatHeadroomStatus > marks a session registered against a supervisor other than the one the state file names",
+      "id": "headroom.marks-a-session-registered-against-a-supervisor-other-than-the-one-the-state-fil",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                },
+                {
+                  "alive": true,
+                  "pid": 14,
+                  "startedAt": 1000,
+                  "supervisorPid": 77
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123",
+              "settings: headroom defaults",
+              "sessions: 2 registered (13, 14 on superseded supervisor 77)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
+        }
+      ]
+    },
+    {
       "from": "headroom/commands.test.ts: collectHeadroomStatus > marks dead pids without touching anything, and does not count a provider edit as drift, since providers are never on the allowlist",
       "id": "headroom.marks-dead-pids-without-touching-anything-and-does-not-count-a-provider-edit-as",
       "kind": "function",
@@ -4939,6 +5142,71 @@
             "value": "x-a: overridden\nx-b: from-provider\nx-headroom-base-url: https://api.z.ai"
           },
           "fn": "headroom.mergeAnthropicCustomHeaders"
+        }
+      ]
+    },
+    {
+      "from": "headroom/commands.test.ts: collectHeadroomStatus > names a recorded door the process table could not answer for, and why its origin stays admitted",
+      "id": "headroom.names-a-recorded-door-the-process-table-could-not-answer-for-and-why-its-origin",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "http://127.0.0.1:50999"
+              ],
+              "allowlistDrift": {
+                "hashLags": false,
+                "missingFromFile": [
+                  "http://127.0.0.1:50999"
+                ],
+                "staleInFile": []
+              },
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": [
+                {
+                  "origin": "http://127.0.0.1:50999",
+                  "pid": 7004,
+                  "reason": "ps timed out"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123, http://127.0.0.1:50999 (DRIFTED: /home/testuser/.agent-shim/headroom/run/allowlist.txt lacks http://127.0.0.1:50999 (live front doors' direct origins, so the daemon refuses every request a provider launch sends back through those doors); supervisor 11 rewrites the file on its next tick, so drift that persists means it cannot write it (see /home/testuser/.agent-shim/logs/headroom.log))",
+              "front door 7004: could not tell whether it is still running (ps timed out), so its direct origin http://127.0.0.1:50999 stays admitted",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
         }
       ]
     },
@@ -5188,6 +5456,57 @@
             "value": "3ba9640604f83f689081bb6c1084679bf83aea7b58525a24d5256ac39adee238"
           },
           "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistDrift": {
+                "hashLags": false,
+                "missingFromFile": [
+                  "http://127.0.0.1:50123"
+                ],
+                "staleInFile": [
+                  "http://127.0.0.1:50999"
+                ]
+              },
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "3ba9640604f83f689081bb6c1084679bf83aea7b58525a24d5256ac39adee238",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock",
+              "allowlist: http://127.0.0.1:50123 (DRIFTED: /home/testuser/.agent-shim/headroom/run/allowlist.txt lacks http://127.0.0.1:50123 (live front doors' direct origins, so the daemon refuses every request a provider launch sends back through those doors); /home/testuser/.agent-shim/headroom/run/allowlist.txt still lists http://127.0.0.1:50999; supervisor 11 rewrites the file on its next tick, so drift that persists means it cannot write it (see /home/testuser/.agent-shim/logs/headroom.log))",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
         }
       ]
     },
@@ -5303,6 +5622,35 @@
             }
           },
           "fn": "headroom.headroomSpawnEnv"
+        }
+      ]
+    },
+    {
+      "from": "headroom/supervisor.test.ts: runSupervisor > never signals a recorded orphan pid that is now running something else, or whose command line cannot be read",
+      "id": "headroom.never-signals-a-recorded-orphan-pid-that-is-now-running-something-else-or-whose",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "/usr/bin/vim notes.md",
+            "/home/testuser/.agent-shim/headroom/run/1.sock"
+          ],
+          "expect": {
+            "value": "not-headroom"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            "/home/testuser/.agent-shim/headroom/run/1.sock"
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "headroom.daemonIdentity"
         }
       ]
     },
@@ -6349,6 +6697,56 @@
       ]
     },
     {
+      "from": "headroom/commands.test.ts: formatHeadroomStatus > renders the running daemon's pids, socket, version, allowlist, sessions, and log path",
+      "id": "headroom.renders-the-running-daemon-s-pids-socket-version-allowlist-sessions-and-log-path",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
+        }
+      ]
+    },
+    {
       "from": "launcher/flags.test.ts: buildEnv > replaces a proxy inherited from the parent with the door's own for a provider session, since the child no longer dials any address directly, while the door's loopback entries are appended to the parent's own exclusions in both spellings rather than replacing them",
       "id": "headroom.replaces-a-proxy-inherited-from-the-parent-with-the-door-s-own-for-a-provider-se",
       "kind": "function",
@@ -6476,6 +6874,51 @@
       "steps": [
         {
           "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistDrift": {
+                "startedByEarlierRelease": true
+              },
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "hash-of-an-earlier-allowlist",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock",
+              "allowlist: http://127.0.0.1:50123 (DRIFTED: the daemon was started by an earlier release with an allowlist fixed at start; it restarts once its sessions end, its allowlist cannot be shown to admit the serving front door (the door moved, or a provider changed, since it started), and until then provider launches are refused)",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
+        },
+        {
+          "args": [
             [
               {
                 "baseUrl": "https://api.z.ai/api/anthropic",
@@ -6499,6 +6942,61 @@
       ]
     },
     {
+      "from": "headroom/commands.test.ts: collectHeadroomStatus > reports a group-writable home directory above the root as a problem headroom refuses the file over and the supervisor cannot repair",
+      "id": "headroom.reports-a-group-writable-home-directory-above-the-root-as-a-problem-headroom-ref",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "allowlistFileProblem": {
+                "message": "the directory /home/testuser on the allowlist file's path is writable by group or others (mode 0775), so headroom refuses the file; run `chmod go-w /home/testuser`",
+                "repairable": false
+              },
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123",
+              "allowlist file: headroom refuses it, so it admits nothing and every provider request through headroom fails: the directory /home/testuser on the allowlist file's path is writable by group or others (mode 0775), so headroom refuses the file; run `chmod go-w /home/testuser`",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
+        }
+      ]
+    },
+    {
       "from": "headroom/commands.test.ts: collectHeadroomStatus > reports a healthy daemon, its live session, the current allowlist, its file, and no drift",
       "id": "headroom.reports-a-healthy-daemon-its-live-session-the-current-allowlist-its-file-and-no",
       "kind": "function",
@@ -6513,6 +7011,63 @@
             "value": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2"
           },
           "fn": "headroom.hashAllowlist"
+        }
+      ]
+    },
+    {
+      "from": "headroom/commands.test.ts: collectHeadroomStatus > reports a missing file as admitting nothing",
+      "id": "headroom.reports-a-missing-file-as-admitting-nothing",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistDrift": {
+                "hashLags": true,
+                "missingFromFile": [
+                  "http://127.0.0.1:50123"
+                ],
+                "staleInFile": []
+              },
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123 (DRIFTED: /home/testuser/.agent-shim/headroom/run/allowlist.txt lacks http://127.0.0.1:50123 (live front doors' direct origins, so the daemon refuses every request a provider launch sends back through those doors); the supervisor has not yet recorded the file's allowlist as served, and provider launches through headroom wait until it does; supervisor 11 rewrites the file on its next tick, so drift that persists means it cannot write it (see /home/testuser/.agent-shim/logs/headroom.log))",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
         }
       ]
     },
@@ -6541,6 +7096,61 @@
             }
           },
           "fn": "headroom.diagnoseAllowlistDrift"
+        }
+      ]
+    },
+    {
+      "from": "headroom/commands.test.ts: collectHeadroomStatus > reports an allowlist file that breaks agent-shim's owner-only rule because its directory is group-writable",
+      "id": "headroom.reports-an-allowlist-file-that-breaks-agent-shim-s-owner-only-rule-because-its-d",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "allowlistFileProblem": {
+                "message": "the headroom allowlist directory /home/testuser/.agent-shim/headroom/run has mode 0775, which lets other users reach it; it must be accessible to its owner only",
+                "repairable": true
+              },
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123",
+              "allowlist file: breaks agent-shim's owner-only rule, which its supervisor repairs on its next tick or stops the daemon over: the headroom allowlist directory /home/testuser/.agent-shim/headroom/run has mode 0775, which lets other users reach it; it must be accessible to its owner only",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
         }
       ]
     },
@@ -8045,6 +8655,41 @@
       ]
     },
     {
+      "from": "headroom/commands.test.ts: formatHeadroomStatus > says plainly when nothing is running",
+      "id": "headroom.says-plainly-when-nothing-is-running",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [],
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": false,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {},
+              "supervisorAlive": false,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: not running (no state recorded)",
+              "headroom: not running",
+              "allowlist: none (no front door has served yet)",
+              "settings: headroom defaults",
+              "sessions: none",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
+        }
+      ]
+    },
+    {
       "from": "launcherDecision.test.ts: prepareLaunch decision > the warning about an inherited CLAUDE_CONFIG_DIR an identity set aside > says so for a relative inherited path, which names no directory of the identities",
       "id": "headroom.says-so-for-a-relative-inherited-path-which-names-no-directory-of-the-identities",
       "kind": "function",
@@ -8154,6 +8799,82 @@
             "value": "x-agent-shim-identity: work\nx-agent-shim-session: 13200219-eb55-4db2-9787-9a0674f961d5\nx-agent-shim-auth: launch-token-for-tests"
           },
           "fn": "headroom.mergeAnthropicCustomHeaders"
+        }
+      ]
+    },
+    {
+      "from": "headroom/commands.test.ts: collectHeadroomStatus > says the supervisor has not recorded a file it rewrote, which holds provider launches at their gate",
+      "id": "headroom.says-the-supervisor-has-not-recorded-a-file-it-rewrote-which-holds-provider-laun",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123"
+              ],
+              "allowlistDrift": {
+                "hashLags": true,
+                "missingFromFile": [],
+                "staleInFile": [
+                  "http://127.0.0.1:50999"
+                ]
+              },
+              "allowlistFile": "/home/testuser/.agent-shim/headroom/run/allowlist.txt",
+              "headroomAlive": true,
+              "logExists": false,
+              "logPath": "/home/testuser/.agent-shim/logs/headroom.log",
+              "sessions": [
+                {
+                  "alive": true,
+                  "pid": 13,
+                  "startedAt": 1000,
+                  "supervisorPid": 11
+                }
+              ],
+              "settings": {},
+              "settingsDrifted": false,
+              "state": {
+                "allowlistHash": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2",
+                "headroomPid": 12,
+                "socketPath": "/home/testuser/.agent-shim/headroom/run/11.sock",
+                "supervisorPid": 11,
+                "version": "headroom 0.39.1"
+              },
+              "supervisorAlive": true,
+              "undeterminedFrontDoors": []
+            }
+          ],
+          "expect": {
+            "value": [
+              "supervisor: pid 11 (alive)",
+              "headroom: pid 12 (alive), listening on unix socket /home/testuser/.agent-shim/headroom/run/11.sock, headroom 0.39.1",
+              "allowlist: http://127.0.0.1:50123 (DRIFTED: /home/testuser/.agent-shim/headroom/run/allowlist.txt still lists http://127.0.0.1:50999; the supervisor has not yet recorded the file's allowlist as served, and provider launches through headroom wait until it does; supervisor 11 rewrites the file on its next tick, so drift that persists means it cannot write it (see /home/testuser/.agent-shim/logs/headroom.log))",
+              "settings: headroom defaults",
+              "sessions: 1 registered (13)",
+              "daemon log: /home/testuser/.agent-shim/logs/headroom.log (not created yet)"
+            ]
+          },
+          "fn": "headroom.formatHeadroomStatus"
+        }
+      ]
+    },
+    {
+      "from": "headroom/earlierRelease.test.ts: daemonIdentity > says when the command line could not be read",
+      "id": "headroom.says-when-the-command-line-could-not-be-read",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            "/s.sock"
+          ],
+          "expect": {
+            "value": "unreadable"
+          },
+          "fn": "headroom.daemonIdentity"
         }
       ]
     },
@@ -8949,6 +9670,23 @@
       ]
     },
     {
+      "from": "headroom/supervisor.test.ts: runSupervisor > stops an orphan daemon left behind by a dead predecessor before starting its own",
+      "id": "headroom.stops-an-orphan-daemon-left-behind-by-a-dead-predecessor-before-starting-its-own",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "python -m headroom.cli proxy --uds /home/testuser/.agent-shim/headroom/run/1.sock --allowed-base-urls-file /home/testuser/.agent-shim/headroom/run/allowlist.txt",
+            "/home/testuser/.agent-shim/headroom/run/1.sock"
+          ],
+          "expect": {
+            "value": "this-release"
+          },
+          "fn": "headroom.daemonIdentity"
+        }
+      ]
+    },
+    {
       "from": "launcher.test.ts: runLauncher > strips a leading @name identity token and sets CLAUDE_CONFIG_DIR to that identity's own directory",
       "id": "headroom.strips-a-leading-name-identity-token-and-sets-claude-config-dir-to-that-identity",
       "kind": "function",
@@ -9364,6 +10102,43 @@
             "value": "x-agent-shim-session: e472656d-863f-4421-8611-77ed3b689982\nx-agent-shim-auth: launch-token-for-tests\nx-agent-shim-headroom: 1\nx-headroom-project-id: /home/testuser/work/repo"
           },
           "fn": "headroom.mergeAnthropicCustomHeaders"
+        }
+      ]
+    },
+    {
+      "from": "headroom/earlierRelease.test.ts: daemonIdentity > tells this release's daemon from an earlier release's by the allowlist file flag, given the headroom proxy shape on our socket",
+      "id": "headroom.tells-this-release-s-daemon-from-an-earlier-release-s-by-the-allowlist-file-flag",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "python -m headroom.cli proxy --uds /s.sock --allowed-base-urls-file /a.txt",
+            "/s.sock"
+          ],
+          "expect": {
+            "value": "this-release"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom proxy --uds=/s.sock --allowed-base-urls-file=/a.txt",
+            "/s.sock"
+          ],
+          "expect": {
+            "value": "this-release"
+          },
+          "fn": "headroom.daemonIdentity"
+        },
+        {
+          "args": [
+            "headroom proxy --uds /s.sock --no-rate-limit",
+            "/s.sock"
+          ],
+          "expect": {
+            "value": "earlier-release"
+          },
+          "fn": "headroom.daemonIdentity"
         }
       ]
     },

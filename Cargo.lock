@@ -42,6 +42,8 @@ dependencies = [
  "agent-shim-core",
  "agent-shim-door",
  "agent-shim-host",
+ "agent-shim-net",
+ "http",
  "serde_json",
 ]
 

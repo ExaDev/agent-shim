@@ -852,6 +852,19 @@
             "value": "e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764"
           },
           "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            "{\"fingerprint\":\"e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764\",\"source\":\"/home/testuser/.codex/auth.json\",\"revision\":\"current\"}"
+          ],
+          "expect": {
+            "value": {
+              "fingerprint": "e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764",
+              "revision": "current",
+              "source": "/home/testuser/.codex/auth.json"
+            }
+          },
+          "fn": "codex.parseCatalogueBinding"
         }
       ]
     },
@@ -871,6 +884,26 @@
             }
           },
           "fn": "codex.parseSiwcFile"
+        }
+      ]
+    },
+    {
+      "from": "launcherResolve.test.ts: resolveLaunch > does not trust a binding left behind when the Codex account changes",
+      "id": "codex.does-not-trust-a-binding-left-behind-when-the-codex-account-changes",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"fingerprint\":\"0f472ba34f8df78d355dcee3a22ff4c378a54928cab53cd260f78699bc77f237\",\"source\":\"/home/testuser/.codex/auth.json\",\"revision\":\"previous\"}"
+          ],
+          "expect": {
+            "value": {
+              "fingerprint": "0f472ba34f8df78d355dcee3a22ff4c378a54928cab53cd260f78699bc77f237",
+              "revision": "previous",
+              "source": "/home/testuser/.codex/auth.json"
+            }
+          },
+          "fn": "codex.parseCatalogueBinding"
         }
       ]
     },
@@ -2129,6 +2162,22 @@
       ]
     },
     {
+      "from": "launcherResolve.test.ts: resolveLaunch > offers none of a Codex catalogue whose binding cannot be read, and resolves the launch",
+      "id": "codex.offers-none-of-a-codex-catalogue-whose-binding-cannot-be-read-and-resolves-the-l",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "codex.parseCatalogueBinding"
+        }
+      ]
+    },
+    {
       "from": "codex/translate.test.ts: mapEffort > omits the reasoning block entirely for effort none",
       "id": "codex.omits-the-reasoning-block-entirely-for-effort-none",
       "kind": "function",
@@ -3301,6 +3350,19 @@
             "value": "cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d"
           },
           "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            "{\"fingerprint\":\"cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d\",\"source\":\"/home/testuser/.codex/auth.json\",\"revision\":\"current\"}"
+          ],
+          "expect": {
+            "value": {
+              "fingerprint": "cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d",
+              "revision": "current",
+              "source": "/home/testuser/.codex/auth.json"
+            }
+          },
+          "fn": "codex.parseCatalogueBinding"
         }
       ]
     },
@@ -4764,6 +4826,19 @@
             "value": "1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075"
           },
           "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            "{\"fingerprint\":\"1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075\",\"source\":\"/launcher/codex/auth.json\",\"revision\":\"current\"}"
+          ],
+          "expect": {
+            "value": {
+              "fingerprint": "1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075",
+              "revision": "current",
+              "source": "/launcher/codex/auth.json"
+            }
+          },
+          "fn": "codex.parseCatalogueBinding"
         }
       ]
     },
@@ -4905,6 +4980,19 @@
             "value": "27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d"
           },
           "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            "{\"fingerprint\":\"27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d\",\"source\":\"/door/codex/auth.json\",\"revision\":\"current\"}"
+          ],
+          "expect": {
+            "value": {
+              "fingerprint": "27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d",
+              "revision": "current",
+              "source": "/door/codex/auth.json"
+            }
+          },
+          "fn": "codex.parseCatalogueBinding"
         }
       ]
     },
