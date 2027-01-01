@@ -632,6 +632,16 @@ fn extract_local_command_answer(
     Some((status, text))
 }
 
+/// The token counts a manual compaction's boundary names, as `rc/compact` answers with them; `None` for an automatic one, or one that does not name both counts.
+fn manual_compaction(metadata: &Value) -> Option<Value> {
+    if metadata.get("trigger").and_then(Value::as_str) != Some("manual") {
+        return None;
+    }
+    let tokens = |name: &str| metadata.get(name).filter(|count| count.is_number());
+    let (before, after) = (tokens("pre_tokens")?, tokens("post_tokens")?);
+    Some(json!({ "trigger": "manual", "preTokens": before, "postTokens": after }))
+}
+
 async fn write_and_correlate_self_host<F>(
     deps: &RcSelfHostCommandDeps,
     session_id: &str,
@@ -797,19 +807,7 @@ pub async fn run_self_hosted_slash_command(
                 if payload.get("type").and_then(Value::as_str) == Some("system")
                     && payload.get("subtype").and_then(Value::as_str) == Some("compact_boundary")
                 {
-                    let meta = payload.get("compact_metadata")?.as_object()?;
-                    if meta.get("trigger").and_then(Value::as_str) == Some("manual") {
-                        let mut report = Map::new();
-                        report.insert("trigger".to_owned(), Value::String("manual".to_owned()));
-                        if let Some(pre) = meta.get("pre_tokens").and_then(Value::as_f64) {
-                            report.insert("preTokens".to_owned(), Value::from(pre));
-                        }
-                        if let Some(post) = meta.get("post_tokens").and_then(Value::as_f64) {
-                            report.insert("postTokens".to_owned(), Value::from(post));
-                        }
-                        return Some(Ok(Value::Object(report)));
-                    }
-                    return None;
+                    return manual_compaction(payload.get("compact_metadata")?).map(Ok);
                 }
                 let expected_args = instructions.unwrap_or("");
                 if let Some((status, out)) =
@@ -1799,6 +1797,22 @@ mod tests {
     use super::*;
     use crate::rc_writes::RcSessionLifecycleAction;
     use agent_shim_core::version_discovery::RC_SESSION_COMMAND_VERIFIED_VERSIONS;
+
+    #[test]
+    fn a_compaction_is_reported_once_its_boundary_names_both_counts() {
+        let named = json!({ "trigger": "manual", "pre_tokens": 1200, "post_tokens": 300 });
+        assert_eq!(
+            manual_compaction(&named),
+            Some(json!({ "trigger": "manual", "preTokens": 1200, "postTokens": 300 }))
+        );
+        for unnamed in [
+            json!({ "trigger": "auto", "pre_tokens": 1200, "post_tokens": 300 }),
+            json!({ "trigger": "manual", "pre_tokens": 1200 }),
+            json!({ "trigger": "manual", "pre_tokens": "1200", "post_tokens": 300 }),
+        ] {
+            assert_eq!(manual_compaction(&unnamed), None, "{unnamed}");
+        }
+    }
 
     #[test]
     fn goal_parsers_handle_transcript_attachments_and_slash_text() {
