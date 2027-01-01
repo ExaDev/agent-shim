@@ -62,7 +62,7 @@ pub fn cargo_entry(root: &Path, files: &[String]) -> Result<Vec<String>, TaskErr
 }
 
 /// Where agent-shim starts a client that can spend tokens or start a window, and what a person configured that justifies it.
-const CLIENT_SITES: [(&str, &str); 5] = [
+const CLIENT_SITES: [(&str, &str); 4] = [
     (
         "crates/agent-shim/src/cli/job.rs",
         "opens a window or sends a job's prompt: only for what the person added",
@@ -77,11 +77,7 @@ const CLIENT_SITES: [(&str, &str); 5] = [
     ),
     (
         "crates/agent-shim-door/src/keepers.rs",
-        "the door's own calls of the client, made for its keepers",
-    ),
-    (
-        "crates/agent-shim-door/src/runtime.rs",
-        "the keepers: usage queries, and windows and jobs the person configured",
+        "the door's keepers ask for usage and send no model request",
     ),
 ];
 
