@@ -57,7 +57,7 @@ pub const CATALOGUE_REFRESH_DEADLINE_MS: u64 =
 
 /// Maximum model ID length admitted into a catalogue cache or picker.
 pub const CATALOGUE_MODEL_ID_MAX_CHARS: usize = 256;
-/// Maximum length retained by [`quoted_for_log`].
+/// The UTF-16 code units of a text [`quoted_for_log`] keeps.
 pub const MAX_LOGGED_TEXT_CHARS: usize = 64;
 
 /// Returns `true` when `ch` is a control character, line/paragraph separator, or Unicode Format character.
@@ -71,10 +71,22 @@ pub fn holds_unsafe_character(text: &str) -> bool {
     text.chars().any(is_unsafe_log_char)
 }
 
-/// Truncates `text` to `MAX_LOGGED_TEXT_CHARS` and renders JSON escapes plus `\uXXXX` escapes for all unsafe characters.
+/// Cuts `text` to `MAX_LOGGED_TEXT_CHARS` and renders JSON escapes plus `\uXXXX` escapes for all unsafe characters; the half of a surrogate pair a cut leaves is written as its escape.
 #[must_use]
 pub fn quoted_for_log(text: &str) -> String {
-    let truncated: String = text.chars().take(MAX_LOGGED_TEXT_CHARS).collect();
+    let mut truncated = String::new();
+    let mut units = 0_usize;
+    let mut half = None;
+    for ch in text.chars() {
+        units += ch.len_utf16();
+        if units > MAX_LOGGED_TEXT_CHARS {
+            if units - ch.len_utf16() < MAX_LOGGED_TEXT_CHARS {
+                half = ch.encode_utf16(&mut [0_u16; 2]).first().copied();
+            }
+            break;
+        }
+        truncated.push(ch);
+    }
     let json_escaped = serde_json::to_string(&truncated).unwrap_or_else(|_| "\"\"".to_owned());
     // Replace any remaining DEL, C1 controls, line/paragraph separators, and Format chars with \uXXXX.
     let mut out = String::with_capacity(json_escaped.len());
@@ -87,6 +99,9 @@ pub fn quoted_for_log(text: &str) -> String {
         } else {
             out.push(ch);
         }
+    }
+    if let Some(unit) = half {
+        out.insert_str(out.len() - 1, &format!("\\u{unit:04x}"));
     }
     out
 }
