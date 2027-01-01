@@ -78,9 +78,9 @@ use serde_json::{Map, Value, json};
 use crate::launcher::LaunchError;
 use crate::launcher::claude::load_classification;
 use crate::launcher::real_ports::{
-    RealConfigFs, RealCredentialCachePort, RealFarmFs, RealRunPort, next_token, now_epoch_ms,
-    real_identity_names_lock_ports, resolve_claude_home, resolve_git_branch, resolve_home_dir,
-    sleep_sync_u64, with_identity_names_lock,
+    RealConfigFs, RealCredentialCachePort, RealFarmFs, RealRunPort, holding_identity_names,
+    next_token, now_epoch_ms, real_identity_names_lock_ports, resolve_claude_home,
+    resolve_git_branch, resolve_home_dir, sleep_sync_u64, with_identity_names_lock,
 };
 use crate::launcher::wizards::{
     RealKeychainLoginCheck, add_identity_locked, require_identity_addable, run_identity_wizard,
@@ -961,31 +961,35 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         });
     }
     for surface in &clear_surfaces {
-        set_tool_login(
-            &RealConfigFs,
-            &ctx.paths,
-            name,
-            surface,
-            None,
-            &is_time_zone,
-            pid(),
-            &next_token(),
-        )?;
+        change_held(&ctx.paths, || {
+            set_tool_login(
+                &RealConfigFs,
+                &ctx.paths,
+                name,
+                surface,
+                None,
+                &is_time_zone,
+                pid(),
+                &next_token(),
+            )
+        })?;
         messages.push(format!(
             "Identity \"{name}\" serves \"{surface}\" from its own login again."
         ));
     }
     for (surface, lender) in &tool_logins {
-        set_tool_login(
-            &RealConfigFs,
-            &ctx.paths,
-            name,
-            surface,
-            Some(lender.as_str()),
-            &is_time_zone,
-            pid(),
-            &next_token(),
-        )?;
+        change_held(&ctx.paths, || {
+            set_tool_login(
+                &RealConfigFs,
+                &ctx.paths,
+                name,
+                surface,
+                Some(lender.as_str()),
+                &is_time_zone,
+                pid(),
+                &next_token(),
+            )
+        })?;
         messages.push(format!(
             "Identity \"{name}\" now serves \"{surface}\" from \"{lender}\"'s login."
         ));
@@ -1011,6 +1015,15 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         },
     );
     Ok(())
+}
+
+/// Makes one change to the store that names identities, with the identity names lock held so that none of them is removed or renamed meanwhile.
+pub(super) fn change_held<T>(
+    paths: &LayoutPaths,
+    change: impl FnOnce() -> Result<T, ConfigStoreError>,
+) -> Result<T, CliError> {
+    Ok(holding_identity_names(paths, change)
+        .map_err(|error| CliError::Failure(error.to_string()))??)
 }
 
 fn cmd_grant(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
@@ -1044,17 +1057,19 @@ fn cmd_grant(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> 
         None
     };
 
-    let updated = grant_identity_login(
-        &RealConfigFs,
-        &ctx.paths,
-        lender,
-        borrower,
-        &features,
-        sessions.as_ref(),
-        &is_time_zone,
-        pid(),
-        &next_token(),
-    )?;
+    let updated = change_held(&ctx.paths, || {
+        grant_identity_login(
+            &RealConfigFs,
+            &ctx.paths,
+            lender,
+            borrower,
+            &features,
+            sessions.as_ref(),
+            &is_time_zone,
+            pid(),
+            &next_token(),
+        )
+    })?;
 
     report_mutation(
         &mut ctx.io,
@@ -1097,17 +1112,19 @@ fn cmd_revoke(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
         .map(|raw| parse_each("--session <id>", raw, parse_session_id))
         .transpose()?;
 
-    let updated = revoke_identity_login(
-        &RealConfigFs,
-        &ctx.paths,
-        lender,
-        borrower,
-        features.as_deref(),
-        sessions.as_deref(),
-        &is_time_zone,
-        pid(),
-        &next_token(),
-    )?;
+    let updated = change_held(&ctx.paths, || {
+        revoke_identity_login(
+            &RealConfigFs,
+            &ctx.paths,
+            lender,
+            borrower,
+            features.as_deref(),
+            sessions.as_deref(),
+            &is_time_zone,
+            pid(),
+            &next_token(),
+        )
+    })?;
 
     report_mutation(
         &mut ctx.io,
@@ -1863,10 +1880,7 @@ fn select_identity_named(
             return Err(CliError::PromptCancelled);
         }
     } else {
-        let token = next_token();
-        let farm_fs = RealFarmFs::new();
-        let lock_ports = real_identity_names_lock_ports(&farm_fs, &token);
-        with_identity_names_lock(&ctx.paths, &lock_ports, || {
+        change_held(&ctx.paths, || {
             use_identity(
                 &RealConfigFs,
                 &ctx.paths,
@@ -1875,8 +1889,7 @@ fn select_identity_named(
                 pid(),
                 &next_token(),
             )
-        })
-        .map_err(|lock_err| CliError::Failure(lock_err.to_string()))??;
+        })?;
     }
     report_mutation(
         &mut ctx.io,

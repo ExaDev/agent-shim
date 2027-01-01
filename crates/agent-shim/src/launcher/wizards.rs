@@ -34,7 +34,8 @@ use serde_json::{Map, Value};
 
 use super::LaunchError;
 use super::real_ports::{
-    RealFarmFs, next_token, real_identity_names_lock_ports, with_identity_names_lock,
+    RealFarmFs, holding_identity_names, next_token, real_identity_names_lock_ports,
+    with_identity_names_lock,
 };
 
 /// Shipped category sharing defaults and `resolve::decide::shipped_default`.
@@ -420,7 +421,11 @@ pub fn run_identity_wizard(
         prompts.outro(&format!("Identity \"{name}\" is set up."));
         return Ok(true);
     }
-    use_identity(fs, paths, name, &is_time_zone, pid, &next_token()).map_err(store_err)?;
+    holding_identity_names(paths, || {
+        use_identity(fs, paths, name, &is_time_zone, pid, &next_token())
+    })
+    .map_err(|error| LaunchError::refused(error.to_string()))?
+    .map_err(store_err)?;
     prompts.outro(&format!("Identity \"{name}\" is set up and active."));
     Ok(true)
 }

@@ -1086,6 +1086,52 @@ impl SessionProbePort for CannotTell {
     }
 }
 
+/// A lock left by a process that has gone is cleared by the next command that takes it, and by no other.
+#[test]
+fn a_change_that_names_an_identity_is_made_under_the_names_lock() {
+    /// Above the highest process id any supported system gives.
+    const GONE: u32 = 2_147_483_647;
+    let ws = TempWorkspace::new("names-lock");
+    for name in ["work", "personal"] {
+        ws.run(&["identity", "add", name]);
+    }
+    ws.run(&["pool", "add", "both", "--identity", "work"]);
+    let lock = Path::new(&ws.paths().root).join(".identity-names.lock");
+    for argv in [
+        &["identity", "use", "work"][..],
+        &["pool", "use", "both"],
+        &[
+            "identity",
+            "grant",
+            "work",
+            "--to",
+            "personal",
+            "--feature",
+            "connectors",
+        ],
+        &["identity", "revoke", "work", "--to", "personal"],
+        &[
+            "identity",
+            "set",
+            "personal",
+            "--tool-login",
+            "web-search=work",
+        ],
+        &[
+            "identity",
+            "set",
+            "personal",
+            "--clear-tool-login",
+            "web-search",
+        ],
+    ] {
+        let left = serde_json::json!({ "identity": "identity-names", "pid": GONE, "token": "gone", "acquiredAtMs": 0 });
+        fs::write(&lock, left.to_string()).unwrap();
+        ws.run(argv);
+        assert!(!lock.exists(), "{argv:?}");
+    }
+}
+
 #[test]
 fn a_move_is_refused_when_what_is_running_cannot_be_told() {
     let ws = TempWorkspace::new("cannot-tell");

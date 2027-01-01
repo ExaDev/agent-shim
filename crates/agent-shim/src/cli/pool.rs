@@ -33,6 +33,7 @@ use super::error::CliError;
 use super::format::{
     CliContext, CliIo, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
+use super::identity::change_held;
 use super::parsers::{is_time_zone, parse_utilisation_percent, parse_value};
 
 /// Executes `agent-shim pool <verb>` commands.
@@ -421,14 +422,16 @@ fn cmd_use(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .ok_or_else(|| CliError::Usage("Missing required argument <name>.".to_owned()))?;
 
     require_pool(&RealConfigFs, &ctx.paths, name, &is_time_zone)?;
-    use_identity(
-        &RealConfigFs,
-        &ctx.paths,
-        &format!("{POOL_SELECTOR_PREFIX}{name}"),
-        &is_time_zone,
-        pid(),
-        &next_token(),
-    )?;
+    change_held(&ctx.paths, || {
+        use_identity(
+            &RealConfigFs,
+            &ctx.paths,
+            &format!("{POOL_SELECTOR_PREFIX}{name}"),
+            &is_time_zone,
+            pid(),
+            &next_token(),
+        )
+    })?;
 
     report_mutation(
         &mut ctx.io,

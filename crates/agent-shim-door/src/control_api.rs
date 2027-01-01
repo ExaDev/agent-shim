@@ -2610,6 +2610,7 @@ async fn run_config_procedure(
             if let Some(clear_surfaces) = input.get("clearToolLogin").and_then(Value::as_array) {
                 for s in clear_surfaces {
                     if let Some(surface) = s.as_str() {
+                        let _held = door_names_lock(&fs, paths, deps, pid, &tok)?;
                         set_tool_login(&fs, paths, name, surface, None, tz_check(), pid, &tok)
                             .map_err(map_store_error)?;
                     }
@@ -2621,6 +2622,7 @@ async fn run_config_procedure(
                         entry.get("surface").and_then(Value::as_str),
                         entry.get("lender").and_then(Value::as_str),
                     ) {
+                        let _held = door_names_lock(&fs, paths, deps, pid, &tok)?;
                         set_tool_login(
                             &fs,
                             paths,
@@ -2685,6 +2687,7 @@ async fn run_config_procedure(
             if pool_name_of(name).is_none() {
                 identity_exists_on_disk(&fs, paths, name)?;
             }
+            let _held = door_names_lock(&fs, paths, deps, pid, &tok)?;
             use_identity(&fs, paths, name, tz_check(), pid, &tok).map_err(map_store_error)?;
             Ok(json!({
                 "action": "selected",
@@ -3001,6 +3004,7 @@ async fn run_config_procedure(
                     "No pool named \"{name}\"."
                 )));
             }
+            let _held = door_names_lock(&fs, paths, deps, pid, &tok)?;
             use_identity(&fs, paths, &format!("pool:{name}"), tz_check(), pid, &tok)
                 .map_err(map_store_error)?;
             Ok(json!({

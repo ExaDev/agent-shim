@@ -1472,9 +1472,17 @@ async fn an_identity_is_not_added_over_a_keychain_login_left_behind_unless_it_is
 }
 
 #[tokio::test]
-async fn identity_add_waits_its_turn_behind_the_names_lock() {
+async fn a_change_that_names_an_identity_waits_its_turn_behind_the_names_lock() {
     let h = TestDoorHarness::start("add-names-lock", 64).await;
-    std::fs::create_dir_all(&h.paths.root).expect("create the root");
+    let pool = json!({ "name": "both", "identities": ["beta", "gamma"] });
+    for (procedure, input) in [
+        ("config/identity/add", json!({ "name": "beta" })),
+        ("config/identity/add", json!({ "name": "gamma" })),
+        ("config/pool/add", pool),
+    ] {
+        let made = h.client.call_rpc(procedure, Some(&input)).await;
+        made.expect(procedure);
+    }
     let record = json!({
         "identity": "identity-names",
         "pid": LIVE_PID,
@@ -1487,16 +1495,31 @@ async fn identity_add_waits_its_turn_behind_the_names_lock() {
     )
     .expect("write names lock");
 
-    let refused = h
-        .client
-        .call_rpc("config/identity/add", Some(&json!({ "name": "alpha" })))
-        .await
-        .expect_err("a held names lock");
-
-    assert!(matches!(
-        refused,
-        FrontDoorClientError::Rpc { status: 503, .. }
-    ));
+    let lend = json!({ "surface": "web-search", "lender": "gamma" });
+    for (procedure, input) in [
+        ("config/identity/add", json!({ "name": "alpha" })),
+        ("config/identity/use", json!({ "name": "beta" })),
+        ("config/pool/use", json!({ "name": "both" })),
+        (
+            "config/identity/set",
+            json!({ "name": "beta", "toolLogin": [lend] }),
+        ),
+        (
+            "config/identity/set",
+            json!({ "name": "beta", "clearToolLogin": ["web-search"] }),
+        ),
+    ] {
+        let refused = h
+            .client
+            .call_rpc(procedure, Some(&input))
+            .await
+            .expect_err(procedure);
+        assert!(
+            matches!(refused, FrontDoorClientError::Rpc { status: 503, .. }),
+            "{procedure}: {refused:?}"
+        );
+    }
+    assert!(!Path::new(&h.paths.active_identity_file).exists());
     assert!(!Path::new(&h.paths.identities_dir).join("alpha").exists());
     h.close().await;
 }

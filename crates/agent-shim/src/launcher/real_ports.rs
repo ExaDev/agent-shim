@@ -1647,6 +1647,24 @@ pub fn with_identity_names_lock<T>(
     Ok(done)
 }
 
+/// Runs `work` while this process holds the identity names lock, so that no identity it names is removed, renamed or given to another meanwhile.
+///
+/// # Errors
+///
+/// Returns [`IdentityLockError`] when the lock stays held or its file cannot be used.
+pub fn holding_identity_names<T>(
+    paths: &LayoutPaths,
+    work: impl FnOnce() -> T,
+) -> Result<T, IdentityLockError> {
+    let farm_fs = RealFarmFs::new();
+    let token = next_token();
+    with_identity_names_lock(
+        paths,
+        &real_identity_names_lock_ports(&farm_fs, &token),
+        work,
+    )
+}
+
 // ---------------------------------------------------------------------------
 // Provider reachability background probes
 // ---------------------------------------------------------------------------
