@@ -652,6 +652,8 @@ impl TestHttpsDoor {
                     }))
                 })
             }),
+            model_targets: None,
+            home: String::new(),
             pool_pick: Arc::new(|_pool, _dir| Ok(None)),
             session_list: Arc::new(|_id, _all| {
                 Ok(vec![AgentTreeSessionItem {

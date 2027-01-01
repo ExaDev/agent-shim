@@ -38,6 +38,7 @@ pub mod replacement;
 pub mod request_scan;
 mod rest_query;
 pub mod route;
+pub mod route_targets;
 pub mod runtime;
 pub mod selector_state;
 mod shared_work;

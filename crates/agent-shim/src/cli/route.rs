@@ -1,30 +1,18 @@
 //! CLI handlers for `agent-shim route <list|set|remove>`.
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
-use std::path::PathBuf;
 use std::sync::Arc;
 
-use agent_shim_core::families::{FAMILY_PREFIX, Family, build_families, family_named};
-use agent_shim_core::models::IdentityAssertions;
-use agent_shim_core::paths::LayoutPaths;
-use agent_shim_core::selectors::{Lookup, SelectorPorts, Target};
-use agent_shim_core::stores::identities::list_identities;
 use agent_shim_core::stores::models::read_models;
-use agent_shim_core::stores::pools::read_pools;
-use agent_shim_core::stores::profiles::list_profiles;
-use agent_shim_core::stores::providers::list_provider_names;
 use agent_shim_core::stores::route_overrides::{
-    OverrideNames, RouteOverrideScope, describe_scope, json_quoted, override_key_of,
-    override_scope_problem, override_target_problem, read_route_overrides,
-    read_route_overrides_for_repair, require_named_scope, stored_override_keys,
-    with_route_override, write_route_overrides,
+    RouteOverrideScope, describe_scope, override_key_of, read_route_overrides,
+    read_route_overrides_for_repair, stored_override_keys, with_route_override,
+    write_route_overrides,
 };
-use agent_shim_door::provider_route::{
-    CachingCatalogueModels, LocalStateFault, ProviderLookup, ProviderReads, SelectorStateLookup,
+use agent_shim_door::route_targets::{
+    ConfigTargetPorts, SetOverrideError, TargetSources, set_route_override,
 };
-use agent_shim_door::selector_state::ConfigSelectorState;
-use agent_shim_door::state::{DoorFs, RealDoorFs};
+use agent_shim_door::state::RealDoorFs;
 use serde_json::{Map, Value, json};
 
 use crate::launcher::provider::target_refs_real;
@@ -87,280 +75,40 @@ fn parse_scope(parsed: &Parsed) -> Result<RouteOverrideScope, CliError> {
     Ok(RouteOverrideScope::Global)
 }
 
-pub(crate) struct CliSelectorPorts {
-    /// Whether the facts a running session supplies are taken as a running session supplies them (`staticSelectorPorts`): a class on the Anthropic route has an id, the selected identity is another login, and a pool whose members are all refused still names its first member. What a check made outside any session reads; `model explain` reads the live ones.
-    static_view: bool,
-    paths: LayoutPaths,
-    state: ConfigSelectorState,
-    reads: ProviderReads,
-    families: Vec<Family>,
+/// Where the CLI checks a target: this machine's configuration and what its providers offer now.
+fn target_sources(ctx: &CliContext<'_>) -> TargetSources {
+    let home = resolve_home_dir(&ctx.env);
+    TargetSources {
+        fs: Arc::new(RealDoorFs),
+        paths: ctx.paths.clone(),
+        now_ms: Arc::new(now_epoch_ms),
+        offered: target_refs_real(&ctx.paths, &ctx.env, &home),
+        home,
+    }
+}
+
+/// The ports an override's target is checked with, as a session on `route_provider` would see them.
+pub(crate) fn override_target_ports(
+    ctx: &CliContext<'_>,
     route_provider: Option<String>,
+    models: Option<&Value>,
+) -> ConfigTargetPorts {
+    ConfigTargetPorts::for_override(target_sources(ctx), route_provider, models)
 }
 
-impl CliSelectorPorts {
-    /// The ports an override's target is checked with (`routeTargetPorts`): the CLI's, as a session on `route_provider` would see them.
-    pub(crate) fn new(
-        ctx: &CliContext<'_>,
-        route_provider: Option<String>,
-        models: Option<&Value>,
-    ) -> Self {
-        Self::build(ctx, route_provider, models, true)
-    }
-
-    /// The ports as the CLI reads them, with no session running (`cliSelectorPorts`).
-    pub(crate) fn for_cli(
-        ctx: &CliContext<'_>,
-        route_provider: Option<String>,
-        models: Option<&Value>,
-    ) -> Self {
-        Self::build(ctx, route_provider, models, false)
-    }
-
-    fn build(
-        ctx: &CliContext<'_>,
-        route_provider: Option<String>,
-        models: Option<&Value>,
-        static_view: bool,
-    ) -> Self {
-        let door_fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
-        let cat = Arc::new(CachingCatalogueModels::new(
-            Arc::clone(&door_fs),
-            PathBuf::from(&ctx.paths.catalogue_dir),
-        ));
-        let models_clone = models.cloned();
-        let reads = ProviderReads::new(
-            door_fs,
-            ctx.paths.clone(),
-            Arc::new(move |_| Ok(models_clone.clone())),
-            Some(cat),
-        );
-
-        let home = resolve_home_dir(&ctx.env);
-        let refs = target_refs_real(&ctx.paths, &ctx.env, &home);
-        let assertions = IdentityAssertions {
-            same: models
-                .and_then(|m| m.get("same"))
-                .and_then(Value::as_array)
-                .map(|groups| {
-                    groups
-                        .iter()
-                        .filter_map(|g| {
-                            g.as_array().map(|arr| {
-                                arr.iter()
-                                    .filter_map(Value::as_str)
-                                    .map(str::to_owned)
-                                    .collect()
-                            })
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
-            distinct: models
-                .and_then(|m| m.get("distinct"))
-                .and_then(Value::as_array)
-                .map(|pairs| {
-                    pairs
-                        .iter()
-                        .filter_map(|p| {
-                            let arr = p.as_array()?;
-                            Some((
-                                arr.first()?.as_str()?.to_owned(),
-                                arr.get(1)?.as_str()?.to_owned(),
-                            ))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
-        };
-        let fam_settings: Vec<(String, Value)> = models
-            .and_then(|m| m.get("families"))
-            .and_then(Value::as_object)
-            .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
-            .unwrap_or_default();
-        let families = build_families(&refs, &assertions, &fam_settings);
-
-        Self {
-            static_view,
-            paths: ctx.paths.clone(),
-            state: ConfigSelectorState {
-                fs: Arc::new(RealConfigFs),
-                paths: ctx.paths.clone(),
-                now_ms: Arc::new(now_epoch_ms),
-                home,
-            },
-            reads,
-            families,
-            route_provider,
-        }
-    }
-}
-
-/// A read that failed for the moment, in the words a check made by hand reports it in.
-fn unread(fault: &LocalStateFault) -> String {
-    format!("it cannot be read ({})", fault.detail())
-}
-
-impl SelectorPorts for CliSelectorPorts {
-    fn profile(&self, name: &str) -> Lookup<Option<String>> {
-        self.state
-            .profile(name)
-            .unwrap_or_else(|fault| Lookup::Invalid(unread(&fault)))
-    }
-
-    fn identity(&self, name: &str) -> Lookup<Option<String>> {
-        self.state
-            .identity(name)
-            .unwrap_or_else(|fault| Lookup::Invalid(unread(&fault)))
-    }
-
-    fn pool(&self, name: &str) -> Lookup<()> {
-        self.state
-            .pool(name)
-            .unwrap_or_else(|fault| Lookup::Invalid(unread(&fault)))
-    }
-
-    fn pool_pick(&self, name: &str) -> Result<String, String> {
-        let live = self
-            .state
-            .pool_pick(name)
-            .unwrap_or_else(|fault| Err(unread(&fault)));
-        if !self.static_view || live.is_ok() {
-            return live;
-        }
-        // A refusal is the moment's ranking: a check outside any session takes the pool to pick its first member.
-        let first_member = read_pools(&RealConfigFs, &self.paths, &is_time_zone)
-            .ok()
-            .and_then(|pools| pools.get(name).cloned())
-            .and_then(|pool| pool.get("identities").and_then(Value::as_array).cloned())
-            .and_then(|members| members.into_iter().next())
-            .and_then(|member| match member {
-                Value::String(identity) => Some(identity),
-                other => other
-                    .get("identity")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
-            });
-        first_member.map_or(live, Ok)
-    }
-
-    fn provider(&self, name: &str) -> Lookup<()> {
-        match self.reads.lookup_provider(name) {
-            Ok(ProviderLookup::Found(_)) => Lookup::Found(()),
-            Ok(ProviderLookup::Invalid(r)) => Lookup::Invalid(r),
-            Ok(ProviderLookup::Absent) | Err(_) => Lookup::Absent,
-        }
-    }
-
-    fn provider_target(&self, provider: &str, target: &Target) -> Result<String, String> {
-        self.reads
-            .selector_target(provider, target, None)
-            .unwrap_or_else(|fault| Err(unread(&fault)))
-    }
-
-    fn family(&self, key: &str) -> bool {
-        family_named(&self.families, &format!("{FAMILY_PREFIX}{key}")).is_some()
-    }
-
-    fn same_login(&self, identity: &str, session_identity_id: &str) -> Result<bool, String> {
-        if self.static_view {
-            return Ok(false);
-        }
-        self.state
-            .same_login(identity, session_identity_id)
-            .unwrap_or_else(|fault| Err(unread(&fault)))
-    }
-
-    fn claude_name_of(&self, tier: &str) -> Option<String> {
-        self.static_view.then(|| format!("claude-{tier}"))
-    }
-
-    fn route_provider(&self) -> Option<String> {
-        self.route_provider.clone()
-    }
+/// The ports as `model explain` reads them, with no session running.
+pub(crate) fn live_target_ports(
+    ctx: &CliContext<'_>,
+    route_provider: Option<String>,
+    models: Option<&Value>,
+) -> ConfigTargetPorts {
+    ConfigTargetPorts::live(target_sources(ctx), route_provider, models)
 }
 
 pub(crate) fn load_models(ctx: &CliContext<'_>) -> Option<Value> {
     read_models(&RealConfigFs, &ctx.paths, &is_time_zone)
         .ok()
         .flatten()
-}
-
-/// The names the checks of `route set` read: what is defined in the configuration now.
-fn override_names<'a>(
-    ctx: &CliContext<'_>,
-    models: Option<&Value>,
-    family: &'a dyn Fn(&str) -> bool,
-) -> Result<OverrideNames<'a>, CliError> {
-    let providers: BTreeSet<String> = list_provider_names(
-        &RealConfigFs,
-        PathBuf::from(&ctx.paths.providers_dir).as_path(),
-    )?
-    .into_iter()
-    .collect();
-    let identities: BTreeSet<String> = list_identities(&RealConfigFs, &ctx.paths, &is_time_zone)?
-        .into_iter()
-        .map(|e| e.name)
-        .collect();
-    let profiles: BTreeSet<String> = list_profiles(&RealConfigFs, &ctx.paths, &mut |_, _| {})?
-        .into_iter()
-        .map(|entry| entry.name)
-        .collect();
-    let pools: BTreeSet<String> = read_pools(&RealConfigFs, &ctx.paths, &is_time_zone)?
-        .keys()
-        .cloned()
-        .collect();
-    let virtual_models: BTreeSet<String> = models
-        .and_then(|m| m.get("virtual"))
-        .and_then(Value::as_object)
-        .map(|m| m.keys().cloned().collect())
-        .unwrap_or_default();
-    Ok(OverrideNames {
-        providers,
-        identities,
-        profiles,
-        pools,
-        virtual_models,
-        family,
-    })
-}
-
-/// Sets one override after checking it against the configuration as the door would route it (`setRouteOverride`).
-///
-/// # Errors
-///
-/// Returns a usage error for a scope or target the configuration does not define, and the store's faults.
-pub(crate) fn set_route_override(
-    ctx: &CliContext<'_>,
-    scope: &RouteOverrideScope,
-    model: &str,
-    target: &str,
-) -> Result<Value, CliError> {
-    require_named_scope(scope)?;
-    let models = read_models(&RealConfigFs, &ctx.paths, &is_time_zone)?;
-    let route_provider = match scope {
-        RouteOverrideScope::Provider(p) => Some(p.clone()),
-        _ => None,
-    };
-    let ports = CliSelectorPorts::new(ctx, route_provider, models.as_ref());
-    let family_fn = |key: &str| ports.family(key);
-    let names = override_names(ctx, models.as_ref(), &family_fn)?;
-    if let Some(problem) = override_scope_problem(scope, &names) {
-        return Err(CliError::Usage(format!(
-            "Cannot set an override {}: {problem}.",
-            describe_scope(scope)
-        )));
-    }
-    if let Some(problem) = override_target_problem(target, &names, Some(&ports)) {
-        return Err(CliError::Usage(format!(
-            "Cannot route {} to {}: {problem}.",
-            json_quoted(model),
-            json_quoted(target)
-        )));
-    }
-    let current = read_route_overrides(&RealConfigFs, &ctx.paths)?;
-    let updated = with_route_override(&current, scope, model, Some(target))?;
-    write_route_overrides(&RealConfigFs, &ctx.paths, &updated, pid(), &next_token())?;
-    Ok(updated)
 }
 
 fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
@@ -376,7 +124,18 @@ fn cmd_set(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         .map(String::as_str)
         .ok_or_else(|| CliError::Usage("Missing required argument <target>.".to_owned()))?;
     let scope = parse_scope(parsed)?;
-    set_route_override(ctx, &scope, model, target)?;
+    set_route_override(
+        target_sources(ctx),
+        &scope,
+        model,
+        target,
+        pid(),
+        &next_token(),
+    )
+    .map_err(|error| match error {
+        SetOverrideError::Refused(message) => CliError::Usage(message),
+        SetOverrideError::Store(error) => error.into(),
+    })?;
 
     // The report names the key as stored, the lower-case spelling a request is matched by.
     let stored = override_key_of(model);

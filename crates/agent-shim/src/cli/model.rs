@@ -40,7 +40,7 @@ use super::format::{
     CliContext, MutationAction, MutationReport, confirm_removal, print_json, report_mutation,
 };
 use super::parsers::is_time_zone;
-use super::route::{CliSelectorPorts, load_models};
+use super::route::{live_target_ports, load_models};
 
 const CLAUDE_TIERS: [&str; 4] = ["fable", "opus", "sonnet", "haiku"];
 const SELECTION_MODES: [&str; 8] = [
@@ -251,7 +251,7 @@ fn explain_override(
     };
 
     let models = load_models(ctx);
-    let ports = CliSelectorPorts::for_cli(ctx, provider.map(str::to_owned), models.as_ref());
+    let ports = live_target_ports(ctx, provider.map(str::to_owned), models.as_ref());
     let sess_id = session_identity_id_of(ctx, identity)?;
     let expanded = expand_selector_name(&winner.target, &ports, sess_id.as_deref());
 
@@ -592,7 +592,7 @@ fn cmd_explain(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError
 
     if !matches!(parse_selector_name(name), SelectorParsed::NotSelector) {
         let models = load_models(ctx);
-        let ports = CliSelectorPorts::for_cli(ctx, provider.map(str::to_owned), models.as_ref());
+        let ports = live_target_ports(ctx, provider.map(str::to_owned), models.as_ref());
         let sess_id = session_identity_id_of(ctx, identity)?;
         let expansion = expand_selector_name(name, &ports, sess_id.as_deref());
         let explained = match expansion {

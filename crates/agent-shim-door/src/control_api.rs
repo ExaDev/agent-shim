@@ -50,28 +50,26 @@ use agent_shim_core::stores::directory_rules::{
 };
 use agent_shim_core::stores::identities::{
     IdentityCredentialChange, REMOVED_STATE, add_identity, identity_cache_key, identity_directory,
-    identity_exists, identity_id_of, identity_not_found, list_identities, read_identity,
-    remove_identity, set_allow_ambient_credential, set_default_config_profile,
-    set_identity_anchors, set_identity_credential, set_identity_label, set_identity_provider,
-    set_tool_login, use_identity,
+    identity_exists, identity_id_of, identity_not_found, read_identity, remove_identity,
+    set_allow_ambient_credential, set_default_config_profile, set_identity_anchors,
+    set_identity_credential, set_identity_label, set_identity_provider, set_tool_login,
+    use_identity,
 };
+use agent_shim_core::stores::patch_global_config;
 use agent_shim_core::stores::pools::{
     PoolChange, PoolPolicy, add_pool, change_pool, read_pools, remove_pool, require_pool,
 };
 use agent_shim_core::stores::profiles::{
-    ProfileChange, StatuslineChange, add_profile, apply_profile_change, list_profile_names,
-    read_profile, remove_profile, require_profile_exists, set_profile_metadata,
+    ProfileChange, StatuslineChange, add_profile, apply_profile_change, read_profile,
+    remove_profile, require_profile_exists, set_profile_metadata,
 };
 use agent_shim_core::stores::providers::{
-    add_provider, list_provider_names, provider_exists, read_provider, remove_provider,
-    update_provider,
+    add_provider, provider_exists, read_provider, remove_provider, update_provider,
 };
 use agent_shim_core::stores::route_overrides::{
-    OverrideNames, RouteOverrideScope, override_key_of, override_scope_problem,
-    override_target_problem, read_route_overrides, read_route_overrides_for_repair,
-    with_route_override, write_route_overrides,
+    RouteOverrideScope, override_key_of, read_route_overrides_for_repair, with_route_override,
+    write_route_overrides,
 };
-use agent_shim_core::stores::{patch_global_config, read_global_config};
 use agent_shim_core::usage::ANTHROPIC_PROVIDER;
 use agent_shim_core::usage::rate_limit::QuotaWindow;
 use agent_shim_core::usage::resets::collect_resets;
@@ -98,9 +96,10 @@ use crate::headroom_routing::{
 };
 use crate::keepers::read_headroom_state;
 use crate::listeners::{PrePipelineHandler, PrePipelineSurface};
-use crate::provider_route::DoorConfigFs;
+use crate::provider_route::{DoorConfigFs, ModelTargetsFn};
 use crate::rc_self_host::DoorFarmFs;
 use crate::rest_query;
+use crate::route_targets::{SetOverrideError, TargetSources, set_route_override};
 use crate::state::{
     DoorFs, FrontDoorState, list_draining_front_doors, list_front_door_sessions,
     read_front_door_state,
@@ -1876,6 +1875,10 @@ pub struct DoorApiDeps {
             + Send
             + Sync,
     >,
+    /// Every target the defined providers offer, which a model family is built from.
+    pub model_targets: Option<ModelTargetsFn>,
+    /// The directory a pool named by an override's target is ranked for.
+    pub home: String,
     pub pool_pick: Arc<dyn Fn(&str, &str) -> Result<Option<Value>, String> + Send + Sync>,
     pub session_list: Arc<
         dyn Fn(Option<&str>, Option<bool>) -> Result<Vec<AgentTreeSessionItem>, String>
@@ -2111,15 +2114,6 @@ fn parse_route_scope(scope_val: &Value) -> Result<RouteOverrideScope, DoorApiErr
         other => Err(DoorApiError::bad_request(format!(
             "unknown route scope kind \"{other}\""
         ))),
-    }
-}
-
-fn describe_route_scope(scope: &RouteOverrideScope) -> String {
-    match scope {
-        RouteOverrideScope::Global => "globally".to_owned(),
-        RouteOverrideScope::Provider(n)
-        | RouteOverrideScope::Identity(n)
-        | RouteOverrideScope::Session(n) => format!("for {} \"{n}\"", scope.kind()),
     }
 }
 
@@ -3285,94 +3279,25 @@ async fn run_config_procedure(
                 .and_then(Value::as_str)
                 .ok_or_else(|| DoorApiError::bad_request("missing target"))?;
 
-            let providers: BTreeSet<String> =
-                list_provider_names(&fs, Path::new(&paths.providers_dir))
-                    .map_err(map_store_error)?
-                    .into_iter()
-                    .collect();
-            let identities: BTreeSet<String> = list_identities(&fs, paths, tz_check())
-                .map_err(map_store_error)?
-                .into_iter()
-                .map(|entry| entry.name)
-                .collect();
-            let profiles: BTreeSet<String> = list_profile_names(&fs, paths)
-                .map_err(map_store_error)?
-                .into_iter()
-                .collect();
-            let pools: BTreeSet<String> = read_pools(&fs, paths, tz_check())
-                .map_err(map_store_error)?
-                .keys()
-                .cloned()
-                .collect();
-            let global = read_global_config(&fs, paths, tz_check())
-                .map_err(map_store_error)?
-                .map(|o| o.value);
-            let models_val = global.as_ref().and_then(|g| g.get("models"));
-            let virtual_models: BTreeSet<String> = models_val
-                .and_then(|m| m.get("virtual"))
-                .and_then(Value::as_object)
-                .map(|m| m.keys().cloned().collect())
-                .unwrap_or_default();
-
-            let mut targets = Vec::new();
-            for p_name in &providers {
-                if let Ok(Some(prov)) = read_provider(&fs, paths, p_name, parse_url_fn()) {
-                    if let Some(arr) = prov.get("pickerModels").and_then(Value::as_array) {
-                        for entry in arr {
-                            if let Some(m) = entry.get("model").and_then(Value::as_str) {
-                                targets.push(format!("{p_name}/{m}"));
-                            }
-                        }
-                    }
-                    if let Some(codex_models) = prov
-                        .get("codex")
-                        .and_then(|c| c.get("models"))
-                        .and_then(Value::as_object)
-                    {
-                        for m in codex_models.values().filter_map(Value::as_str) {
-                            targets.push(format!("{p_name}/{m}"));
-                        }
-                    }
+            let offered = match &deps.model_targets {
+                Some(targets) => {
+                    targets().map_err(|fault| DoorApiError::service_unavailable(fault.detail()))?
                 }
-            }
-            let assertions = agent_shim_core::models::IdentityAssertions::default();
-            let settings: Vec<(String, Value)> = models_val
-                .and_then(|m| m.get("families"))
-                .and_then(Value::as_object)
-                .map(|map| map.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
-                .unwrap_or_default();
-            let built_families =
-                agent_shim_core::families::build_families(&targets, &assertions, &settings);
-            let family_fn = |key: &str| {
-                agent_shim_core::families::family_named(
-                    &built_families,
-                    &format!("{}{key}", agent_shim_core::families::FAMILY_PREFIX),
-                )
-                .is_some()
+                None => Vec::new(),
             };
-            let names = OverrideNames {
-                providers,
-                identities,
-                profiles,
-                pools,
-                virtual_models,
-                family: &family_fn,
+            let sources = TargetSources {
+                fs: Arc::clone(&deps.fs),
+                paths: paths.clone(),
+                now_ms: Arc::clone(&deps.now_ms),
+                home: deps.home.clone(),
+                offered,
             };
-            if let Some(problem) = override_scope_problem(&scope, &names) {
-                return Err(DoorApiError::bad_request(format!(
-                    "Cannot set an override {}: {problem}.",
-                    describe_route_scope(&scope)
-                )));
-            }
-            if let Some(problem) = override_target_problem(target, &names, None) {
-                return Err(DoorApiError::bad_request(format!(
-                    "Cannot route {model:?} to {target:?}: {problem}."
-                )));
-            }
-            let current = read_route_overrides(&fs, paths).map_err(map_store_error)?;
-            let next = with_route_override(&current, &scope, model, Some(target))
-                .map_err(map_store_error)?;
-            write_route_overrides(&fs, paths, &next, pid, &tok).map_err(map_store_error)?;
+            set_route_override(sources, &scope, model, target, pid, &tok).map_err(|error| {
+                match error {
+                    SetOverrideError::Refused(message) => DoorApiError::bad_request(message),
+                    SetOverrideError::Store(error) => map_store_error(error),
+                }
+            })?;
             let stored = override_key_of(model);
             Ok(json!({
                 "action": "updated",

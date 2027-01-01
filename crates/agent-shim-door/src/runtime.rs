@@ -2441,6 +2441,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
                 })
             })
         }),
+        model_targets: hooks.model_targets.clone(),
+        home: home_dir.to_string_lossy().into_owned(),
         pool_pick: {
             let f = Arc::clone(&fs);
             let p = paths.clone();

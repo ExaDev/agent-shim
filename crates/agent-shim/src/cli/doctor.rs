@@ -78,7 +78,7 @@ use crate::parse::Parsed;
 use super::error::{CliError, EXIT_FAILURE};
 use super::format::{CliContext, print_json};
 use super::parsers::is_time_zone;
-use super::route::CliSelectorPorts;
+use super::route::override_target_ports;
 use super::shim::resolve_own_executable_path;
 
 const MAX_FORWARDING_SCRIPT_BYTES: u64 = 8192;
@@ -836,7 +836,7 @@ pub fn collect_doctor_report(
     let front_door = ports.uid.map(read_front_door).transpose()?;
 
     let make_selector_ports = |route_provider: Option<&str>| -> Box<dyn SelectorPorts> {
-        Box::new(CliSelectorPorts::new(
+        Box::new(override_target_ports(
             ctx,
             route_provider.map(str::to_owned),
             models.as_ref(),

@@ -10,6 +10,7 @@ use agent_shim_core::agents::read::{SessionAgentTree, SessionSummary};
 use agent_shim_core::agents::sessions::SessionView;
 use agent_shim_core::check_report::{AmbientCredentialGuardResult, CheckReport, CredentialReport};
 use agent_shim_core::doctor::report::DoctorReport;
+use agent_shim_core::families::family_key_of;
 use agent_shim_core::identity_rename::journal::name_rename_record_file;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::resolve::decide::EntryFacts;
@@ -770,6 +771,8 @@ impl TestDoorHarness {
                     }))
                 })
             }),
+            model_targets: Some(Arc::new(|| Ok(vec!["custom/glm-5.3".to_owned()]))),
+            home: temp.path.to_string_lossy().into_owned(),
             pool_pick: Arc::new(|pool, dir| {
                 if pool == "main" {
                     Ok(Some(json!({
@@ -1363,9 +1366,6 @@ async fn identity_remove_refuses_while_a_launch_holds_the_resync_lock() {
     h.close().await;
 }
 
-#[tokio::test]
-async fn identity_add_waits_its_turn_behind_the_names_lock() {
-    let h = TestDoorHarness::start("add-names-lock", 64).await;
 /// A Keychain that notes whether the identity names lock was held when an entry was deleted from it.
 struct LockWatchingKeychain {
     lock: PathBuf,
@@ -1416,6 +1416,9 @@ async fn a_removed_identitys_id_is_free_only_once_its_keychain_entry_is_gone() {
     h.close().await;
 }
 
+#[tokio::test]
+async fn identity_add_waits_its_turn_behind_the_names_lock() {
+    let h = TestDoorHarness::start("add-names-lock", 64).await;
     std::fs::create_dir_all(&h.paths.root).expect("create the root");
     let record = json!({
         "identity": "identity-names",
@@ -2738,6 +2741,7 @@ async fn a_rule_names_what_exists_and_a_route_goes_where_it_can() {
 
     let global = json!({"kind": "global"});
     let route = |scope: &Value, model: &str, target: &str| json!({"scope": scope, "model": model, "target": target});
+    let family = format!("auto/family:{}", family_key_of("glm-5.3"));
     for (scope, model, target, shown) in [
         (&global, "opus", "z/glm-5.3", "global"),
         (
@@ -2746,6 +2750,7 @@ async fn a_rule_names_what_exists_and_a_route_goes_where_it_can() {
             "z/air",
             "session:abc",
         ),
+        (&global, "sonnet", family.as_str(), "global"),
     ] {
         let stored = json!({"scope": shown, "model": model.to_lowercase(), "target": target});
         let input = route(scope, model, target);
@@ -2755,6 +2760,9 @@ async fn a_rule_names_what_exists_and_a_route_goes_where_it_can() {
     for refused in [
         route(&global, "opus", "nowhere/glm"),
         route(&ghost, "opus", "z/glm"),
+        // Provider `z` is defined and has no default model, so the door can route nothing there by its name alone.
+        route(&global, "opus", "auto/z"),
+        route(&global, "opus", "auto/family:unknown"),
         route(&global, "z/opus", "z/glm"),
     ] {
         config(&h, "route/set", refused, BAD_REQUEST).await;

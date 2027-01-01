@@ -410,6 +410,8 @@ async fn live_rc_runtime_wires_end_to_end_over_loopback_tls_orpc() {
         resolve_launch: Arc::new(|_, _, _| {
             Box::pin(async { Err(DoorApiError::internal_error("unused")) })
         }),
+        model_targets: None,
+        home: String::new(),
         pool_pick: Arc::new(|_, _| Ok(None)),
         session_list: Arc::new(|_, _| Ok(Vec::new())),
         session_show: Arc::new(|_, _| Err("unused".to_owned())),
