@@ -1849,10 +1849,14 @@ pub fn remove_identity(
     Ok(id)
 }
 
+/// A directory's revision and entries: a coarse clock can leave the revision as it was, and a directory put in another's place can hold the same entries.
+type DirectoryRead = (Option<String>, Vec<String>);
+
 /// Revision-cached reader of an identity's `name` by storage `id` for hot frontdoor usage logging.
 pub struct IdentityNameReader {
     cached: BTreeMap<String, (String, String)>, // id -> (revision, name)
-    absent: BTreeMap<String, (Vec<String>, Option<String>)>,
+    /// For each id with no file of its own, the identities directory it was looked for in and the name found.
+    absent: BTreeMap<String, (DirectoryRead, Option<String>)>,
     pub reads: usize,
     pub resolves: usize,
 }
@@ -1903,14 +1907,15 @@ impl IdentityNameReader {
                 .list_dir(directory)
                 .map_err(|error| io_error_with_code(directory, fs, error))?
                 .unwrap_or_default();
-            if let Some((kept_entries, kept_name)) = self.absent.get(id)
-                && *kept_entries == entries
+            let read = (fs.file_revision(directory).ok().flatten(), entries);
+            if let Some((kept_read, kept_name)) = self.absent.get(id)
+                && *kept_read == read
             {
                 return Ok(kept_name.clone());
             }
             self.resolves += 1;
             let name = identity_name_of(fs, paths, id);
-            self.absent.insert(id.to_owned(), (entries, name.clone()));
+            self.absent.insert(id.to_owned(), (read, name.clone()));
             return Ok(name);
         }
         self.absent.remove(id);
