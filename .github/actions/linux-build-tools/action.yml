@@ -1,0 +1,14 @@
+name: Linux build tools
+description: Installs in a bare Ubuntu container what building the binary needs - a C toolchain, rustup without a toolchain of its own, jq and git. Requires checkout.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update -qq
+        apt-get install --yes -qq --no-install-recommends build-essential ca-certificates curl git jq >/dev/null
+        curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none
+        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"

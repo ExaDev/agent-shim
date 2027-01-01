@@ -205,12 +205,15 @@ jobs:
     if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
     needs: [semantic-release]
     runs-on: ubuntu-latest
+    # The oldest distribution the binary is to start on: it needs at least the C library it is linked against, and the version check that follows the build runs it here.
+    container: ubuntu:22.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
 
+      - uses: ./.github/actions/linux-build-tools
       - uses: ./.github/actions/native-binary
         with:
           output: dist/agent-shim-linux-x64
@@ -228,12 +231,15 @@ jobs:
     if: always() && (github.event_name == 'pull_request' || needs.semantic-release.outputs.published == 'true')
     needs: [semantic-release]
     runs-on: ubuntu-24.04-arm
+    # The oldest distribution the binary is to start on: it needs at least the C library it is linked against, and the version check that follows the build runs it here.
+    container: ubuntu:22.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
 
+      - uses: ./.github/actions/linux-build-tools
       - uses: ./.github/actions/native-binary
         with:
           output: dist/agent-shim-linux-arm64

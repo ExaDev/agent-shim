@@ -8,6 +8,8 @@ Every channel installs `agent-shim`, a native binary, and none of them installs 
 | Linux x64 and arm64 | yes | yes | yes | no |
 | Windows x64 and arm64 | no | no | yes | yes |
 
+The Linux binary needs glibc 2.35 or later (Ubuntu 22.04, Debian 12), on every channel. Distributions built on musl, such as Alpine, are not supported.
+
 ## install.sh (macOS and Linux)
 
 ```bash

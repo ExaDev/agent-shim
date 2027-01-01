@@ -10,7 +10,7 @@ A merge made with the workflow token starts no push run, so the dependency auto-
 
 A push made by a workflow starts no new run, so building and publishing are later jobs of the release run, gated on its outputs. They check out `main`, which holds the release commit.
 
-Each platform (macOS, Linux and Windows, on arm64 and x64) is built natively on a runner of that platform, and a smoke-test job per platform runs the built binary. The builds and smoke tests also run on every pull request. Nothing is published unless all of them pass.
+Each platform (macOS, Linux and Windows, on arm64 and x64) is built natively on a runner of that platform, and a smoke-test job per platform runs the built binary. The Linux binaries are built in a container of the oldest distribution they are to start on, whose C library is the oldest they then need. The builds and smoke tests also run on every pull request. Nothing is published unless all of them pass.
 
 - **GitHub Release**: the binaries with their checksums, the Windows archives, `install.sh` and the schemas, each schema's `$id` stamped with this release's own URL. A schema an editor refers to stays at the version it was written against, unlike the installer, which wants the newest release.
 - **npm**: `xtask dist-npm` writes, from the built binaries, one package per platform holding the binary and the wrapper packages that depend on all of them at the exact version. Nothing of this is committed. The platform packages are published before the wrappers. npmjs.com uses OIDC trusted publishing, which is registered per package on npmjs.com, so a new package name needs its first publish and its registration done by a maintainer.
