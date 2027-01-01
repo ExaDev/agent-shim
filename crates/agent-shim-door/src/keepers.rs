@@ -921,7 +921,9 @@ impl CatalogueFetch for UpstreamCatalogueFetch {
             let status = resp.status;
             let located = Some(resp.headers.contains_key("location"));
             let raw = read_body_capped(resp, CATALOGUE_BODY_LIMIT_BYTES).await?;
-            let body = serde_json::from_slice(&raw).unwrap_or(Value::Null);
+            // Some servers open a JSON body with a byte order mark, which is no part of the JSON.
+            let text = raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&raw);
+            let body = serde_json::from_slice(text).unwrap_or(Value::Null);
             Ok(CatalogueFetchResponse {
                 status,
                 body,

@@ -88,6 +88,8 @@ impl DoorFs for Files {
 struct Lists {
     during: Hook,
     refused: Mutex<Vec<String>>,
+    /// The status and body to answer with instead of a list.
+    instead: Mutex<Option<(u16, Value)>>,
     asked: Mutex<Vec<(String, BTreeMap<String, String>)>>,
 }
 
@@ -105,6 +107,13 @@ impl CatalogueFetch for Lists {
                 refused.iter().any(|token| sent.ends_with(token))
             });
             self.asked.lock().unwrap().push((url.to_owned(), headers));
+            if let Some((status, body)) = self.instead.lock().unwrap().clone() {
+                return Ok(CatalogueFetchResponse {
+                    status,
+                    body,
+                    located: Some(false),
+                });
+            }
             Ok(CatalogueFetchResponse {
                 status: if refused { HTTP_UNAUTHORIZED } else { 200 },
                 body: json!({
@@ -495,5 +504,76 @@ async fn a_codex_list_needs_the_version_of_the_codex_command() {
     assert_eq!(world.refresh("c").await.unwrap_err(), unavailable);
     world.codex_command("not codex-cli 1.2.3");
     assert_eq!(world.refresh("c").await.unwrap_err(), unavailable);
+    assert!(world.lists.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn an_answer_that_lists_nothing_leaves_the_stored_list_in_place() {
+    let world = World::new("no-list");
+    let definition = world.http("https://one.example");
+    world.provider("c", &json!({ "kind": "codex", "displayName": "C", "credential": { "sources": [{ "literal": "placeholder" }] }, "codex": { "login": "chatgpt-sign-in" } }));
+    world.refresh("h").await.unwrap();
+    world.refresh("c").await.unwrap();
+    let list = catalogue_cache_path(&world.paths.catalogue_dir, "c", owner_key());
+    let stored = World::read(&list);
+    assert!(stored.is_some());
+    for (answer, refusal) in [
+        (
+            (500, Value::Null),
+            "Codex model catalogue returned HTTP 500",
+        ),
+        (
+            (200, json!({ "error": "not a model list" })),
+            "invalid Codex model catalogue: models must be an array",
+        ),
+    ] {
+        *world.lists.instead.lock().unwrap() = Some(answer);
+        world.refresh("h").await.unwrap_err();
+        assert_eq!(world.listed(&definition), ["served"]);
+        assert_eq!(world.refresh("c").await.unwrap_err(), refusal);
+        assert_eq!(World::read(&list), stored);
+    }
+}
+
+#[tokio::test]
+async fn a_codex_list_is_not_stored_without_its_binding() {
+    let world = World::new("no-binding");
+    world.provider("c", &json!({ "kind": "codex", "displayName": "C", "credential": { "sources": [{ "literal": "placeholder" }] }, "codex": { "login": "chatgpt-sign-in" } }));
+    let directory = &world.paths.catalogue_dir;
+    // A directory where the binding goes refuses its write, whoever runs the test.
+    let binding = catalogue_binding_path(directory, "c", owner_key());
+    std::fs::create_dir_all(Path::new(&binding).join("in-the-way")).unwrap();
+    world.refresh("c").await.unwrap_err();
+    let list = catalogue_cache_path(directory, "c", owner_key());
+    assert_eq!(World::read(&list), None);
+}
+
+#[tokio::test]
+async fn a_provider_with_no_list_or_no_credential_is_refused_before_any_request() {
+    let world = World::new("refused");
+    let block = json!({ "sources": [{ "env": "TOKEN" }] });
+    world.provider(
+        "plain",
+        &json!({ "displayName": "P", "baseUrl": "https://a.example", "credential": block }),
+    );
+    world.provider("router", &json!({ "kind": "router", "displayName": "R" }));
+    world.provider("unset", &json!({ "displayName": "U", "baseUrl": "https://a.example", "credential": block, "catalogue": { "tier": "sonnet" } }));
+    for (name, refusal) in [
+        ("missing", "no provider named \"missing\""),
+        (
+            "plain",
+            "provider \"plain\" has no catalogue configured: set one with `agent-shim provider set plain --catalogue-tier <tier>`",
+        ),
+        (
+            "router",
+            "provider \"router\" has no catalogue configured: set one with `agent-shim provider set router --catalogue-tier <tier>`",
+        ),
+        (
+            "unset",
+            "provider unset has no usable credential: env TOKEN is unset or empty",
+        ),
+    ] {
+        assert_eq!(world.refresh(name).await.unwrap_err(), refusal);
+    }
     assert!(world.lists.asked.lock().unwrap().is_empty());
 }
