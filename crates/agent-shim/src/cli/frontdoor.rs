@@ -184,7 +184,7 @@ fn account_moves_hook(ctx: &CliContext<'_>) -> AccountMovesFn {
                         &RealConfigFs,
                         &paths,
                         &mut running_among,
-                        &|name| identity_id_of(&RealConfigFs, &paths, name).ok().flatten(),
+                        &|name| identity_id_of(&RealConfigFs, &paths, name),
                         &now_epoch_ms,
                         &session_id,
                         &to,
@@ -232,7 +232,7 @@ fn refresh_pool_usage_hook(ctx: &CliContext<'_>) -> RefreshPoolUsageFn {
                 }
             };
             let names: Vec<String> = pools.keys().cloned().collect();
-            let id_of = |name: &str| identity_id_of(&RealConfigFs, &paths, name).ok().flatten();
+            let id_of = |name: &str| identity_id_of(&RealConfigFs, &paths, name);
             let members = |identities: &[String]| {
                 load_pool_members(
                     &RealConfigFs,
@@ -244,7 +244,9 @@ fn refresh_pool_usage_hook(ctx: &CliContext<'_>) -> RefreshPoolUsageFn {
                 )
             };
             let refresh = refresh_stale_pool_members(&names, &pools, &members, &refresher);
-            refresh.await;
+            if let Err(error) = refresh.await {
+                log(&format!("pool usage refresh failed: {error}"));
+            }
         })
     })
 }

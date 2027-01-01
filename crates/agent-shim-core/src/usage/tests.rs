@@ -649,7 +649,7 @@ fn rank_pool_scoring_feasibility_sticky_policy_and_graph_picking() {
     ]);
     let fs = MemoryConfigFs::new();
     let paths = LayoutPaths::build("/tmp/pool-test");
-    let id_of = |s: &str| Some(s.to_owned());
+    let id_of = |s: &str| Ok(Some(s.to_owned()));
     let prov_none = |_: &str| ProviderResolution::ClaudeAccount;
     let err = rank_pool_graph(&super::pool_pick::RankPoolGraphInput {
         fs: &fs,
@@ -948,11 +948,13 @@ fn resets_handled_stamps_and_usage_store_log_and_snapshots() {
     let seg_path = Path::new(&paths.usage_log_dir).join(segment_name(&segment_day(T0_MS), 101));
     fs.append_private(&seg_path, "{corrupt\n{\"partial\":true")
         .expect("append");
-    let log_read = read_usage_log(&fs, Path::new(&paths.usage_log_dir), None);
+    let log_read = read_usage_log(&fs, Path::new(&paths.usage_log_dir), None).unwrap();
     assert_eq!(log_read.records.len(), 1);
     assert_eq!(log_read.invalid_lines, 1);
     assert_eq!(
-        read_recent_usage_records(&fs, Path::new(&paths.usage_log_dir), 1).len(),
+        read_recent_usage_records(&fs, Path::new(&paths.usage_log_dir), 1)
+            .unwrap()
+            .len(),
         1
     );
     let summary = summarise_usage(&log_read.records);

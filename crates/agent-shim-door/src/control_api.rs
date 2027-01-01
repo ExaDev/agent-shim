@@ -2427,6 +2427,7 @@ async fn run_config_procedure(
             }
             let logged_ids: BTreeSet<String> =
                 read_usage_log(&fs, Path::new(&paths.usage_log_dir), None)
+                    .map_err(map_store_error)?
                     .records
                     .into_iter()
                     .filter_map(|r| r.identity)

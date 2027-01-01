@@ -12,6 +12,7 @@ use agent_shim_core::path_join::join_path;
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::shape::is_instant;
 use agent_shim_core::system_fault::SystemFault;
+use agent_shim_core::usage::pool_pick::IdentityIdOf;
 use agent_shim_core::usage::windows::UsageRecord;
 use serde_json::{Map, Value, json};
 
@@ -633,7 +634,7 @@ pub async fn request_account_move<Fs, F, Fut>(
     config_fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     running_among: &mut F,
-    id_of: &dyn Fn(&str) -> Option<String>,
+    id_of: &IdentityIdOf<'_>,
     now_ms: &dyn Fn() -> f64,
     session_id: &str,
     to: &str,
@@ -655,7 +656,7 @@ where
     {
         return Ok(false);
     }
-    let Some(to_id) = id_of(to) else {
+    let Some(to_id) = id_of(to)? else {
         return Ok(false);
     };
     let Some(at) = iso_of(now_ms()) else {

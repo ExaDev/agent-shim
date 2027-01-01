@@ -578,11 +578,7 @@ fn cmd_pick(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
         Path::new(&ctx.paths.usage_picks_file),
         &cwd_str,
     );
-    let id_of = |member: &str| {
-        identity_id_of(&RealConfigFs, &ctx.paths, member)
-            .ok()
-            .flatten()
-    };
+    let id_of = |member: &str| identity_id_of(&RealConfigFs, &ctx.paths, member);
     let now_ms = now_epoch_ms();
 
     let graph = rank_pool_graph(&RankPoolGraphInput {

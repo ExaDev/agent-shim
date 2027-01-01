@@ -238,11 +238,7 @@ impl ConfigSelectorState {
             Path::new(&self.paths.usage_picks_file),
             &self.home,
         );
-        let id_of = |member: &str| {
-            identity_id_of(&*self.fs, &self.paths, member)
-                .ok()
-                .flatten()
-        };
+        let id_of = |member: &str| identity_id_of(&*self.fs, &self.paths, member);
         let graph = rank_pool_graph(&RankPoolGraphInput {
             fs: &*self.fs,
             paths: &self.paths,

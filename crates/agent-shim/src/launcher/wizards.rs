@@ -251,12 +251,16 @@ fn rename_err(error: IdentityRenameError) -> LaunchError {
 }
 
 /// The ids the usage log has records of, which no new identity is given.
-fn logged_identity_ids(fs: &dyn ConfigFs, paths: &LayoutPaths) -> BTreeSet<String> {
-    read_usage_log(fs, Path::new(&paths.usage_log_dir), None)
+fn logged_identity_ids(
+    fs: &dyn ConfigFs,
+    paths: &LayoutPaths,
+) -> Result<BTreeSet<String>, LaunchError> {
+    Ok(read_usage_log(fs, Path::new(&paths.usage_log_dir), None)
+        .map_err(store_err)?
         .records
         .into_iter()
         .filter_map(|record| record.identity)
-        .collect()
+        .collect())
 }
 
 /// Checks that a new identity can be made as a person asks for one, before anything is asked or written, and gives the id it is to be stored under: no unfinished rename holds the name or the id, no identity has the name, the name has the shape a new one is given, nothing is filed under the id (the Keychain's cached credentials included), and, unless `keep_keychain_login` says it is wanted, the Keychain holds no Claude Code login filed for the directory.
@@ -281,7 +285,7 @@ pub fn require_identity_addable(
         )));
     }
     require_new_identity_name(name).map_err(store_err)?;
-    let logged = logged_identity_ids(fs, paths);
+    let logged = logged_identity_ids(fs, paths)?;
     // The search for a free id takes a yes or no, so a Keychain that cannot be asked is kept aside and ends the check.
     let unasked: RefCell<Option<LaunchError>> = RefCell::new(None);
     let cached = |owner: &str| {
@@ -327,7 +331,7 @@ pub fn add_identity_locked(
         remove_settled_name_renames(fs, paths)
             .map_err(|error| LaunchError::refused(error.to_string()))?;
         guard_identity_add_name(fs, paths, name).map_err(rename_err)?;
-        let logged = logged_identity_ids(fs, paths);
+        let logged = logged_identity_ids(fs, paths)?;
         add_identity(
             fs,
             paths,

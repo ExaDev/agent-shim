@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use crate::config_parse::split_url;
-use crate::config_store::{ConfigFs, FsEntryKind, MemoryConfigFs};
+use crate::config_store::{ConfigFs, ConfigStoreError, FsEntryKind, MemoryConfigFs};
 use crate::legacy::LEGACY_FARM_MANIFEST_FILENAME;
 use crate::path_join::normalise;
 use crate::paths::LayoutPaths;
@@ -256,11 +256,15 @@ struct MockUsageLog {
 }
 
 impl UsageLogPort for MockUsageLog {
-    fn logged_identity_ids(&self) -> BTreeSet<String> {
-        self.logged.borrow().clone()
+    fn logged_identity_ids(&self) -> Result<BTreeSet<String>, ConfigStoreError> {
+        Ok(self.logged.borrow().clone())
     }
-    fn has_recent_anthropic_usage(&self, identity_id: &str, _since_ms: u64) -> bool {
-        self.recent_anthropic.borrow().contains(identity_id)
+    fn has_recent_anthropic_usage(
+        &self,
+        identity_id: &str,
+        _since_ms: u64,
+    ) -> Result<bool, ConfigStoreError> {
+        Ok(self.recent_anthropic.borrow().contains(identity_id))
     }
 }
 

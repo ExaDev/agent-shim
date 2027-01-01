@@ -79,8 +79,13 @@ pub fn is_router_provider(definition: &Value) -> bool {
 }
 
 /// Resolves the canonical provider name from CLI flag, cascade `launch.provider`, or identity `provider`.
-#[must_use]
-pub fn pick_provider_name(params: &ProviderNamingParams<'_>) -> Option<String> {
+///
+/// # Errors
+///
+/// Returns the store error of the former names when they decide the answer and cannot be read.
+pub fn pick_provider_name(
+    params: &ProviderNamingParams<'_>,
+) -> Result<Option<String>, ConfigStoreError> {
     let cascade_owned = params
         .cascade
         .and_then(|c| cascade_provider_name(c, params.identity_provider));
@@ -102,7 +107,9 @@ pub fn pick_provider_name(params: &ProviderNamingParams<'_>) -> Option<String> {
 pub fn select_provider(
     params: &ProviderNamingParams<'_>,
 ) -> Result<Option<SelectedProvider>, LaunchError> {
-    let Some(name) = pick_provider_name(params) else {
+    let Some(name) =
+        pick_provider_name(params).map_err(|error| LaunchError::Store(error.to_string()))?
+    else {
         return Ok(None);
     };
     let definition = match read_provider(params.fs, params.paths, &name, &parse_url) {

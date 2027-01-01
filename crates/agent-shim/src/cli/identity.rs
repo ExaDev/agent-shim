@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use agent_shim_core::check_report::without_injected;
 use agent_shim_core::codex_core::identity::codex_categories;
 use agent_shim_core::config_parse::is_valid_identity_label;
+use agent_shim_core::config_store::ConfigStoreError;
 use agent_shim_core::credentials::cache::{
     CacheMergeOutcome, CredentialCacheConfig, CredentialCachePort as _,
     CredentialCacheStore as CoreCacheStore, parse_cached_credential, serialised_for,
@@ -174,12 +175,14 @@ fn identity_write_view(identity: &Value) -> Value {
     Value::Object(out)
 }
 
-fn collect_logged_ids(paths: &LayoutPaths) -> BTreeSet<String> {
-    read_usage_log(&RealConfigFs, Path::new(&paths.usage_log_dir), None)
-        .records
-        .into_iter()
-        .filter_map(|r| r.identity)
-        .collect()
+fn collect_logged_ids(paths: &LayoutPaths) -> Result<BTreeSet<String>, ConfigStoreError> {
+    Ok(
+        read_usage_log(&RealConfigFs, Path::new(&paths.usage_log_dir), None)?
+            .records
+            .into_iter()
+            .filter_map(|r| r.identity)
+            .collect(),
+    )
 }
 
 fn cmd_add(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
@@ -713,8 +716,8 @@ fn require_provider_exists(paths: &LayoutPaths, name: &str) -> Result<(), CliErr
     let canonical = canonical_provider_name(
         name,
         &|candidate| provider_exists(&RealConfigFs, paths, candidate).unwrap_or(false),
-        &|| read_provider_aliases(&RealConfigFs, paths).unwrap_or_default(),
-    );
+        &|| read_provider_aliases(&RealConfigFs, paths),
+    )?;
     if provider_exists(&RealConfigFs, paths, &canonical)? {
         Ok(())
     } else {
@@ -1636,19 +1639,24 @@ struct RealUsageLogPort<'a> {
 }
 
 impl UsageLogPort for RealUsageLogPort<'_> {
-    fn logged_identity_ids(&self) -> BTreeSet<String> {
+    fn logged_identity_ids(&self) -> Result<BTreeSet<String>, ConfigStoreError> {
         collect_logged_ids(self.paths)
     }
 
-    fn has_recent_anthropic_usage(&self, identity_id: &str, since_ms: u64) -> bool {
+    fn has_recent_anthropic_usage(
+        &self,
+        identity_id: &str,
+        since_ms: u64,
+    ) -> Result<bool, ConfigStoreError> {
         let log = read_usage_log(
             &RealConfigFs,
             Path::new(&self.paths.usage_log_dir),
             Some(since_ms as f64),
-        );
-        log.records
+        )?;
+        Ok(log
+            .records
             .iter()
-            .any(|r| r.identity.as_deref() == Some(identity_id) && r.provider == "anthropic")
+            .any(|r| r.identity.as_deref() == Some(identity_id) && r.provider == "anthropic"))
     }
 }
 

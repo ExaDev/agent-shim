@@ -680,7 +680,7 @@ pub fn resolve_member_provider(
     match read_provider(params.fs, params.paths, &candidate, params.parse_url) {
         Ok(Some(_)) => Ok(MemberProviderOutcome::Selected(Some(candidate))),
         Ok(None) => {
-            let aliases = read_provider_aliases(params.fs, params.paths).unwrap_or_default();
+            let aliases = read_provider_aliases(params.fs, params.paths)?;
             Ok(MemberProviderOutcome::Selected(Some(
                 aliases.get(&candidate).cloned().unwrap_or(candidate),
             )))

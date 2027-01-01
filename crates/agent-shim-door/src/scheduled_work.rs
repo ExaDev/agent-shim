@@ -213,7 +213,7 @@ pub fn resolve_job_identity(
         .iter()
         .filter_map(|(name, pool)| Some((name.clone(), PoolDefinition::from_json(pool)?)))
         .collect();
-    let id_of = |member: &str| identity_id_of(fs, paths, member).ok().flatten();
+    let id_of = |member: &str| identity_id_of(fs, paths, member);
     let graph = rank_pool_graph(&RankPoolGraphInput {
         fs,
         paths,

@@ -134,13 +134,13 @@ fn pool_context(
     resuming: bool,
     now_ms: f64,
     reason_hint_fn: &dyn Fn(PickerSelection) -> Option<PickerReason>,
-) -> Option<PickerContext> {
+) -> Result<Option<PickerContext>, LaunchError> {
     let (sticky, _) = read_sticky_pick(
         params.fs,
         Path::new(&params.paths.usage_picks_file),
         params.cwd,
     );
-    let id_of = |name: &str| identity_id_of(params.fs, params.paths, name).ok().flatten();
+    let id_of = |name: &str| identity_id_of(params.fs, params.paths, name);
     let ranking = rank_pool_graph(&RankPoolGraphInput {
         fs: params.fs,
         paths: params.paths,
@@ -154,28 +154,25 @@ fn pool_context(
         identity_id_of: &id_of,
         provider_of: params.provider_of,
     })
-    .map_or_else(
-        |_| agent_shim_core::usage::pick::PoolRanking {
-            candidates: Vec::new(),
-            pick: None,
-            earliest_return: None,
-            plan_return: None,
-            hold_for_return: None,
-            moved_off: None,
-        },
-        |g| g.ranking,
-    );
+    .map_err(|error| LaunchError::Io(error.to_string()))?
+    .ranking;
 
     let pick = ranking.pick.as_ref().map(|c| c.identity.clone());
     let mut named_set = BTreeSet::new();
     let mut named = Vec::new();
     for cand in &ranking.candidates {
-        if id_of(&cand.identity).is_some() && named_set.insert(cand.identity.clone()) {
+        if id_of(&cand.identity)
+            .map_err(|error| LaunchError::Io(error.to_string()))?
+            .is_some()
+            && named_set.insert(cand.identity.clone())
+        {
             named.push(cand.identity.clone());
         }
     }
     if let Some(ref s) = sticky
-        && id_of(&s.identity).is_some()
+        && id_of(&s.identity)
+            .map_err(|error| LaunchError::Io(error.to_string()))?
+            .is_some()
         && named_set.insert(s.identity.clone())
     {
         named.push(s.identity.clone());
@@ -187,7 +184,8 @@ fn pool_context(
         now_ms,
         &id_of,
         params.provider_of,
-    );
+    )
+    .map_err(|error| LaunchError::Io(error.to_string()))?;
     let changes = match (pick.as_deref(), sticky.as_ref()) {
         (Some(p), Some(s)) if s.identity != p => accounts_differ(&members, &s.identity, p),
         _ => false,
@@ -200,7 +198,9 @@ fn pool_context(
         PoolPickOutcome::KeepsAccount
     };
     let selection = PickerSelection::Pool { outcome };
-    let reason = reason_hint_fn(selection)?;
+    let Some(reason) = reason_hint_fn(selection) else {
+        return Ok(None);
+    };
 
     let entries = ranking
         .candidates
@@ -224,7 +224,7 @@ fn pool_context(
         })
         .collect();
 
-    Some(PickerContext {
+    Ok(Some(PickerContext {
         selection,
         entries,
         initial: pick.clone(),
@@ -232,7 +232,7 @@ fn pool_context(
         message: pool_message(reason, pool_name, pick.as_deref(), sticky.as_ref()),
         sticky,
         pool_name: Some(pool_name.to_owned()),
-    })
+    }))
 }
 
 fn identity_context(
@@ -240,8 +240,8 @@ fn identity_context(
     resuming: bool,
     now_ms: f64,
     reason_hint_fn: &dyn Fn(PickerSelection) -> Option<PickerReason>,
-) -> Option<PickerContext> {
-    let id_of = |name: &str| identity_id_of(params.fs, params.paths, name).ok().flatten();
+) -> Result<Option<PickerContext>, LaunchError> {
+    let id_of = |name: &str| identity_id_of(params.fs, params.paths, name);
     let members = load_pool_members(
         params.fs,
         params.paths,
@@ -249,7 +249,8 @@ fn identity_context(
         now_ms,
         &id_of,
         params.provider_of,
-    );
+    )
+    .map_err(|error| LaunchError::Io(error.to_string()))?;
     let ranking = rank_pool(&RankPoolInput {
         members: &members,
         now_ms,
@@ -270,7 +271,9 @@ fn identity_context(
         None => PickerSelection::None,
         Some(_) => PickerSelection::Identity { limited },
     };
-    let reason = reason_hint_fn(selection)?;
+    let Some(reason) = reason_hint_fn(selection) else {
+        return Ok(None);
+    };
 
     let mut entries: Vec<PromptOption> = ranking
         .candidates
@@ -326,7 +329,7 @@ fn identity_context(
         }
     };
 
-    Some(PickerContext {
+    Ok(Some(PickerContext {
         selection,
         entries,
         initial: params.decision.name.clone(),
@@ -334,7 +337,7 @@ fn identity_context(
         message,
         sticky: None,
         pool_name: None,
-    })
+    }))
 }
 
 /// Runs the interactive identity picker when `decide_picker` finds a reason to ask.
@@ -366,8 +369,8 @@ pub fn run_identity_picker(
     };
 
     let ctx = match params.decision.pool.as_deref() {
-        Some(pool_name) => pool_context(params, pool_name, resuming, now_ms, &decide),
-        None => identity_context(params, resuming, now_ms, &decide),
+        Some(pool_name) => pool_context(params, pool_name, resuming, now_ms, &decide)?,
+        None => identity_context(params, resuming, now_ms, &decide)?,
     };
     let Some(ctx) = ctx else {
         return Ok(PickerOutcome::Unchanged);

@@ -332,11 +332,7 @@ pub fn collect_check_report(
             Path::new(&ctx.paths.usage_picks_file),
             &target_dir,
         );
-        let id_of = |member: &str| {
-            identity_id_of(&RealConfigFs, &ctx.paths, member)
-                .ok()
-                .flatten()
-        };
+        let id_of = |member: &str| identity_id_of(&RealConfigFs, &ctx.paths, member);
         let graph = rank_pool_graph(&RankPoolGraphInput {
             fs: &RealConfigFs,
             paths: &ctx.paths,
@@ -472,7 +468,7 @@ pub fn collect_check_report(
                 definition,
             }),
             Ok(None) => {
-                let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths).unwrap_or_default();
+                let aliases = read_provider_aliases(&RealConfigFs, &ctx.paths)?;
                 let canonical = aliases.get(&named).cloned().unwrap_or(named);
                 match read_provider(&RealConfigFs, &ctx.paths, &canonical, &parse_url) {
                     Ok(Some(definition)) => Some(CheckProviderInput::Valid {

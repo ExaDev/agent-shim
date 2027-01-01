@@ -14,7 +14,8 @@ use crate::config_parse::{
 };
 use crate::config_schema::TimeZoneCheck;
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, format_json_pretty, in_order_of, write_text_file_atomic,
+    ConfigFs, ConfigStoreError, format_json_pretty, in_order_of, io_error_with_code,
+    write_text_file_atomic,
 };
 use crate::directory_rules::rename_identity_in_rules;
 use crate::legacy::LEGACY_FARM_MANIFEST_FILENAME;
@@ -320,8 +321,12 @@ impl SessionProbePort for NoopSessionProbe {
 
 /// Read-only usage log queries needed by `--move` target collision checks and notes.
 pub trait UsageLogPort {
-    fn logged_identity_ids(&self) -> BTreeSet<String>;
-    fn has_recent_anthropic_usage(&self, identity_id: &str, since_ms: u64) -> bool;
+    fn logged_identity_ids(&self) -> Result<BTreeSet<String>, ConfigStoreError>;
+    fn has_recent_anthropic_usage(
+        &self,
+        identity_id: &str,
+        since_ms: u64,
+    ) -> Result<bool, ConfigStoreError>;
 }
 
 /// No-op usage log query port reporting empty history.
@@ -329,12 +334,12 @@ pub trait UsageLogPort {
 pub struct NoopUsageLogPort;
 
 impl UsageLogPort for NoopUsageLogPort {
-    fn logged_identity_ids(&self) -> BTreeSet<String> {
-        BTreeSet::new()
+    fn logged_identity_ids(&self) -> Result<BTreeSet<String>, ConfigStoreError> {
+        Ok(BTreeSet::new())
     }
 
-    fn has_recent_anthropic_usage(&self, _identity_id: &str, _since_ms: u64) -> bool {
-        false
+    fn has_recent_anthropic_usage(&self, _: &str, _: u64) -> Result<bool, ConfigStoreError> {
+        Ok(false)
     }
 }
 
@@ -983,7 +988,7 @@ fn config_reference_steps<'a>(
     }
 
     for profile_name in list_profile_names(ports.fs, paths)? {
-        if let Ok(Some(profile)) = read_profile(ports.fs, paths, &profile_name)
+        if let Some(profile) = read_profile(ports.fs, paths, &profile_name)?
             && let Some(models_val) = profile.get("models")
             && let Some(next_models) = rename_account_model_refs(models_val, from, to)
         {
@@ -1531,7 +1536,7 @@ fn require_movable(
         });
     }
 
-    let logged_ids = ports.usage_log.logged_identity_ids();
+    let logged_ids = ports.usage_log.logged_identity_ids()?;
     let unasked: RefCell<Option<IdentityRenameError>> = RefCell::new(None);
     let kc_cache_probe = |owner: &str| {
         ports
@@ -1651,7 +1656,11 @@ fn credential_holder_steps<'a>(
     )?;
 
     let refuse_if_named = |file: &Path, detail: &str| -> Result<(), IdentityRenameError> {
-        if let Ok(Some(text)) = ports.fs.read_utf8(file)
+        let text = ports
+            .fs
+            .read_utf8(file)
+            .map_err(|error| io_error_with_code(file, ports.fs, error))?;
+        if let Some(text) = text
             && names_moved_path(&text, moved)
         {
             let rel = rel_path(paths, file);
@@ -2020,7 +2029,7 @@ fn plan_move<'a>(
     let window_start = ports.lock.now_ms().saturating_sub(FIVE_HOUR_WINDOW_MS);
     if ports
         .usage_log
-        .has_recent_anthropic_usage(from, window_start)
+        .has_recent_anthropic_usage(from, window_start)?
     {
         notes.push(format!(
             "Usage already logged for \"{from}\" in the last five hours stays filed under that id: the usage log is appended to by the running front door, so it is not rewritten. Until those hours pass, pool ranking has no burn rate or five-hour to seven-day ratio for \"{to}\" from them. Its quota windows come from its snapshot, which moved, and are unaffected."

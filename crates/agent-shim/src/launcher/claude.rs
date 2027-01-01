@@ -2461,7 +2461,9 @@ pub async fn run_claude(
             let stdio = StdioLogPort::detect();
             stdio.warn(line);
         });
-        refresh_launch_pool_usage(paths, argv, &env, &home, &cwd, log_warn).await;
+        refresh_launch_pool_usage(paths, argv, &env, &home, &cwd, log_warn)
+            .await
+            .map_err(|error| LaunchError::Store(error.to_string()))?;
     }
 
     let id_names = valid_identity_names(&fs, paths);
@@ -2510,7 +2512,9 @@ pub async fn run_claude(
             let stdio = StdioLogPort::detect();
             stdio.warn(line);
         });
-        refresh_launch_pool_usage(paths, argv, &env, &home, &cwd, log_warn).await;
+        refresh_launch_pool_usage(paths, argv, &env, &home, &cwd, log_warn)
+            .await
+            .map_err(|error| LaunchError::Store(error.to_string()))?;
     }
     let env = environment_after_probes(&env);
 

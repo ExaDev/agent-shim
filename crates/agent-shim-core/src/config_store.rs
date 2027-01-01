@@ -625,6 +625,20 @@ pub fn io_error_with_code(path: &Path, fs: &dyn ConfigFs, err: std::io::Error) -
     }
 }
 
+/// Removes `path`, one that is not there being as good as removed.
+///
+/// # Errors
+///
+/// Returns the store error of a file that is there and cannot be removed.
+pub fn remove_file_if_there(fs: &dyn ConfigFs, path: &Path) -> Result<(), ConfigStoreError> {
+    match fs.remove_file(path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+            Err(io_error_with_code(path, fs, error))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Bridges `&dyn ConfigFs` to `&dyn StoreFs` for [`write_text_atomic`].
 struct ConfigStoreFsAdapter<'a>(&'a dyn ConfigFs);
 

@@ -17,7 +17,7 @@ use agent_shim_core::stores::identities::identity_records;
 use agent_shim_core::usage::ANTHROPIC_PROVIDER;
 use agent_shim_core::usage::pool_pick::{PoolDefinition, record_sticky_pick};
 use agent_shim_core::usage::rate_limit::LimitKind;
-use agent_shim_core::usage::store::{UsageSnapshotError, read_usage_log, read_usage_snapshot};
+use agent_shim_core::usage::store::{read_usage_log, read_usage_snapshot};
 use agent_shim_door::keepers::refusal_reason;
 
 use crate::launcher::LogPort;
@@ -39,7 +39,7 @@ pub struct QuotaHit {
 ///
 /// # Errors
 ///
-/// Propagates [`UsageSnapshotError`] when the identity's snapshot file exists but is unreadable.
+/// Returns why the identity's snapshot or the usage log cannot be read.
 pub fn quota_hit_of(
     fs: &dyn FarmFs,
     paths: &LayoutPaths,
@@ -47,13 +47,15 @@ pub fn quota_hit_of(
     session_id: &str,
     since_ms: f64,
     now_ms: f64,
-) -> Result<Option<QuotaHit>, UsageSnapshotError> {
+) -> Result<Option<QuotaHit>, String> {
     let adapter = FarmConfigFsAdapter(fs);
-    let snapshot = read_usage_snapshot(&adapter, Path::new(&paths.usage_snapshots_dir), identity)?;
+    let snapshot = read_usage_snapshot(&adapter, Path::new(&paths.usage_snapshots_dir), identity)
+        .map_err(|error| error.to_string())?;
     let Some(reason) = refusal_reason(identity, snapshot.as_ref(), now_ms) else {
         return Ok(None);
     };
-    let read = read_usage_log(&adapter, Path::new(&paths.usage_log_dir), Some(since_ms));
+    let read = read_usage_log(&adapter, Path::new(&paths.usage_log_dir), Some(since_ms))
+        .map_err(|error| error.to_string())?;
     for record in read.records.into_iter().rev() {
         if record.session_id.as_deref() == Some(session_id)
             && record.identity.as_deref() == Some(identity)
@@ -173,6 +175,7 @@ pub fn create_mover(deps: Arc<MoverDeps>) -> MoverFn {
                 Some(cutoff) => {
                     let adapter = FarmConfigFsAdapter(&*deps.farm_fs);
                     read_usage_log(&adapter, Path::new(&deps.paths.usage_log_dir), Some(cutoff))
+                        .map_err(|error| error.to_string())?
                         .records
                 }
             };

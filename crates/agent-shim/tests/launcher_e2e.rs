@@ -1739,7 +1739,7 @@ fn claude_pool_pick_sticky_wait_retry_and_refresh_stale() {
         &["team".to_owned()],
         &pools_json,
         &|ids| {
-            let id_of_fn = |n: &str| identity_id_of(&cfg_fs, &root.paths, n).ok().flatten();
+            let id_of_fn = |n: &str| identity_id_of(&cfg_fs, &root.paths, n);
             let prov_of = |n: &str| {
                 if n == "gamma" {
                     ProviderResolution::Provider("custom".to_owned())
@@ -1757,7 +1757,8 @@ fn claude_pool_pick_sticky_wait_retry_and_refresh_stale() {
             )
         },
         &refresher,
-    ));
+    ))
+    .unwrap();
 
     assert_eq!(probed.lock().unwrap().as_slice(), &["alpha".to_owned()]);
     let updated_alpha = read_usage_snapshot(

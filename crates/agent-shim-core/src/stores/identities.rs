@@ -9,7 +9,8 @@ use crate::config_parse::parse_identity;
 use crate::config_schema::{TimeZoneCheck, is_pool_name};
 use crate::config_store::{
     ConfigFs, ConfigStoreError, FsEntryKind, format_json_pretty, in_order_of, io_error_with_code,
-    patch_json_fields, read_json_file, write_json_file_atomic, write_text_atomic,
+    patch_json_fields, read_json_file, remove_file_if_there, write_json_file_atomic,
+    write_text_atomic,
 };
 use crate::identity_records::{
     IdentityRecord, NameRead, RecordsFault, RecordsPort, duplicate_identity_names,
@@ -1880,20 +1881,23 @@ pub fn remove_identity(
         .join(cache_file_name_for(&identity_cache_key(&id)));
     for file in id_keyed_files(paths, &id) {
         if file != cache_file {
-            let _ = fs.remove_file(&file);
+            remove_file_if_there(fs, &file)?;
         }
     }
-    if let Ok(Some(text)) = fs.read_utf8(&cache_file)
+    let cached = fs
+        .read_utf8(&cache_file)
+        .map_err(|error| io_error_with_code(&cache_file, fs, error))?;
+    if let Some(text) = cached
         && let Ok(val) = serde_json::from_str::<Value>(&text)
     {
         let owner = val.get("owner").and_then(Value::as_str);
         if owner.is_none() || owner == Some(identity_cache_key(&id).as_str()) {
-            let _ = fs.remove_file(&cache_file);
+            remove_file_if_there(fs, &cache_file)?;
         }
     }
     if read_active_identity(fs, paths)?.as_deref() == Some(name) {
         let active_path = Path::new(&paths.active_identity_file);
-        let _ = fs.remove_file(active_path);
+        remove_file_if_there(fs, active_path)?;
     }
 
     for listing in list_identities(fs, paths, is_time_zone)? {

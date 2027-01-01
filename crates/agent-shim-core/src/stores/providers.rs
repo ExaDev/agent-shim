@@ -10,9 +10,9 @@ use crate::config_parse::{UrlParser, parse_provider};
 use crate::config_read::array_index;
 use crate::config_schema::TimeZoneCheck;
 use crate::config_store::{
-    ConfigFs, ConfigStoreError, IgnoredKeys, config_fault_of, in_order_of, note_ignored_keys,
-    read_json_file, read_raw_json, restore_ignored_keys, strip_unknown_keys_and_parse,
-    write_json_file_atomic,
+    ConfigFs, ConfigStoreError, IgnoredKeys, config_fault_of, in_order_of, io_error_with_code,
+    note_ignored_keys, read_json_file, read_raw_json, remove_file_if_there, restore_ignored_keys,
+    strip_unknown_keys_and_parse, write_json_file_atomic,
 };
 use crate::model_refs::map_model_refs;
 use crate::names::{
@@ -376,12 +376,15 @@ pub fn remove_provider(
         message: err.to_string(),
     })?;
     let cache_path = provider_cache_file_path(paths, name);
-    if let Ok(Some(text)) = fs.read_utf8(&cache_path)
+    let cached = fs
+        .read_utf8(&cache_path)
+        .map_err(|error| io_error_with_code(&cache_path, fs, error))?;
+    if let Some(text) = cached
         && let Ok(val) = serde_json::from_str::<Value>(&text)
     {
         let owner = val.get("owner").and_then(Value::as_str);
         if owner.is_none() || owner == Some(provider_cache_key(name).as_str()) {
-            let _ = fs.remove_file(&cache_path);
+            remove_file_if_there(fs, &cache_path)?;
         }
     }
     Ok(())
@@ -471,18 +474,22 @@ fn write_aliases_in_order(
 }
 
 /// Resolves `name` via defined provider predicate first, falling back to `aliases`.
+///
+/// # Errors
+///
+/// Returns the fault of `aliases`, which is asked only for a name no provider has.
 pub fn canonical_provider_name(
     name: &str,
     defined: &dyn Fn(&str) -> bool,
-    aliases: &dyn Fn() -> BTreeMap<String, String>,
-) -> String {
+    aliases: &dyn Fn() -> Result<BTreeMap<String, String>, ConfigStoreError>,
+) -> Result<String, ConfigStoreError> {
     if defined(name) {
-        return name.to_owned();
+        return Ok(name.to_owned());
     }
-    aliases()
+    Ok(aliases()?
         .get(name)
         .cloned()
-        .unwrap_or_else(|| name.to_owned())
+        .unwrap_or_else(|| name.to_owned()))
 }
 
 /// Computes the next aliases after provider `from` is renamed to `to`, keeping the order of the ones already recorded and adding a new one last.
@@ -813,7 +820,10 @@ pub fn rename_provider(
 }
 
 /// Resolves the canonical provider name from CLI override, cascade `launch.provider`, or identity `provider`.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the store error of the former names when they decide the answer and cannot be read.
 pub fn selected_provider_name(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
@@ -821,12 +831,15 @@ pub fn selected_provider_name(
     cascade_provider: Option<&str>,
     identity_provider: Option<&str>,
     parse_url: UrlParser<'_>,
-) -> Option<String> {
-    let named = cli_provider
+) -> Result<Option<String>, ConfigStoreError> {
+    let Some(named) = cli_provider
         .filter(|s| !s.is_empty())
         .or(cascade_provider)
-        .or(identity_provider)?;
-    Some(canonical_provider_name(
+        .or(identity_provider)
+    else {
+        return Ok(None);
+    };
+    canonical_provider_name(
         named,
         &|candidate| {
             read_provider(fs, paths, candidate, parse_url)
@@ -834,6 +847,7 @@ pub fn selected_provider_name(
                 .flatten()
                 .is_some()
         },
-        &|| read_provider_aliases(fs, paths).unwrap_or_default(),
-    ))
+        &|| read_provider_aliases(fs, paths),
+    )
+    .map(Some)
 }

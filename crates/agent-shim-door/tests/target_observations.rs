@@ -43,7 +43,7 @@ fn a_restarted_door_ranks_a_target_by_its_history_and_what_finishes_after() {
     .unwrap();
     let fs: Arc<dyn DoorFs> = Arc::new(RealDoorFs);
 
-    let store = TargetObservationStore::seed(&fs, &paths);
+    let store = TargetObservationStore::seed(&fs, &paths, &|line| panic!("{line}"));
 
     let seen = store.observation("z/glm-5.3").expect("the target was seen");
     assert_eq!(
@@ -58,6 +58,7 @@ fn a_restarted_door_ranks_a_target_by_its_history_and_what_finishes_after() {
         PathBuf::from(&paths.usage_log_dir).as_path(),
         1,
     )
+    .unwrap()
     .remove(0);
     aborted.outcome = RequestOutcome::Aborted;
     store.observe(&aborted);

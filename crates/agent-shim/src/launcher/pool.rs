@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use agent_shim_claude_print::{PROBE_LAUNCH_FLAGS, probe_usage};
 use agent_shim_core::claude_print_protocol::CLAUDE_AGENT_SDK_VERSION;
-use agent_shim_core::config_store::ConfigFs;
+use agent_shim_core::config_store::{ConfigFs, ConfigStoreError};
 use agent_shim_core::iso_time::iso_of;
 use agent_shim_core::launcher_core::argv::{ProviderArg, parse_launcher_argv};
 use agent_shim_core::launcher_core::identity::{
@@ -173,7 +173,7 @@ pub fn resolve_pool_launch(
     }
 
     let mut warned = BTreeSet::new();
-    let id_of = |name: &str| identity_id_of(params.fs, params.paths, name).ok().flatten();
+    let id_of = |name: &str| identity_id_of(params.fs, params.paths, name);
 
     loop {
         let now_ms = (params.now_ms)();
@@ -291,13 +291,24 @@ pub fn resolve_pool_launch(
     }
 }
 
+/// Loads the recorded usage of the identities named.
+pub type LoadMembersFn<'a> = dyn Fn(&[String]) -> Result<Vec<PoolMember>, ConfigStoreError> + 'a;
+
+/// The members whose launches spend their Claude account, whose usage a probe can refresh.
+fn refreshed_on_claude(members: Vec<PoolMember>) -> Vec<PoolMember> {
+    members
+        .into_iter()
+        .filter(|member| member.provider.is_none() && member.provider_error.is_none())
+        .collect()
+}
+
 /// Refreshes Anthropic rate-limit windows for stale subscription members across `pool_names`.
 pub fn refresh_stale_pool_members<'a>(
     pool_names: &[String],
     pools: &Map<String, Value>,
-    load_members: &dyn Fn(&[String]) -> Vec<PoolMember>,
+    load_members: &LoadMembersFn<'_>,
     refresher: &'a AnthropicUsageRefresher,
-) -> impl std::future::Future<Output = ()> + Send + 'a {
+) -> impl std::future::Future<Output = Result<(), ConfigStoreError>> + Send + 'a {
     let mut unique = Vec::new();
     let mut seen = BTreeSet::new();
     for pool_name in pool_names {
@@ -307,18 +318,17 @@ pub fn refresh_stale_pool_members<'a>(
             }
         }
     }
-    let members: Vec<PoolMember> = if unique.is_empty() {
-        Vec::new()
+    let members = if unique.is_empty() {
+        Ok(Vec::new())
     } else {
-        load_members(&unique)
-            .into_iter()
-            .filter(|m| m.provider.is_none() && m.provider_error.is_none())
-            .collect()
+        load_members(&unique).map(refreshed_on_claude)
     };
     async move {
+        let members = members?;
         if !members.is_empty() {
             refresher.refresh_stale(&members).await;
         }
+        Ok(())
     }
 }
 
@@ -432,12 +442,13 @@ pub fn refresh_pools(
     pool_names: &[String],
     provider_of: Option<&dyn Fn(&str) -> ProviderResolution>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
-) -> impl std::future::Future<Output = ()> + Send + 'static {
-    let maybe_work = if pool_names.is_empty() {
-        None
-    } else {
+) -> impl std::future::Future<Output = Result<(), ConfigStoreError>> + Send + 'static {
+    let work = || {
+        if pool_names.is_empty() {
+            return Ok(None);
+        }
         let fs = RealConfigFs;
-        let pools = read_pools(&fs, paths, &is_time_zone).unwrap_or_default();
+        let pools = read_pools(&fs, paths, &is_time_zone)?;
         let refresher = real_anthropic_usage_refresher(
             paths.clone(),
             cwd.to_owned(),
@@ -445,7 +456,7 @@ pub fn refresh_pools(
             home.to_owned(),
             log,
         );
-        let id_of = |name: &str| identity_id_of(&fs, paths, name).ok().flatten();
+        let id_of = |name: &str| identity_id_of(&fs, paths, name);
         let mut unique = Vec::new();
         let mut seen = BTreeSet::new();
         for pool_name in pool_names {
@@ -456,20 +467,24 @@ pub fn refresh_pools(
             }
         }
         if unique.is_empty() {
-            None
-        } else {
-            let members: Vec<PoolMember> =
-                load_pool_members(&fs, paths, &unique, now_epoch_ms(), &id_of, provider_of)
-                    .into_iter()
-                    .filter(|m| m.provider.is_none() && m.provider_error.is_none())
-                    .collect();
-            (!members.is_empty()).then_some((refresher, members))
+            return Ok(None);
         }
+        let members = refreshed_on_claude(load_pool_members(
+            &fs,
+            paths,
+            &unique,
+            now_epoch_ms(),
+            &id_of,
+            provider_of,
+        )?);
+        Ok((!members.is_empty()).then_some((refresher, members)))
     };
+    let work: Result<_, ConfigStoreError> = work();
     async move {
-        if let Some((refresher, members)) = maybe_work {
+        if let Some((refresher, members)) = work? {
             refresher.refresh_stale(&members).await;
         }
+        Ok(())
     }
 }
 
@@ -512,6 +527,10 @@ pub fn pool_selected_by_launch(
 }
 
 /// Refreshes stale usage for whichever pool a launch with `(argv, env, cwd)` selects.
+///
+/// # Errors
+///
+/// Returns the store error of the pools or the usage log when they cannot be read.
 pub async fn refresh_launch_pool_usage(
     paths: &LayoutPaths,
     argv: &[String],
@@ -519,9 +538,9 @@ pub async fn refresh_launch_pool_usage(
     home: &str,
     cwd: &str,
     log: Arc<dyn Fn(&str) + Send + Sync>,
-) {
+) -> Result<(), ConfigStoreError> {
     let Some(pool) = pool_selected_by_launch(&RealConfigFs, paths, argv, env, home, cwd) else {
-        return;
+        return Ok(());
     };
     let fs = RealConfigFs;
     let parsed = parse_launcher_argv(argv).ok();
@@ -565,7 +584,7 @@ pub async fn refresh_launch_pool_usage(
         dir_profile,
         global_default_profile,
     );
-    refresh_pools(paths, cwd, env, home, &[pool], Some(resolver.as_ref()), log).await;
+    refresh_pools(paths, cwd, env, home, &[pool], Some(resolver.as_ref()), log).await
 }
 
 /// Ensures `load_profile_source` helper remains accessible for cross-module callers.

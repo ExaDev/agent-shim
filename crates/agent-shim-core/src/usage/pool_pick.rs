@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
-use crate::config_store::ConfigFs;
+use crate::config_store::{ConfigFs, ConfigStoreError};
 use crate::iso_time::{iso_of, parse_iso_ms};
 use crate::paths::LayoutPaths;
 use crate::pools::{pool_member_identity, pool_name_of};
@@ -40,6 +40,15 @@ impl fmt::Display for PoolGraphError {
         }
     }
 }
+
+impl From<ConfigStoreError> for PoolGraphError {
+    fn from(error: ConfigStoreError) -> Self {
+        Self::Io(error.to_string())
+    }
+}
+
+/// The id the identity a name reaches is stored under, none when there is none, or why that cannot be told.
+pub type IdentityIdOf<'a> = dyn Fn(&str) -> Result<Option<String>, ConfigStoreError> + 'a;
 
 /// Resolution result for which provider an identity's launch uses.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -78,29 +87,32 @@ impl PoolDefinition {
 }
 
 /// Loads snapshots, account metadata, and 5h-window usage log records for `identities`.
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the store error of a usage log that cannot be read.
 pub fn load_pool_members(
     fs: &dyn ConfigFs,
     paths: &LayoutPaths,
     identities: &[String],
     now_ms: f64,
-    id_of: &dyn Fn(&str) -> Option<String>,
+    id_of: &IdentityIdOf<'_>,
     provider_of: Option<&dyn Fn(&str) -> ProviderResolution>,
-) -> Vec<PoolMember> {
+) -> Result<Vec<PoolMember>, ConfigStoreError> {
     #[allow(clippy::cast_precision_loss)]
     let window_start_ms = now_ms - (FIVE_HOUR_WINDOW_MS as f64);
-    let log = read_usage_log(fs, Path::new(&paths.usage_log_dir), Some(window_start_ms));
+    let log = read_usage_log(fs, Path::new(&paths.usage_log_dir), Some(window_start_ms))?;
     let snapshots_dir = Path::new(&paths.usage_snapshots_dir);
     let identities_dir = Path::new(&paths.identities_dir);
 
     identities
         .iter()
         .map(|identity| {
-            let Some(id) = id_of(identity) else {
-                return PoolMember {
+            let Some(id) = id_of(identity)? else {
+                return Ok(PoolMember {
                     identity: identity.clone(),
                     ..PoolMember::default()
-                };
+                });
             };
             let (provider, provider_error) = match provider_of.map(|f| f(identity)) {
                 None | Some(ProviderResolution::ClaudeAccount) => (None, None),
@@ -124,7 +136,7 @@ pub fn load_pool_members(
             let acct_res: Result<Option<super::windows::AccountMetadata>, AccountMetadataError> =
                 read_account_metadata_strict(fs, identities_dir, &id);
 
-            match (snap_res, acct_res) {
+            Ok(match (snap_res, acct_res) {
                 (Ok(snapshot), Ok(disk_account)) => {
                     let account =
                         disk_account.or_else(|| snapshot.as_ref().and_then(|s| s.account.clone()));
@@ -157,7 +169,7 @@ pub fn load_pool_members(
                     provider_error,
                     ..PoolMember::default()
                 },
-            }
+            })
         })
         .collect()
 }
@@ -255,7 +267,7 @@ pub struct RankPoolGraphInput<'a> {
     pub resuming: bool,
     pub resume_context_tokens: Option<f64>,
     pub committed_context_tokens: Option<&'a BTreeMap<String, f64>>,
-    pub identity_id_of: &'a dyn Fn(&str) -> Option<String>,
+    pub identity_id_of: &'a IdentityIdOf<'a>,
     pub provider_of: Option<&'a dyn Fn(&str) -> ProviderResolution>,
 }
 
@@ -314,7 +326,7 @@ fn rank_named_pool(
     for entry in &pool.identities {
         let selector = pool_member_identity(entry);
         if pool_name_of(&selector).is_none() {
-            if (input.identity_id_of)(&selector).is_some() {
+            if (input.identity_id_of)(&selector)?.is_some() {
                 direct_names.push(selector);
             } else {
                 missing.push(MissingPoolIdentity {
@@ -332,7 +344,7 @@ fn rank_named_pool(
         input.now_ms,
         input.identity_id_of,
         input.provider_of,
-    );
+    )?;
     let mut loaded: BTreeMap<String, PoolMember> = loaded_list
         .into_iter()
         .map(|m| (m.identity.clone(), m))
@@ -359,7 +371,7 @@ fn rank_named_pool(
                 input.now_ms,
                 input.identity_id_of,
                 input.provider_of,
-            )
+            )?
             .into_iter()
             .next()
             .unwrap_or_else(|| PoolMember {

@@ -254,7 +254,9 @@ fn append_usage_log_jsonl(paths: &LayoutPaths, record: &Value) {
 }
 
 fn load_usage_records(paths: &LayoutPaths, since_ms: Option<f64>) -> Vec<UsageRecord> {
-    read_usage_log(&RealConfigFs, Path::new(&paths.usage_log_dir), since_ms).records
+    read_usage_log(&RealConfigFs, Path::new(&paths.usage_log_dir), since_ms)
+        .unwrap()
+        .records
 }
 
 fn write_transcript_context(path: &str, tokens: u64, bridge_id: Option<&str>) {
@@ -943,7 +945,7 @@ fn group2_marks_hook_guard_stop_summary_and_registry() {
             let valid: HashSet<u32> = pids.into_iter().filter(|&p| p == alive_pid).collect();
             async move { valid }
         };
-        let id_lookup = |name: &str| (name == "beta").then(|| "id-b".to_owned());
+        let id_lookup = |name: &str| Ok((name == "beta").then(|| "id-b".to_owned()));
         assert!(
             request_account_move(
                 &farm_fs,
@@ -1674,7 +1676,7 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
                 at: iso_of(t0).unwrap(),
             }),
         };
-    let no_recs = || Vec::new();
+    let no_recs = || Ok(Vec::new());
 
     // sid_b has more tokens than sid_a -> sid_a waits ("larger session compacts first")
     assert!(matches!(
@@ -1689,7 +1691,7 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
             session_id: &sid_a,
             now_ms: t0 + 1_000.0,
         }),
-        CompactionDecision::No { .. }
+        Ok(CompactionDecision::No { .. })
     ));
 
     // Once sid_b is compacted, sid_a triggers compaction
@@ -1705,10 +1707,10 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
             session_id: &sid_a,
             now_ms: t0 + 1_000.0,
         }),
-        CompactionDecision::Compact {
+        Ok(CompactionDecision::Compact {
             context_tokens: 10_000,
             ..
-        }
+        })
     ));
 
     // Dynamic burn-rate threshold (`at_utilisation: None`)
@@ -1762,11 +1764,12 @@ fn group4_compaction_decision_slot_lock_quota_hit_and_movers() {
     let burn_decision = decide_compaction(&CompactionInput {
         at_utilisation: None,
         snapshot: Some(&snap),
-        records: &|| burn_recs.clone(),
+        records: &|| Ok(burn_recs.clone()),
         sessions: &[mk_cand(&sid_a, TurnMark::Idle, Some(50_000), false)],
         session_id: &sid_a,
         now_ms: t0 + 1_000.0,
-    });
+    })
+    .unwrap();
     assert!(matches!(
         burn_decision,
         CompactionDecision::Compact {

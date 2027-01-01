@@ -4,11 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use agent_shim_core::config_store::ConfigStoreError;
 use agent_shim_core::doctor::checks::expand_members;
 use agent_shim_core::families::{
     FAMILY_PREFIX, Family, build_families, expand_family_members, family_capabilities, family_mode,
     family_named, family_of_ref,
 };
+use agent_shim_core::launcher_core::farm::FarmFs as _;
 use agent_shim_core::models::{IdentityAssertions, is_bare_claude_name, relate_models};
 use agent_shim_core::paths::LayoutPaths;
 use agent_shim_core::sanitise::is_js_space;
@@ -33,7 +35,9 @@ use agent_shim_door::state::RealDoorFs;
 use serde_json::{Map, Value, json};
 
 use crate::launcher::provider::{offer_unread, offered_models};
-use crate::launcher::real_ports::{RealConfigFs, next_token, now_epoch_ms, resolve_home_dir};
+use crate::launcher::real_ports::{
+    RealConfigFs, RealFarmFs, next_token, now_epoch_ms, resolve_home_dir,
+};
 use crate::parse::Parsed;
 
 use super::error::CliError;
@@ -366,23 +370,22 @@ fn describe_unrouted_members(members: &[String], families: &[Family]) -> Vec<Str
 fn provider_quota_facts(
     paths: &LayoutPaths,
     now_ms: f64,
-) -> BTreeMap<String, Vec<(String, WindowFacts)>> {
+) -> Result<BTreeMap<String, Vec<(String, WindowFacts)>>, CliError> {
     let mut newest: BTreeMap<String, UsageSnapshot> = BTreeMap::new();
     let snap_dir = Path::new(&paths.usage_snapshots_dir);
-    let Ok(entries) = std::fs::read_dir(snap_dir) else {
-        return BTreeMap::new();
-    };
+    let listed = RealFarmFs::new()
+        .readdir(&paths.usage_snapshots_dir)
+        .map_err(|fault| CliError::Failure(fault.to_string()))?;
     // Directory order, as Node lists it: by name, so of two snapshots as new as each other the first by name is the one used.
-    let mut names: Vec<String> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .collect();
+    let mut names = listed;
     names.sort();
     for fname in names {
         let Some(identity) = fname.strip_suffix(".json") else {
             continue;
         };
-        let Ok(Some(snap)) = read_usage_snapshot(&RealConfigFs, snap_dir, identity) else {
+        let read = read_usage_snapshot(&RealConfigFs, snap_dir, identity)
+            .map_err(|error| CliError::Failure(error.to_string()))?;
+        let Some(snap) = read else {
             continue;
         };
         for provider in snap.providers.keys() {
@@ -433,19 +436,19 @@ fn provider_quota_facts(
         }
         out.insert(provider, windows);
     }
-    out
+    Ok(out)
 }
 
-fn target_observations(paths: &LayoutPaths) -> TargetObservations {
+fn target_observations(paths: &LayoutPaths) -> Result<TargetObservations, ConfigStoreError> {
     let mut seen = TargetObservations::default();
     for record in read_recent_usage_records(
         &RealConfigFs,
         Path::new(&paths.usage_log_dir),
         TARGET_OBSERVATION_LOOKBACK,
-    ) {
+    )? {
         seen.observe(&record);
     }
-    seen
+    Ok(seen)
 }
 
 fn price_of(models: Option<&Value>, target: &str) -> Option<(f64, f64)> {
@@ -485,8 +488,8 @@ fn explain_virtual_model(ctx: &CliContext<'_>, name: &str) -> Result<Value, CliE
     } else {
         expand_members(name, models.as_ref()).map_err(CliError::Usage)?
     };
-    let quota_map = provider_quota_facts(&ctx.paths, now_epoch_ms());
-    let observations = target_observations(&ctx.paths);
+    let quota_map = provider_quota_facts(&ctx.paths, now_epoch_ms())?;
+    let observations = target_observations(&ctx.paths)?;
 
     let expanded_targets: Vec<String> = expand_family_members(&members, &families)
         .into_iter()

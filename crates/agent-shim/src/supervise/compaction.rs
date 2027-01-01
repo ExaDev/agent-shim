@@ -41,11 +41,14 @@ pub struct CompactionCandidate {
     pub state: Option<SessionState>,
 }
 
+/// Reads a member's recent usage records, or says why they cannot be read.
+pub type RecentRecordsFn<'a> = dyn Fn() -> Result<Vec<UsageRecord>, String> + 'a;
+
 /// Inputs evaluated by [`decide_compaction`] (`CompactionInput`).
 pub struct CompactionInput<'a> {
     pub at_utilisation: Option<f64>,
     pub snapshot: Option<&'a UsageSnapshot>,
-    pub records: &'a dyn Fn() -> Vec<UsageRecord>,
+    pub records: &'a RecentRecordsFn<'a>,
     pub sessions: &'a [CompactionCandidate],
     pub session_id: &'a str,
     pub now_ms: f64,
@@ -112,21 +115,21 @@ fn present_windows(snapshot: Option<&UsageSnapshot>, now_ms: f64) -> Vec<Present
     windows
 }
 
-fn trigger_reason(input: &CompactionInput<'_>) -> Option<String> {
+fn trigger_reason(input: &CompactionInput<'_>) -> Result<Option<String>, String> {
     let windows = present_windows(input.snapshot, input.now_ms);
     if let Some(at_util) = input.at_utilisation {
         for window in &windows {
             if let Some(u) = window.utilization
                 && u * PERCENT >= at_util
             {
-                return Some(format!(
+                return Ok(Some(format!(
                     "the {} window is at {}, past {at_util}%",
                     window.label,
                     as_percent(u)
-                ));
+                )));
             }
         }
-        return None;
+        return Ok(None);
     }
 
     let mut tightest: Option<(PlanWindowName, &'static str, f64)> = None;
@@ -138,9 +141,13 @@ fn trigger_reason(input: &CompactionInput<'_>) -> Option<String> {
             }
         }
     }
-    let (tight_name, tight_label, remaining) = tightest?;
-    let records = (input.records)();
-    let per_token = utilisation_per_billed_token(&records, tight_name)?;
+    let Some((tight_name, tight_label, remaining)) = tightest else {
+        return Ok(None);
+    };
+    let records = (input.records)()?;
+    let Some(per_token) = utilisation_per_billed_token(&records, tight_name) else {
+        return Ok(None);
+    };
     #[allow(clippy::cast_precision_loss)]
     let total_context: f64 = input
         .sessions
@@ -153,26 +160,29 @@ fn trigger_reason(input: &CompactionInput<'_>) -> Option<String> {
         })
         .sum();
     let cost = total_context * per_token;
-    (remaining < cost).then(|| {
+    Ok((remaining < cost).then(|| {
         format!(
             "the {tight_label} window has {} left, and compacting every session on this member would use about {}",
             as_percent(remaining),
             as_percent(cost)
         )
-    })
+    }))
 }
 
 /// Decides whether `input.session_id` should compact proactively (`decideCompaction`).
-#[must_use]
-pub fn decide_compaction(input: &CompactionInput<'_>) -> CompactionDecision {
+///
+/// # Errors
+///
+/// Returns why `input.records` could not be read, which is asked for only when the decision turns on them.
+pub fn decide_compaction(input: &CompactionInput<'_>) -> Result<CompactionDecision, String> {
     let own = input
         .sessions
         .iter()
         .find(|s| s.session_id == input.session_id);
     let Some(tokens) = compactable_tokens(own.and_then(|s| s.state.as_ref())) else {
-        return CompactionDecision::No {
+        return Ok(CompactionDecision::No {
             reason: "the session is mid-turn, has no context recorded yet, or was already compacted on this member".to_owned(),
-        };
+        });
     };
 
     let larger = input.sessions.iter().any(|other| {
@@ -185,12 +195,12 @@ pub fn decide_compaction(input: &CompactionInput<'_>) -> CompactionDecision {
         })
     });
     if larger {
-        return CompactionDecision::No {
+        return Ok(CompactionDecision::No {
             reason: "a larger session on this member compacts first".to_owned(),
-        };
+        });
     }
 
-    match trigger_reason(input) {
+    Ok(match trigger_reason(input)? {
         None => CompactionDecision::No {
             reason: "the member's quota has not reached the trigger".to_owned(),
         },
@@ -199,7 +209,7 @@ pub fn decide_compaction(input: &CompactionInput<'_>) -> CompactionDecision {
             reason,
             conversation_id: own.and_then(|s| s.state.as_ref()?.conversation_id.clone()),
         },
-    }
+    })
 }
 
 /// Conversation and identity passed to a post-move or standalone compaction call (`CompactRequest`).
@@ -340,11 +350,12 @@ impl CompactionController for RegistryCompactionDeps {
         let since_ms = now_ms - (FIVE_HOUR_WINDOW_MS as f64);
         let log_dir = &self.wiring.paths.usage_log_dir;
         let records_fn = || {
-            read_usage_log(&adapter, Path::new(log_dir), Some(since_ms))
+            Ok(read_usage_log(&adapter, Path::new(log_dir), Some(since_ms))
+                .map_err(|error| error.to_string())?
                 .records
                 .into_iter()
                 .filter(|r| r.identity.as_deref() == Some(identity))
-                .collect::<Vec<_>>()
+                .collect::<Vec<_>>())
         };
 
         let decision = decide_compaction(&CompactionInput {
@@ -354,7 +365,7 @@ impl CompactionController for RegistryCompactionDeps {
             sessions: &sessions,
             session_id,
             now_ms,
-        });
+        })?;
         let CompactionDecision::Compact { .. } = decision else {
             return Ok(decision);
         };

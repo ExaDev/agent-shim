@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use crate::config_store::{ConfigFs, is_file_fault_code};
+use crate::config_store::{ConfigFs, ConfigStoreError, io_error_with_code, is_file_fault_code};
 use crate::iso_time::{iso_of, parse_iso_ms};
 use crate::names::is_stored_name;
 use crate::paths::LayoutPaths;
@@ -117,11 +117,18 @@ fn parse_segment_day(name: &str) -> Option<&str> {
 }
 
 /// Lists valid log segments under `log_dir`, sorted oldest day first and by name within a day.
-#[must_use]
-pub fn list_log_segments(fs: &dyn ConfigFs, log_dir: &Path) -> Vec<LogSegment> {
-    let Ok(Some(names)) = fs.list_dir(log_dir) else {
-        return Vec::new();
-    };
+///
+/// # Errors
+///
+/// Returns the store error of a log that cannot be listed.
+pub fn list_log_segments(
+    fs: &dyn ConfigFs,
+    log_dir: &Path,
+) -> Result<Vec<LogSegment>, ConfigStoreError> {
+    let names = fs
+        .list_dir(log_dir)
+        .map_err(|error| io_error_with_code(log_dir, fs, error))?
+        .unwrap_or_default();
     let mut segments = Vec::new();
     for name in names {
         let Some(day) = parse_segment_day(&name) else {
@@ -137,7 +144,7 @@ pub fn list_log_segments(fs: &dyn ConfigFs, log_dir: &Path) -> Vec<LogSegment> {
         });
     }
     segments.sort_by(|l, r| l.day.cmp(&r.day).then_with(|| l.name.cmp(&r.name)));
-    segments
+    Ok(segments)
 }
 
 /// Result of reading the usage log.
@@ -147,8 +154,19 @@ pub struct UsageLogRead {
     pub invalid_lines: usize,
 }
 
-fn read_segment(fs: &dyn ConfigFs, log_dir: &Path, segment: &LogSegment) -> Option<UsageLogRead> {
-    let contents = fs.read_utf8(&log_dir.join(&segment.name)).ok()??;
+/// One segment's records, or none for a segment pruned between the listing and the read.
+fn read_segment(
+    fs: &dyn ConfigFs,
+    log_dir: &Path,
+    segment: &LogSegment,
+) -> Result<Option<UsageLogRead>, ConfigStoreError> {
+    let file = log_dir.join(&segment.name);
+    let Some(contents) = fs
+        .read_utf8(&file)
+        .map_err(|error| io_error_with_code(&file, fs, error))?
+    else {
+        return Ok(None);
+    };
     let mut lines: Vec<&str> = contents.split('\n').collect();
     // Everything after the last newline is an in-progress append (or empty trailing string).
     lines.pop();
@@ -172,24 +190,31 @@ fn read_segment(fs: &dyn ConfigFs, log_dir: &Path, segment: &LogSegment) -> Opti
             invalid_lines += 1;
         }
     }
-    Some(UsageLogRead {
+    Ok(Some(UsageLogRead {
         records,
         invalid_lines,
-    })
+    }))
 }
 
 /// Reads all valid usage log records (optionally from `since_ms` inclusive), sorted oldest first.
-#[must_use]
-pub fn read_usage_log(fs: &dyn ConfigFs, log_dir: &Path, since_ms: Option<f64>) -> UsageLogRead {
+///
+/// # Errors
+///
+/// Returns the store error of a log that cannot be listed or a segment that cannot be read; one pruned meanwhile is skipped.
+pub fn read_usage_log(
+    fs: &dyn ConfigFs,
+    log_dir: &Path,
+    since_ms: Option<f64>,
+) -> Result<UsageLogRead, ConfigStoreError> {
     let mut records = Vec::new();
     let mut invalid_lines = 0usize;
-    for segment in list_log_segments(fs, log_dir) {
+    for segment in list_log_segments(fs, log_dir)? {
         if let Some(cutoff) = since_ms
             && segment.ends_at <= cutoff
         {
             continue;
         }
-        let Some(read) = read_segment(fs, log_dir, &segment) else {
+        let Some(read) = read_segment(fs, log_dir, &segment)? else {
             continue;
         };
         invalid_lines += read.invalid_lines;
@@ -206,25 +231,28 @@ pub fn read_usage_log(fs: &dyn ConfigFs, log_dir: &Path, since_ms: Option<f64>) 
         }
     }
     records.sort_by(|l, r| l.at.cmp(&r.at));
-    UsageLogRead {
+    Ok(UsageLogRead {
         records,
         invalid_lines,
-    }
+    })
 }
 
 /// Reads the newest `count` valid records (oldest first), stopping as soon as earlier UTC days
 /// cannot hold any of them (`readRecentUsageRecords`).
-#[must_use]
+///
+/// # Errors
+///
+/// Returns the store error of a log that cannot be listed or a segment that cannot be read; one pruned meanwhile is skipped.
 pub fn read_recent_usage_records(
     fs: &dyn ConfigFs,
     log_dir: &Path,
     count: usize,
-) -> Vec<UsageRecord> {
+) -> Result<Vec<UsageRecord>, ConfigStoreError> {
     if count == 0 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let mut days: Vec<(f64, Vec<LogSegment>)> = Vec::new();
-    for segment in list_log_segments(fs, log_dir) {
+    for segment in list_log_segments(fs, log_dir)? {
         if let Some((last_end, list)) = days.last_mut()
             && *last_end == segment.ends_at
         {
@@ -237,7 +265,7 @@ pub fn read_recent_usage_records(
     for idx in (0..days.len()).rev() {
         let mut day_records = Vec::new();
         for seg in &days[idx].1 {
-            if let Some(read) = read_segment(fs, log_dir, seg) {
+            if let Some(read) = read_segment(fs, log_dir, seg)? {
                 day_records.extend(read.records);
             }
         }
@@ -256,7 +284,7 @@ pub fn read_recent_usage_records(
         }
     }
     let skip = records.len().saturating_sub(count);
-    records.split_off(skip)
+    Ok(records.split_off(skip))
 }
 
 /// Validates and constructs `<snapshots_dir>/<identity>.json`.
@@ -554,7 +582,7 @@ pub fn summarise_usage(records: &[UsageRecord]) -> Vec<UsageSummary> {
 pub fn prune_usage_log(fs: &dyn ConfigFs, log_dir: &Path, now_ms: f64) -> Result<(), String> {
     #[allow(clippy::cast_precision_loss)]
     let cutoff = now_ms - (USAGE_RETENTION_MS as f64);
-    for segment in list_log_segments(fs, log_dir) {
+    for segment in list_log_segments(fs, log_dir).map_err(|error| error.to_string())? {
         if segment.ends_at <= cutoff {
             let target = log_dir.join(&segment.name);
             if let Err(err) = fs.remove_dir_all(&target)

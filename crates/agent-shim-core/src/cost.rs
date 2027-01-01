@@ -108,7 +108,7 @@ pub fn read_door_cost_usd_from_fs(
     session_duration_ms: Option<f64>,
 ) -> Option<f64> {
     let since_ms = door_cost_since_ms(now_ms, session_duration_ms);
-    let log = read_usage_log(fs, log_dir, since_ms);
+    let log = read_usage_log(fs, log_dir, since_ms).ok()?;
     #[allow(clippy::cast_precision_loss)]
     let opt_f64 = |v: Option<u64>| v.map(|n| n as f64);
     let costed: Vec<CostedRecord> = log

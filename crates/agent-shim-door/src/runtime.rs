@@ -17,7 +17,7 @@ use agent_shim_core::agents::sessions::{
 };
 use agent_shim_core::check_report::{CheckReport, PoolPickReport};
 use agent_shim_core::claude_shim::{ShimFs, ShimLinkError};
-use agent_shim_core::config_store::{ConfigFs, is_file_fault_code};
+use agent_shim_core::config_store::{ConfigFs, ConfigStoreError, is_file_fault_code};
 use agent_shim_core::credentials::lending::{ConnectorOwnersMemo, LenderLoginPort};
 use agent_shim_core::doctor::report::DoctorReport;
 use agent_shim_core::identity_records::identity_id_in;
@@ -439,15 +439,26 @@ pub struct TargetObservationStore {
 }
 
 impl TargetObservationStore {
-    /// Seeds recent records from `paths.usage_log_dir`.
+    /// Seeds recent records from `paths.usage_log_dir`. A log that cannot be read is logged and leaves every target unseen: every session routed through this door depends on it starting.
     #[must_use]
-    pub fn seed(fs: &Arc<dyn DoorFs>, paths: &LayoutPaths) -> Self {
+    pub fn seed(
+        fs: &Arc<dyn DoorFs>,
+        paths: &LayoutPaths,
+        log: &(dyn Fn(&str) + Send + Sync),
+    ) -> Self {
         let mut seen = TargetObservations::default();
-        for record in read_recent_usage_records(
+        let recent = read_recent_usage_records(
             &DoorConfigFs(Arc::clone(fs)),
             Path::new(&paths.usage_log_dir),
             TARGET_OBSERVATION_LOOKBACK,
-        ) {
+        )
+        .unwrap_or_else(|error| {
+            log(&format!(
+                "could not read the usage log, so no target has a history yet: {error}"
+            ));
+            Vec::new()
+        });
+        for record in recent {
             seen.observe(&record);
         }
         Self {
@@ -996,7 +1007,7 @@ pub fn collect_door_pool_pick(
     let (sticky, sticky_problem) =
         read_sticky_pick(&cfg_fs, Path::new(&paths.usage_picks_file), dir);
     let records = identity_records(&cfg_fs, paths).map_err(|e| e.to_string())?;
-    let id_of = |name: &str| identity_id_in(&records, name).ok().flatten();
+    let id_of = |name: &str| identity_id_in(&records, name).map_err(ConfigStoreError::from);
     let members = MemberProviders::load(&cfg_fs, paths, home, dir).map_err(|e| e.to_string())?;
     let provider_of = |member: &str| members.of(member);
     let graph = rank_pool_graph(&RankPoolGraphInput {
@@ -1228,15 +1239,13 @@ fn provider_canonicaliser(
             provider_file_path(&paths.providers_dir, candidate, None)
                 .is_ok_and(|file| matches!(fs.lstat_kind(Path::new(&file)), Ok(Some(_))))
         };
-        let aliases = || {
-            read_provider_aliases(&fs, &paths).unwrap_or_else(|error| {
-                log(&format!(
-                    "provider aliases ignored, the aliases file is unreadable: {error}"
-                ));
-                BTreeMap::new()
-            })
-        };
-        let current = canonical_provider_name(name, &defined, &aliases);
+        let aliases = || read_provider_aliases(&fs, &paths);
+        let current = canonical_provider_name(name, &defined, &aliases).unwrap_or_else(|error| {
+            log(&format!(
+                "provider aliases ignored, the aliases file is unreadable: {error}"
+            ));
+            name.to_owned()
+        });
         if current != name
             && let Ok(mut reported) = reported.lock()
             && reported.insert(name.to_owned())
@@ -1472,7 +1481,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
     let session_events = RcSessionEventLog::new(generation.clone(), RC_SESSION_EVENT_LOG_CAPACITY)?;
 
     let accounts = Arc::new(CachedAccountReader::new(Arc::clone(&fs), &paths));
-    let observations = Arc::new(TargetObservationStore::seed(&fs, &paths));
+    let observations = Arc::new(TargetObservationStore::seed(&fs, &paths, log.as_ref()));
 
     let name_lookup: IdentityNameLookup = {
         let f = Arc::clone(&fs);
@@ -1497,7 +1506,7 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
         Path::new(&paths.usage_snapshots_dir),
     )
     .unwrap_or_else(|error| {
-        // The seed only says what was announced before, so the door serves without it.
+        // The seed only says what was announced before, so the door serves without it. agent-shim 18 did not start over such a file, which took every identity's sessions down for one identity's damaged record.
         log(&format!("quota announcements start afresh: {error}"));
         Vec::new()
     });

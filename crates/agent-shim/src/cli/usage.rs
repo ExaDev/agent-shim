@@ -209,7 +209,7 @@ pub fn collect_usage_report(
         None => None,
     };
     let labels = identity_label_map(paths)?;
-    let log = read_usage_log(&fs, Path::new(&paths.usage_log_dir), filters.since_ms);
+    let log = read_usage_log(&fs, Path::new(&paths.usage_log_dir), filters.since_ms)?;
 
     let filtered_records: Vec<_> = log
         .records

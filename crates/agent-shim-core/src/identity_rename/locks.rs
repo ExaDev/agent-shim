@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use crate::config_store::{ConfigFs, ConfigStoreError};
+use crate::config_store::{ConfigFs, ConfigStoreError, io_error_with_code, remove_file_if_there};
 use crate::paths::LayoutPaths;
 use crate::stores::identities::identity_lock_path;
 
@@ -96,15 +96,27 @@ fn parse_lock_record(raw: &str) -> Option<ParsedLockRecord> {
     })
 }
 
-fn read_lock_stable(fs: &dyn ConfigFs, path: &Path) -> Option<(String, Option<ParsedLockRecord>)> {
-    let first = fs.read_utf8(path).ok().flatten()?;
+/// The text of the lock file and the record in it, or none when there is no file.
+fn read_lock_stable(
+    fs: &dyn ConfigFs,
+    path: &Path,
+) -> Result<Option<(String, Option<ParsedLockRecord>)>, ConfigStoreError> {
+    let read = || {
+        fs.read_utf8(path)
+            .map_err(|error| io_error_with_code(path, fs, error))
+    };
+    let Some(first) = read()? else {
+        return Ok(None);
+    };
     if let Some(parsed) = parse_lock_record(&first) {
-        return Some((first, Some(parsed)));
+        return Ok(Some((first, Some(parsed))));
     }
     // Second read guards against catching a concurrent writer mid-write.
-    let second = fs.read_utf8(path).ok().flatten()?;
+    let Some(second) = read()? else {
+        return Ok(None);
+    };
     let parsed = parse_lock_record(&second);
-    Some((second, parsed))
+    Ok(Some((second, parsed)))
 }
 
 impl AcquiredLock {
@@ -115,7 +127,7 @@ impl AcquiredLock {
     /// Returns [`IdentityRenameError::LockLost`] when missing or stolen, or
     /// wrapped IO failure.
     pub fn refresh(&self, fs: &dyn ConfigFs, now_ms: u64) -> Result<(), IdentityRenameError> {
-        let Some((_, Some(current))) = read_lock_stable(fs, &self.path) else {
+        let Some((_, Some(current))) = read_lock_stable(fs, &self.path)? else {
             return Err(IdentityRenameError::LockLost {
                 name: self.identity.clone(),
                 path: self.path.clone(),
@@ -148,7 +160,7 @@ impl AcquiredLock {
 
     /// Removes the lockfile if and only if we still own its token.
     pub fn release(&self, fs: &dyn ConfigFs) {
-        if let Some((_, Some(current))) = read_lock_stable(fs, &self.path)
+        if let Ok(Some((_, Some(current)))) = read_lock_stable(fs, &self.path)
             && current.token.as_deref() == Some(self.token.as_str())
         {
             let _ = fs.remove_file(&self.path);
@@ -204,7 +216,7 @@ pub fn acquire_identity_lock(
             }
             Ok(false) => {
                 let mut reaped = false;
-                if let Some((raw, parsed)) = read_lock_stable(fs, &lock_path) {
+                if let Some((raw, parsed)) = read_lock_stable(fs, &lock_path)? {
                     match parsed {
                         Some(rec) => {
                             last_holder = rec.pid;
@@ -215,17 +227,16 @@ pub fn acquire_identity_lock(
                                 })
                             });
                             if dead || expired {
-                                if fs.read_utf8(&lock_path).ok().flatten().as_deref()
-                                    == Some(raw.as_str())
-                                {
-                                    let _ = fs.remove_file(&lock_path);
+                                let now = read_lock_stable(fs, &lock_path)?;
+                                if now.is_some_and(|(text, _)| text == raw) {
+                                    remove_file_if_there(fs, &lock_path)?;
                                 }
                                 reaped = true;
                             }
                         }
                         None => {
                             if raw.trim().is_empty() || attempt > 0 {
-                                let _ = fs.remove_file(&lock_path);
+                                remove_file_if_there(fs, &lock_path)?;
                                 reaped = true;
                             }
                         }

@@ -469,7 +469,6 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
             let p_q = paths_owned.clone();
             Arc::new(move |identity, sid, since_ms| {
                 quota_hit_of(&*fs_q, &p_q, identity, sid, since_ms, now_epoch_ms())
-                    .map_err(|e| e.to_string())
             })
         },
         decide_move: {
@@ -492,7 +491,9 @@ pub async fn run_supervised(params: &RunSupervisedParams<'_>) -> Result<Option<i
                     let warn_log = Arc::new(move |line: &str| {
                         l.warn(line);
                     });
-                    refresh_pools(&p, &c, &e, &h, &[pl], None, warn_log).await;
+                    refresh_pools(&p, &c, &e, &h, &[pl], None, warn_log)
+                        .await
+                        .map_err(|error| error.to_string())?;
                     mf(&request)
                 })
             })
