@@ -175,8 +175,9 @@ impl SelectorPorts for ConfigTargetPorts {
     fn provider(&self, name: &str) -> Lookup<()> {
         match self.reads.lookup_provider(name) {
             Ok(ProviderLookup::Found(_)) => Lookup::Found(()),
-            Ok(ProviderLookup::Invalid(r)) => Lookup::Invalid(r),
-            Ok(ProviderLookup::Absent) | Err(_) => Lookup::Absent,
+            Ok(ProviderLookup::Invalid(reason)) => Lookup::Invalid(reason),
+            Ok(ProviderLookup::Absent) => Lookup::Absent,
+            Err(fault) => Lookup::Invalid(unread(&fault)),
         }
     }
 

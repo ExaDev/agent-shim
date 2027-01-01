@@ -12,4 +12,5 @@ mod passthrough;
 mod paths_by_session;
 mod pipeline;
 mod provider_by_name;
+mod selector_state;
 mod world;
