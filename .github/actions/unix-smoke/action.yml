@@ -1,0 +1,13 @@
+name: Smoke test a Unix binary
+description: Runs the built binary on a machine with no agent-shim state, without and with a Claude Code to find, and names the command that did not answer as it should.
+
+inputs:
+  binary:
+    description: Path to the built agent-shim executable.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: sh "$GITHUB_ACTION_PATH/unix-smoke.sh" '${{ inputs.binary }}'

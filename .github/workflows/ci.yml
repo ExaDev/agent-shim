@@ -317,19 +317,16 @@ jobs:
     needs: [build-arm64]
     runs-on: macos-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-macos-arm64
           path: artifacts
-      - run: chmod +x artifacts/agent-shim-macos-arm64
-      - run: |
-          artifacts/agent-shim-macos-arm64 --version
-          artifacts/agent-shim-macos-arm64 --help >/dev/null
-          export AGENT_SHIM_HOME="$(mktemp -d)"
-          artifacts/agent-shim-macos-arm64 identity list --json | grep -qx '\[\]'
-          artifacts/agent-shim-macos-arm64 statusline keys --json >/dev/null
-          artifacts/agent-shim-macos-arm64 check --json >/dev/null
-          artifacts/agent-shim-macos-arm64 doctor --json >/dev/null
+      - uses: ./.github/actions/unix-smoke
+        with:
+          binary: artifacts/agent-shim-macos-arm64
 
   smoke-test-macos-x64:
     name: Smoke test (macOS x64)
@@ -337,19 +334,16 @@ jobs:
     needs: [build-macos-x64]
     runs-on: macos-15-intel
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-macos-x64
           path: artifacts
-      - run: chmod +x artifacts/agent-shim-macos-x64
-      - run: |
-          artifacts/agent-shim-macos-x64 --version
-          artifacts/agent-shim-macos-x64 --help >/dev/null
-          export AGENT_SHIM_HOME="$(mktemp -d)"
-          artifacts/agent-shim-macos-x64 identity list --json | grep -qx '\[\]'
-          artifacts/agent-shim-macos-x64 statusline keys --json >/dev/null
-          artifacts/agent-shim-macos-x64 check --json >/dev/null
-          artifacts/agent-shim-macos-x64 doctor --json >/dev/null
+      - uses: ./.github/actions/unix-smoke
+        with:
+          binary: artifacts/agent-shim-macos-x64
 
   smoke-test-linux-x64:
     name: Smoke test (Linux x64)
@@ -357,19 +351,16 @@ jobs:
     needs: [build-linux-x64]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-linux-x64
           path: artifacts
-      - run: chmod +x artifacts/agent-shim-linux-x64
-      - run: |
-          artifacts/agent-shim-linux-x64 --version
-          artifacts/agent-shim-linux-x64 --help >/dev/null
-          export AGENT_SHIM_HOME="$(mktemp -d)"
-          artifacts/agent-shim-linux-x64 identity list --json | grep -qx '\[\]'
-          artifacts/agent-shim-linux-x64 statusline keys --json >/dev/null
-          artifacts/agent-shim-linux-x64 check --json >/dev/null
-          artifacts/agent-shim-linux-x64 doctor --json >/dev/null
+      - uses: ./.github/actions/unix-smoke
+        with:
+          binary: artifacts/agent-shim-linux-x64
 
   smoke-test-linux-arm64:
     name: Smoke test (Linux arm64)
@@ -377,19 +368,16 @@ jobs:
     needs: [build-linux-arm64]
     runs-on: ubuntu-24.04-arm
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
       - uses: actions/download-artifact@v8
         with:
           name: agent-shim-linux-arm64
           path: artifacts
-      - run: chmod +x artifacts/agent-shim-linux-arm64
-      - run: |
-          artifacts/agent-shim-linux-arm64 --version
-          artifacts/agent-shim-linux-arm64 --help >/dev/null
-          export AGENT_SHIM_HOME="$(mktemp -d)"
-          artifacts/agent-shim-linux-arm64 identity list --json | grep -qx '\[\]'
-          artifacts/agent-shim-linux-arm64 statusline keys --json >/dev/null
-          artifacts/agent-shim-linux-arm64 check --json >/dev/null
-          artifacts/agent-shim-linux-arm64 doctor --json >/dev/null
+      - uses: ./.github/actions/unix-smoke
+        with:
+          binary: artifacts/agent-shim-linux-arm64
 
   smoke-test-windows-x64:
     name: Smoke test (Windows x64)
