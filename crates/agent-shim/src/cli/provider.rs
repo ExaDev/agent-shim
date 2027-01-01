@@ -1011,7 +1011,25 @@ fn cmd_show(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {
     Ok(())
 }
 
-fn live_door_codex_state(paths: &LayoutPaths) -> (Option<u32>, Option<(String, String)>) {
+/// The serving door's process, and the Codex home and catalogue generation it records.
+type ServingDoor = (Option<u32>, Option<(String, String)>);
+
+/// What `refresh` fetched for `door`, refused when another door serves by the time it is done.
+fn refresh_for_one_door<T>(
+    paths: &LayoutPaths,
+    door: &ServingDoor,
+    refresh: impl FnOnce() -> Result<T, CliError>,
+) -> Result<T, CliError> {
+    let fetched = refresh()?;
+    if live_door_codex_state(paths) != *door {
+        return Err(CliError::Usage(
+            "The front door changed during catalogue refresh; refresh again.".to_owned(),
+        ));
+    }
+    Ok(fetched)
+}
+
+fn live_door_codex_state(paths: &LayoutPaths) -> ServingDoor {
     let door = read_front_door_state(&RealDoorFs, Path::new(&paths.frontdoor_state_file), true)
         .ok()
         .flatten();
@@ -1109,14 +1127,9 @@ fn cmd_models(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError>
             _ => None,
         };
         let cache = if refresh {
-            let c = refresh_catalogue_for_cli(ctx, name, &codex_env, &home_str, owner)?;
-            let (cur_pid, cur_rec) = live_door_codex_state(&ctx.paths);
-            if sup_pid != cur_pid || record != cur_rec {
-                return Err(CliError::Usage(
-                    "The front door changed during catalogue refresh; refresh again.".to_owned(),
-                ));
-            }
-            c
+            refresh_for_one_door(&ctx.paths, &(sup_pid, record), || {
+                refresh_catalogue_for_cli(ctx, name, &codex_env, &home_str, owner)
+            })?
         } else {
             let raw = stored.cache_text(name, owner.as_ref()).map_err(|err| {
                 CliError::Usage(format!(
@@ -1589,4 +1602,45 @@ fn cmd_unalias(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError
 #[allow(dead_code)]
 fn _use_store_err(e: ConfigStoreError) -> CliError {
     CliError::from(e)
+}
+
+#[cfg(test)]
+mod tests {
+    use agent_shim_door::state::{
+        FrontDoorState, write_front_door_codex_home, write_front_door_state,
+    };
+
+    use super::*;
+
+    #[test]
+    fn a_list_fetched_while_the_serving_door_changed_is_refused() {
+        let root = std::env::temp_dir().join(format!("as-one-door-{}", std::process::id()));
+        let paths = LayoutPaths::build(&root.to_string_lossy());
+        std::fs::create_dir_all(&paths.frontdoor_dir).expect("a directory");
+        let pid = std::process::id();
+        let state = FrontDoorState {
+            supervisor_pid: Some(pid),
+            port: Some(1234),
+            ..FrontDoorState::default()
+        };
+        write_front_door_state(&RealDoorFs, Path::new(&paths.frontdoor_state_file), &state)
+            .expect("a state");
+        let serve = |home: &str| {
+            let generation = "10000000-0000-4000-8000-000000000001";
+            let dir = Path::new(&paths.frontdoor_dir);
+            write_front_door_codex_home(&RealDoorFs, dir, pid, home, generation).expect("a record");
+        };
+        serve("/first");
+        let door = live_door_codex_state(&paths);
+        assert!(door.1.is_some());
+        let same = refresh_for_one_door(&paths, &door, || Ok("list"));
+        let changed = refresh_for_one_door(&paths, &door, || {
+            serve("/second");
+            Ok("list")
+        });
+        std::fs::remove_dir_all(&root).expect("removed");
+        assert_eq!(same.ok(), Some("list"));
+        let refusal = changed.expect_err("a refusal").to_string();
+        assert!(refusal.contains("front door changed"), "{refusal}");
+    }
 }

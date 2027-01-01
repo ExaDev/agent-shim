@@ -127,7 +127,10 @@ impl World {
             .args(args)
             .env_clear()
             .env("HOME", &self.root)
-            .env("PATH", "/usr/bin:/bin")
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", self.root.join("bin").display()),
+            )
             .env("AGENT_SHIM_HOME", self.root.join("state"))
             .env("CODEX_HOME", codex_home)
             .output()
@@ -275,6 +278,38 @@ fn a_codex_list_is_shown_only_for_the_account_and_the_door_it_was_fetched_for() 
         let refusal = world.refused(&["models", "c"]);
         assert!(refusal.contains("different front door"), "{refusal}");
     }
+}
+
+/// A login that is missing or damaged is refused by its file, before anything is fetched, which tells whose home a refresh reads.
+#[test]
+fn a_refresh_reads_the_login_of_the_serving_door_and_the_callers_when_none_serves() {
+    let world = World::new();
+    world.define("c", &codex());
+    let binary = world.root.join("bin/codex");
+    world.write(&binary, "#!/bin/sh\necho codex-cli 0.150.0\n");
+    fs::set_permissions(&binary, fs::Permissions::from_mode(0o755)).expect("a command");
+    let (damaged, empty) = (world.root.join("damaged"), world.root.join("empty"));
+    world.write(&damaged.join("auth.json"), "not json");
+    let refresh = |home: &Path| {
+        let refusal = world.command(&["models", "c", "--refresh"], home);
+        refusal.expect_err("a refusal")
+    };
+    let (of_damaged, of_empty) = (refresh(&damaged), refresh(&empty));
+    assert!(of_damaged.contains("damaged/auth.json"), "{of_damaged}");
+    assert!(of_empty.contains("empty/auth.json"), "{of_empty}");
+    world.serve(&damaged);
+    assert_eq!(refresh(&empty), of_damaged);
+    world.serve(&empty);
+    assert_eq!(refresh(&damaged), of_empty);
+    // A recorded door whose process is gone serves nothing.
+    let gone = FrontDoorState {
+        supervisor_pid: Some(i32::MAX.unsigned_abs()),
+        port: Some(1234),
+        ..FrontDoorState::default()
+    };
+    let file = Path::new(&world.paths.frontdoor_state_file);
+    write_front_door_state(&RealDoorFs, file, &gone).expect("a state");
+    assert_eq!(refresh(&damaged), of_damaged);
 }
 
 #[test]
