@@ -2213,6 +2213,8 @@ pub fn assemble_front_door(config: FrontDoorRuntimeConfig) -> Result<AssembledFr
             let ck = Arc::clone(&catalogue_keeper);
             Arc::new(move || {
                 let _ = ck.tick();
+
+        reports: crate::report_limits::ReportLimits::default(),
             })
         },
         check_for_update: hooks.check_for_update.unwrap_or_else(|| {

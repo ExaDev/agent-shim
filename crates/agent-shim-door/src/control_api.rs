@@ -98,6 +98,7 @@ use crate::keepers::read_headroom_state;
 use crate::listeners::{PrePipelineHandler, PrePipelineSurface};
 use crate::provider_route::{DoorConfigFs, ModelTargetsFn};
 use crate::rc_self_host::DoorFarmFs;
+use crate::report_limits::ReportLimits;
 use crate::rest_query;
 use crate::route_targets::{SetOverrideError, TargetSources, set_route_override};
 use crate::state::{
@@ -505,6 +506,11 @@ impl DoorApiError {
             StatusCode::SERVICE_UNAVAILABLE,
             message,
         )
+    }
+
+    #[must_use]
+    pub fn gateway_timeout(message: impl Into<String>) -> Self {
+        Self::new("GATEWAY_TIMEOUT", StatusCode::GATEWAY_TIMEOUT, message)
     }
 
     #[must_use]
@@ -1857,6 +1863,7 @@ pub struct DoorApiDeps {
     pub refresh_catalogues: Arc<dyn Fn() + Send + Sync>,
     pub check_for_update:
         Arc<dyn Fn() -> BoxFuture<'static, Result<Value, UpdateCheckError>> + Send + Sync>,
+    pub reports: ReportLimits,
     pub check_report: Arc<
         dyn Fn(String, Option<String>) -> BoxFuture<'static, Result<CheckReport, String>>
             + Send
@@ -3957,16 +3964,14 @@ async fn dispatch_procedure(
                 .get("identity")
                 .and_then(Value::as_str)
                 .map(str::to_owned);
-            let report = (deps.check_report)(path, identity)
-                .await
-                .map_err(DoorApiError::bad_request)?;
+            let report = (deps.check_report)(path, identity);
+            let report = deps.reports.run("check", report).await?;
             Ok(DispatchOutcome::Json(check_report_to_json(&report)))
         }
 
         "doctor.run" => {
-            let report = (deps.doctor_report)()
-                .await
-                .map_err(DoorApiError::internal_error)?;
+            let report = (deps.doctor_report)();
+            let report = deps.reports.run("doctor", report).await?;
             let val = doctor_report_to_json(&report);
             // Strip top-level summary/checked fields or adapt to DoctorRunOutput { ok, findings }
             let findings = val.get("findings").cloned().unwrap_or_else(|| json!([]));
@@ -3993,7 +3998,7 @@ async fn dispatch_procedure(
                 .get("path")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            match (deps.pool_pick)(pool, path).map_err(DoorApiError::bad_request)? {
+            match (deps.pool_pick)(pool, path).map_err(DoorApiError::internal_error)? {
                 Some(report) => Ok(DispatchOutcome::Json(report)),
                 None => {
                     let fs = deps.config_fs();

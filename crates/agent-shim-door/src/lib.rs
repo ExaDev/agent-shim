@@ -35,6 +35,7 @@ pub mod rc_writes;
 pub mod real_port;
 pub mod registry;
 pub mod replacement;
+pub mod report_limits;
 pub mod request_scan;
 mod rest_query;
 pub mod route;

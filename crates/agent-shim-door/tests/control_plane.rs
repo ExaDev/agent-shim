@@ -19,9 +19,10 @@ use agent_shim_core::resolve::walk::CascadeInput;
 use agent_shim_core::usage::windows::UsageSnapshot;
 use agent_shim_door::control_api::{
     AgentTreeSessionItem, BoxFuture, ConfigKeychainError, DOOR_API_PROCEDURES, DoorApiDeps,
-    DoorKeychainPort, NoopDoorKeychainPort, RcAnswerDecision, RcCommandResult, RcControlDeps,
-    RcFailure, RcLifecycleResult, RcReadFileOptions, RcRuntimePort, RcSessionCommandOptions,
-    RcTitleResult, RcWriteResult, create_door_api_surface, create_rc_control_surface,
+    DoorApiError, DoorKeychainPort, NoopDoorKeychainPort, RcAnswerDecision, RcCommandResult,
+    RcControlDeps, RcFailure, RcLifecycleResult, RcReadFileOptions, RcRuntimePort,
+    RcSessionCommandOptions, RcTitleResult, RcWriteResult, UpdateCheckError,
+    create_door_api_surface, create_rc_control_surface,
 };
 use agent_shim_door::door_client::{DoorClient, DoorSseEvent, FrontDoorClientError};
 use agent_shim_door::events::{
@@ -662,6 +663,8 @@ impl TestDoorHarness {
                     }))
                 })
             }),
+
+            reports: agent_shim_door::report_limits::ReportLimits::default(),
             check_report: Arc::new(|_path, _id| {
                 Box::pin(async {
                     let facts = EntryFacts {
@@ -1821,6 +1824,160 @@ async fn config_crud_and_security_guards_over_rpc_and_rest() {
         .await
         .expect("config.identity.remove");
 
+    h.close().await;
+}
+
+/// The door's refusal of one call: its status and its message.
+async fn refusal(h: &TestDoorHarness, procedure: &str, input: Option<&Value>) -> (u16, String) {
+    match h.client.call_rpc(procedure, input).await {
+        Err(FrontDoorClientError::Rpc {
+            status, message, ..
+        }) => (status, message),
+        other => panic!("{procedure}: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn every_procedure_refuses_a_caller_without_the_control_token_and_does_nothing() {
+    let h = TestDoorHarness::start("token", 64).await;
+    for spec in DOOR_API_PROCEDURES {
+        for token in [None, Some("another-doors-token")] {
+            let uri = format!("/__agent-shim/orpc/{}", spec.rpc_path);
+            let body = Some(Bytes::from_static(b"{}"));
+            let answer = h.send_raw(Method::POST, &uri, token, body, &[]).await;
+            assert_eq!(
+                answer.status(),
+                StatusCode::UNAUTHORIZED,
+                "{}",
+                spec.rpc_path
+            );
+        }
+    }
+    for calls in [&h.restart_calls, &h.refresh_calls, &h.codex_logout_calls] {
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+    }
+    h.close().await;
+}
+
+#[tokio::test]
+async fn a_control_read_that_cannot_be_answered_says_why_and_whose_fault_it_is() {
+    let updates = Arc::new(Mutex::new(vec![
+        UpdateCheckError::Download("no release could be read".to_owned()),
+        UpdateCheckError::Conflict("an update is running".to_owned()),
+        UpdateCheckError::Channel("another channel updates this".to_owned()),
+    ]));
+    let h = TestDoorHarness::start_with("refused-reads", 64, |deps| {
+        deps.check_report = Arc::new(|_, _| Box::pin(async { Err("no check".to_owned()) }));
+        deps.doctor_report = Arc::new(|| Box::pin(async { Err("no doctor".to_owned()) }));
+        let pool_pick = Arc::clone(&deps.pool_pick);
+        deps.pool_pick = Arc::new(move |pool, path| match pool {
+            "unreadable" => Err("no usage".to_owned()),
+            _ => pool_pick(pool, path),
+        });
+        let refuse = |what: &'static str| DoorApiError::bad_request(what);
+        deps.resolve_launch = Arc::new(move |path, argv, env| {
+            assert!(
+                argv.is_empty() && env.is_empty(),
+                "nothing the caller did not say"
+            );
+            let fault = match path.as_str() {
+                "/refused" => refuse("no such identity"),
+                _ => DoorApiError::internal_error("Internal server error"),
+            };
+            Box::pin(async move { Err(fault) })
+        });
+        deps.session_show = Arc::new(move |_, _| Err(refuse("no such session")));
+        deps.check_for_update = Arc::new(move || {
+            let refusal = updates.lock().unwrap().pop().unwrap();
+            Box::pin(async move { Err(refusal) })
+        });
+    })
+    .await;
+
+    let relative = "path must be absolute";
+    let unlisted = "00000000-not-observed";
+    for (procedure, input, status, reason) in [
+        (
+            "usage/effectiveWindow",
+            json!({ "identity": "beta" }),
+            404,
+            "identity beta has no usage snapshot yet",
+        ),
+        ("usage/live", json!({ "session": unlisted }), 404, unlisted),
+        ("check/run", json!({ "path": "/work" }), 500, "no check"),
+        ("check/run", json!({ "path": "work" }), 400, relative),
+        (
+            "pool/pick",
+            json!({ "pool": "main", "path": "work" }),
+            400,
+            relative,
+        ),
+        (
+            "pool/pick",
+            json!({ "pool": "unreadable", "path": "/work" }),
+            500,
+            "no usage",
+        ),
+        (
+            "pool/pick",
+            json!({ "pool": "gone", "path": "/work" }),
+            404,
+            "no pools are configured, so none is named gone",
+        ),
+        ("launch/resolve", json!({ "path": "work" }), 400, relative),
+        (
+            "launch/resolve",
+            json!({ "path": "/refused" }),
+            400,
+            "no such identity",
+        ),
+        (
+            "launch/resolve",
+            json!({ "path": "/broken" }),
+            500,
+            "Internal server error",
+        ),
+        (
+            "agentTrees/show",
+            json!({ "session": "gone" }),
+            400,
+            "no such session",
+        ),
+    ] {
+        let (got, message) = refusal(&h, procedure, Some(&input)).await;
+        let input = input.to_string();
+        // A refused input carries its reason in the refusal's data.
+        let told = message.contains(reason) || (status == 400 && reason == relative);
+        assert!(
+            got == status && told,
+            "{procedure} {input}: {got} {message}"
+        );
+    }
+    for (procedure, status, reason) in [
+        ("doctor/run", 500, "no doctor"),
+        ("update/check", 412, "another channel updates this"),
+        ("update/check", 409, "an update is running"),
+        ("update/check", 502, "no release could be read"),
+    ] {
+        let refused = refusal(&h, procedure, None).await;
+        assert_eq!(refused, (status, reason.to_owned()), "{procedure}");
+    }
+
+    let pools = json!({ "beta": { "identities": ["alpha"] }, "main": { "identities": ["alpha"] } });
+    let config = json!({ "pools": pools }).to_string();
+    std::fs::write(&h.paths.global_config_file, config).expect("write the pools");
+    let input = json!({ "pool": "gone", "path": "/work" });
+    let (status, message) = refusal(&h, "pool/pick", Some(&input)).await;
+    let named = "no pool is named gone; the live pools are \"beta\", \"main\"";
+    assert_eq!((status, message.as_str()), (404, named));
+
+    let input = json!({ "identity": "alpha", "provider": "custom" });
+    let windows = h
+        .client
+        .call_rpc("usage/effectiveWindow", Some(&input))
+        .await;
+    let none_observed = json!({ "identity": "alpha", "provider": "custom" });
+    assert_eq!(windows.expect("no windows is an answer"), none_observed);
     h.close().await;
 }
 

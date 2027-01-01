@@ -558,6 +558,8 @@ impl TestHttpsDoor {
                     }))
                 })
             }),
+
+            reports: agent_shim_door::report_limits::ReportLimits::default(),
             check_report: Arc::new(|_path, _id| {
                 Box::pin(async {
                     let facts = EntryFacts {

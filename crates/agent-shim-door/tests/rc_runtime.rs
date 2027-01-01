@@ -403,6 +403,8 @@ async fn live_rc_runtime_wires_end_to_end_over_loopback_tls_orpc() {
                 Ok(json!({ "currentVersion": "19.0.0-test", "updateAvailable": false }))
             })
         }),
+
+        reports: agent_shim_door::report_limits::ReportLimits::default(),
         check_report: Arc::new(|_, _| Box::pin(async { Err("unused".to_owned()) })),
         doctor_report: Arc::new(|| Box::pin(async { Err("unused".to_owned()) })),
         codex_status: Arc::new(|| Ok(json!({ "signedIn": false }))),
