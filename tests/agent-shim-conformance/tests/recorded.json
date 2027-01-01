@@ -1,0 +1,3476 @@
+{
+  "cases": [
+    {
+      "from": "recorded: catalogue.catalogueMatchesSettings",
+      "id": "recorded.catalogue.catalogueMatchesSettings",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "fetchedAt": 172800000,
+              "settings": "762e3fb2a2122e87ec7a7c793a2781856bb277b864d72f775da8f57e66540e6b"
+            },
+            {
+              "fetchedAt": 172800000,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "https://a.example/v1/models"
+            },
+            {
+              "baseUrl": "https://moved.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 86400000,
+              "settings": "1221f93b86b7767168e91c14dce0f6d2a931d79600816288d5c67a3b99e18537"
+            },
+            {
+              "fetchedAt": 86400000,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "https://a.example/v1/models"
+            },
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 172800000,
+              "settings": "settings-of-another-server"
+            },
+            {
+              "fetchedAt": 172800000,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "https://a.example/v1/models"
+            },
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            {
+              "fetchedAt": 172800000,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "https://a.example/v1/models"
+            },
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 9000,
+              "settings": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+            },
+            {
+              "fetchedAt": 9000,
+              "models": [
+                {
+                  "id": "good-served"
+                }
+              ],
+              "url": "http://127.0.0.1:9/v1/models"
+            },
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "good",
+              "pickerModels": [
+                {
+                  "model": "good-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 172800000,
+              "settings": "1221f93b86b7767168e91c14dce0f6d2a931d79600816288d5c67a3b99e18537"
+            },
+            {
+              "fetchedAt": 172800000,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "https://a.example/v1/models"
+            },
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            {
+              "fetchedAt": 9000,
+              "models": [
+                {
+                  "id": "bad-served"
+                }
+              ],
+              "url": "http://127.0.0.1:9/v1/models"
+            },
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "bad",
+              "pickerModels": [
+                {
+                  "model": "bad-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 9000,
+              "settings": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+            },
+            {
+              "fetchedAt": 9000,
+              "models": [
+                {
+                  "id": "bad-served"
+                }
+              ],
+              "url": "http://127.0.0.1:9/v1/models"
+            },
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "bad",
+              "pickerModels": [
+                {
+                  "model": "bad-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 86400001,
+              "settings": "1221f93b86b7767168e91c14dce0f6d2a931d79600816288d5c67a3b99e18537"
+            },
+            {
+              "fetchedAt": 86400001,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "https://a.example/v1/models"
+            },
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1,
+              "settings": "12f194b38bb4d65a5fa83eaa8c435ddce6b1f9a5645fb0dac5a433720826bbee"
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "glm-5"
+                }
+              ],
+              "url": "https://old.example/v1/models"
+            },
+            {
+              "baseUrl": "https://api.z.ai/api/anthropic",
+              "catalogue": {
+                "exclude": [
+                  "*air"
+                ],
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_API_TOKEN"
+                  }
+                ]
+              },
+              "displayName": "GLM"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "glm-5"
+                },
+                {
+                  "id": "glm-air"
+                },
+                {
+                  "id": "glm-4"
+                }
+              ],
+              "url": "https://api.z.ai/api/anthropic/v1/models"
+            },
+            {
+              "baseUrl": "https://api.z.ai/api/anthropic",
+              "catalogue": {
+                "exclude": [
+                  "*air"
+                ],
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_API_TOKEN"
+                  }
+                ]
+              },
+              "displayName": "GLM"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "glm-5"
+                },
+                {
+                  "id": "glm-air"
+                },
+                {
+                  "id": "glm-4"
+                }
+              ],
+              "url": "https://api.z.ai/api/anthropic/v1/models"
+            },
+            {
+              "baseUrl": "https://api.z.ai/api/anthropic",
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_API_TOKEN"
+                  }
+                ]
+              },
+              "displayName": "GLM"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1798791815856,
+              "settings": "3c1c1c6695d39c3a7c02dc36b5386bd19fb522ea780e49f888c10d163a322dca"
+            },
+            {
+              "fetchedAt": 1798791815856,
+              "models": [
+                {
+                  "id": "served"
+                }
+              ],
+              "url": "https://one.example/v1/models"
+            },
+            {
+              "baseUrl": "https://one.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1798791815856,
+              "settings": "3c1c1c6695d39c3a7c02dc36b5386bd19fb522ea780e49f888c10d163a322dca"
+            },
+            {
+              "fetchedAt": 1798791815857,
+              "models": [
+                {
+                  "id": "second-server"
+                }
+              ],
+              "url": "https://one.example/v1/models"
+            },
+            {
+              "baseUrl": "https://one.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1798791815864,
+              "settings": "3c1c1c6695d39c3a7c02dc36b5386bd19fb522ea780e49f888c10d163a322dca"
+            },
+            {
+              "fetchedAt": 1798791815865,
+              "models": [
+                {
+                  "id": "later"
+                }
+              ],
+              "url": "https://one.example/v1/models"
+            },
+            {
+              "baseUrl": "https://one.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1,
+              "settings": "83a249d93a0ca5323cfb039efbb2c0ec32dc58a683b5b3978d31b0a1e58bf395"
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "glm-5"
+                },
+                {
+                  "id": "glm-air"
+                },
+                {
+                  "id": "glm-4"
+                }
+              ],
+              "url": "https://api.z.ai/api/anthropic/v1/models"
+            },
+            {
+              "baseUrl": "https://api.z.ai/api/anthropic",
+              "catalogue": {
+                "exclude": [
+                  "*air"
+                ],
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_API_TOKEN"
+                  }
+                ]
+              },
+              "displayName": "GLM"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "glm-5"
+                },
+                {
+                  "id": "glm-air"
+                },
+                {
+                  "id": "glm-4"
+                }
+              ],
+              "url": "https://api.z.ai/api/anthropic/v1/models"
+            },
+            {
+              "baseUrl": "https://api.z.ai/api/anthropic",
+              "catalogue": {
+                "exclude": [
+                  "*air"
+                ],
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_API_TOKEN"
+                  }
+                ]
+              },
+              "displayName": "GLM",
+              "pickerModels": [
+                {
+                  "model": "own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 5,
+              "settings": "2e1558d8b69ab1e6df4500189502f6a8a67b655320e23ef6cca14981f7d58bce"
+            },
+            {
+              "fetchedAt": 5
+            },
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 5,
+              "settings": "other"
+            },
+            {
+              "fetchedAt": 5
+            },
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 4,
+              "settings": "2e1558d8b69ab1e6df4500189502f6a8a67b655320e23ef6cca14981f7d58bce"
+            },
+            {
+              "fetchedAt": 5
+            },
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            {
+              "fetchedAt": 5
+            },
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1798791807239,
+              "settings": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+            },
+            {
+              "fetchedAt": 1798791807239,
+              "models": [
+                {
+                  "id": "bad-served"
+                }
+              ],
+              "url": "http://127.0.0.1:9/v1/models"
+            },
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "bad",
+              "pickerModels": [
+                {
+                  "model": "bad-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1798791807269,
+              "settings": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+            },
+            {
+              "fetchedAt": 1798791807269,
+              "models": [
+                {
+                  "id": "bad-served"
+                }
+              ],
+              "url": "http://127.0.0.1:9/v1/models"
+            },
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "bad",
+              "pickerModels": [
+                {
+                  "model": "bad-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1798791807315,
+              "settings": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+            },
+            {
+              "fetchedAt": 1798791807315,
+              "models": [
+                {
+                  "id": "bad-served"
+                }
+              ],
+              "url": "http://127.0.0.1:9/v1/models"
+            },
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "bad",
+              "pickerModels": [
+                {
+                  "model": "bad-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1798791807340,
+              "settings": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+            },
+            {
+              "fetchedAt": 1798791807340,
+              "models": [
+                {
+                  "id": "bad-served"
+                }
+              ],
+              "url": "http://127.0.0.1:9/v1/models"
+            },
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "bad",
+              "pickerModels": [
+                {
+                  "model": "bad-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1,
+              "settings": "0e369900fd27162447dfb89551068548f61fc5c1efdab8b9155cb1b66405bef6"
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "http://user:hunter2@127.0.0.1:4000/v1?key=abc123"
+            },
+            {
+              "baseUrl": "http://user:hunter2@127.0.0.1:4000/v1?key=abc123",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "dummy"
+                  }
+                ]
+              },
+              "displayName": "Local"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 172799999,
+              "settings": "1221f93b86b7767168e91c14dce0f6d2a931d79600816288d5c67a3b99e18537"
+            },
+            {
+              "fetchedAt": 172800000,
+              "models": [
+                {
+                  "id": "m"
+                }
+              ],
+              "url": "https://a.example/v1/models"
+            },
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1,
+              "settings": "1f391ce7fd2cf4d8ff5d6cf938792276b52ab27d67305bd34cbe9c04c1977225"
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "served"
+                }
+              ],
+              "url": "https://old.example/v1/models"
+            },
+            {
+              "baseUrl": "https://new.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "unused"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "$undefined": true
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "served"
+                }
+              ],
+              "url": "https://old.example/v1/models"
+            },
+            {
+              "baseUrl": "https://new.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "unused"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": false
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        },
+        {
+          "args": [
+            {
+              "fetchedAt": 1,
+              "settings": "66ab51130c4f2e1ecce7fd770b055ded879018ef2b6af274365b3e95ab34e8ce"
+            },
+            {
+              "fetchedAt": 1,
+              "models": [
+                {
+                  "id": "served"
+                }
+              ],
+              "url": "https://new.example/v1/models"
+            },
+            {
+              "baseUrl": "https://new.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "unused"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": true
+          },
+          "fn": "catalogue.catalogueMatchesSettings"
+        }
+      ]
+    },
+    {
+      "from": "recorded: catalogue.catalogueSettingsFingerprint",
+      "id": "recorded.catalogue.catalogueSettingsFingerprint",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": "def4e9b95bb8dd9ce53b9060cdfcce8683bf1d7b266dc9b50ef5659cfc8b43dd"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/g"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": "8870b550ce6bbf429a811d4a59e76fcc805aeefb4d2b643ef2be908bc0543676"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example/v2",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": "d201e7325011e8ea7862e8318048cff4eff468d0f372f8d50e889e17fb02ba91"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://a.example/models"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": "f67758467b00a62044b02b6bf4d0ff943e6483c3f3a0d201023f254f4b793141"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example/api",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "85c98660bd848313b0e74ed803d21c9fcab681fd6d51ea201b18869046539f69"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://moved.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "762e3fb2a2122e87ec7a7c793a2781856bb277b864d72f775da8f57e66540e6b"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": "2e1558d8b69ab1e6df4500189502f6a8a67b655320e23ef6cca14981f7d58bce"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "good",
+              "pickerModels": [
+                {
+                  "model": "good-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://127.0.0.1:9",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "bad",
+              "pickerModels": [
+                {
+                  "model": "bad-own",
+                  "tier": "sonnet"
+                }
+              ]
+            }
+          ],
+          "expect": {
+            "value": "b132c25f2ecd31ad008c3369b617e65430dd0be2d273006d7b74462f53579f14"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://user:hunter2@a.example/v1?key=queryvalue",
+              "catalogue": {
+                "exclude": [
+                  "x"
+                ],
+                "tier": "haiku"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "op://v/i/f"
+                    ]
+                  }
+                ],
+                "target": "bearer"
+              }
+            }
+          ],
+          "expect": {
+            "value": "2e1558d8b69ab1e6df4500189502f6a8a67b655320e23ef6cca14981f7d58bce"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://two.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": "1848301e198d117ac3675224d3d15d29e236a73950c810a75d190b7b43ac82cb"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://old.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_API_TOKEN"
+                  }
+                ]
+              },
+              "displayName": "GLM"
+            }
+          ],
+          "expect": {
+            "value": "12f194b38bb4d65a5fa83eaa8c435ddce6b1f9a5645fb0dac5a433720826bbee"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://api.z.ai/api/anthropic",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "Z_API_TOKEN"
+                  }
+                ]
+              },
+              "displayName": "GLM"
+            }
+          ],
+          "expect": {
+            "value": "83a249d93a0ca5323cfb039efbb2c0ec32dc58a683b5b3978d31b0a1e58bf395"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://192.0.2.2:8000",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "Other"
+            }
+          ],
+          "expect": {
+            "value": "7149b75b697906b16169f360be1589dcd652b5aeff1858e5f4f3711f5918e8a8"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://user:hunter2@127.0.0.1:4000/v1?key=abc123",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "dummy"
+                  }
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": "0e369900fd27162447dfb89551068548f61fc5c1efdab8b9155cb1b66405bef6"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "B"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "64fc0990cf336221bbbda1887d65ed9080bcace033c5f2a053f8287e6c9e4e80"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "account": "me",
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "e3d2a40fa037c2b52756646b7f70bbded55ae16205933af12bb7b371364b7c82"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://fixed.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "e404eaceae3e3e9e63a08cde20d90a44f014a2839e0f16787792283bdf3b7580"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet",
+                "url": "https://a.example/models"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "21cd049e52be1fb5265a557d67b4bf3b1d394c889caec7a81e49418a76a1ead0"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "apiKey"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "b2414ccec2f501bd30593cbc2a5090a74c90191d642b62adabd080ca6c7de3c1"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "file": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "a4ff0209ad19a96ce13f42d9277a87becf098f3b5a1078804c54d6a202b986ee"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "p"
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "env": "TOKEN"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "3f1c66cf523515d35a7d9fa45c5a8bd04f7ba227d00ba511606756c9bbf5aa58"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/b"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "d30a5671fb98bb1520a73e6f7e7f26c67845a507e5a1a40d85ba9fb2dcae5d01"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "q"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "c6c83dfadada4fa67de4e6fedf56618bb54baf9dcf64cdf67f295301f11658e8"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "gpg",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "61c8960fc694a014ece03270c4c4900abe4ecf3dfd4f9c195415d2ec1f56463c"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/g"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "17fde7fd1024bc719437ab4075f679e0fd05fc06d7b4eab7b28239d7c0858549"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "other"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "dd42dce29d99e9539a2e16105187faf90a55698d20de7f44f5a8dd9aeca6b7c5"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ],
+                    "timeoutMs": 1000
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "ad50a8e119eabf834a8c3d39d533c41fd3f16fb242c9ce6b3febe8cfbdde4689"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "59630046ef470792a88deb28bdefe0b6f7b34bd7feb702b646ea25cf9e45b1c9"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "OTHER_TOKEN"
+                  },
+                  {
+                    "file": "/run/secrets/a"
+                  },
+                  {
+                    "command": [
+                      "op",
+                      "read",
+                      "A"
+                    ]
+                  },
+                  {
+                    "keychain": {
+                      "service": "svc"
+                    }
+                  },
+                  {
+                    "op": "op://v/i/f"
+                  },
+                  {
+                    "literal": "p"
+                  }
+                ],
+                "target": "bearer"
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "d70159fa528aa0595379049b58c8b5f3c3b35fbf8c038b245464ccf80fc75f64"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://old.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "unused"
+                  }
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": "1f391ce7fd2cf4d8ff5d6cf938792276b52ab27d67305bd34cbe9c04c1977225"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://new.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "unused"
+                  }
+                ]
+              }
+            }
+          ],
+          "expect": {
+            "value": "66ab51130c4f2e1ecce7fd770b055ded879018ef2b6af274365b3e95ab34e8ce"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "1221f93b86b7767168e91c14dce0f6d2a931d79600816288d5c67a3b99e18537"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://one.example",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "H"
+            }
+          ],
+          "expect": {
+            "value": "3c1c1c6695d39c3a7c02dc36b5386bd19fb522ea780e49f888c10d163a322dca"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://a.example",
+              "catalogue": {
+                "exclude": [
+                  "x"
+                ],
+                "include": [
+                  "m*"
+                ],
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "env": "TOKEN"
+                  }
+                ]
+              },
+              "displayName": "A"
+            }
+          ],
+          "expect": {
+            "value": "1221f93b86b7767168e91c14dce0f6d2a931d79600816288d5c67a3b99e18537"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "http://192.0.2.1:8000",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "Spark"
+            }
+          ],
+          "expect": {
+            "value": "7b97d2656d861c6cb596a9008f96b9f2aced51e840b2f4941f879af40608b768"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        },
+        {
+          "args": [
+            {
+              "baseUrl": "https://192.0.2.1:8000",
+              "catalogue": {
+                "tier": "sonnet"
+              },
+              "credential": {
+                "sources": [
+                  {
+                    "literal": "placeholder"
+                  }
+                ]
+              },
+              "displayName": "Spark"
+            }
+          ],
+          "expect": {
+            "value": "171742a54e1928adc37fd7bda15baae16bf0ff2d86fe09a86807b4e3105cdfac"
+          },
+          "fn": "catalogue.catalogueSettingsFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "recorded: codex.catalogueCredentialFingerprint",
+      "id": "recorded.codex.catalogueCredentialFingerprint",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            false,
+            "first-account"
+          ],
+          "expect": {
+            "value": "80b0778a980af18a135a4b078b23cc4d1ba39482b2ac34816cd0d1d2ad603528"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "second-account"
+          ],
+          "expect": {
+            "value": "d2112d28b9877226b8097fc2e88151bf15c221533c6bf82f68a3abb26637d68f"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "new-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "ede715ca4454c90aef386b582b200d68b08eb38368864be74d79060563b7681b"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "2ec9024091b538f9adcba674f690e999f83c8b1465fbae020b532ae71e32b3cf"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "old-token"
+          ],
+          "expect": {
+            "value": "b27735feaa869144e68aecc3c15e7c501ca372cfe056351d697246d59cbac090"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "new-token"
+          ],
+          "expect": {
+            "value": "9514830890f0d05ca98a9309a30323fc3008956226f0eb68799ea48281fb8397"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "previous-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "0f472ba34f8df78d355dcee3a22ff4c378a54928cab53cd260f78699bc77f237"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "current-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "cli-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "e71a702965fddd38d6bf323ae04486bfa94f44f2ad59ad9d30510e289c0a7f51"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "test-token"
+          ],
+          "expect": {
+            "value": "cef9e55d542b5ac388272a01da428eca96f36ae6a8f27e3fcf85d344606b61a4"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "token-one"
+          ],
+          "expect": {
+            "value": "f593921436bba1f0df214fa7cce6f02ede68badc691baa11fb06c7e7ec57a942"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "token-two"
+          ],
+          "expect": {
+            "value": "a5993d6ce3b64949a827dcd0aca720fb657318c60230a5e37b50a3f722e8781d"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "named",
+            "workspace"
+          ],
+          "expect": {
+            "value": "e7f0f83eac3dba322ea6b8b7ab07bff8134600866379638f08f270721ff03e03"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "home",
+            "workspace"
+          ],
+          "expect": {
+            "value": "d5f0a1b0f34b04dda98e58b2b93d45f8743cae9bddef89af15e5b0d5bee08656"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "account-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "d01d55c72a4afcda1f9a190bedf49b68f63533b3ca9bd833aaeb3055be48cb4f"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "cli-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "929b495195fafb2e62f820c6a25e4f5a9f331f0e7cc68b913a33a74d747be866"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "fake-access",
+            "workspace"
+          ],
+          "expect": {
+            "value": "cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "13e2e16c146eaece2f5cf1df17ae6e26b5e15a21eb476b87cddd9469e956af6a"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "cli-grant",
+            "workspace"
+          ],
+          "expect": {
+            "value": "bbe8eff4299fb2b4c64dc671df67d7a711857d8f635f88c52c420f91a6942355"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "local-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "local-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "ad2baf9239aa1fdc238b4638410f4bba127d6432013193b41d9c75f2574c8278"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            false,
+            "selected-grant"
+          ],
+          "expect": {
+            "value": "a06a2ffe6fef9933c09fe2745533fb96955ceb2cb341bb1a0c6a597e37c866e0"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "door-account",
+            "workspace"
+          ],
+          "expect": {
+            "value": "51eb39c46b8f024b456611084e019b15a973b7ab6bc9c7d96b9cb6fd7bc7e475"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        },
+        {
+          "args": [
+            true,
+            "door-token",
+            "workspace"
+          ],
+          "expect": {
+            "value": "27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d"
+          },
+          "fn": "codex.catalogueCredentialFingerprint"
+        }
+      ]
+    },
+    {
+      "from": "recorded: codex.translateRequest",
+      "id": "recorded.codex.translateRequest",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "messages": [
+                {
+                  "content": [
+                    {
+                      "id": "t1",
+                      "input": {},
+                      "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool",
+                      "type": "tool_use"
+                    }
+                  ],
+                  "role": "assistant"
+                }
+              ],
+              "tool_choice": {
+                "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool",
+                "type": "tool"
+              },
+              "tools": [
+                {
+                  "input_schema": {
+                    "type": "object"
+                  },
+                  "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool"
+                }
+              ]
+            },
+            {
+              "defaultModel": "gpt-5.6-sol",
+              "effort": "low",
+              "login": "codex-cli",
+              "models": {
+                "fable": "gpt-5.6-sol",
+                "haiku": "gpt-5.6-luna",
+                "opus": "gpt-5.6-sol",
+                "sonnet": "gpt-5.6-terra"
+              }
+            }
+          ],
+          "expect": {
+            "value": {
+              "request": {
+                "input": [
+                  {
+                    "arguments": "{}",
+                    "call_id": "t1",
+                    "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
+                    "type": "function_call"
+                  }
+                ],
+                "instructions": "",
+                "model": "gpt-5.6-sol",
+                "reasoning": {
+                  "effort": "low",
+                  "summary": "auto"
+                },
+                "store": false,
+                "stream": true,
+                "text": {
+                  "verbosity": "medium"
+                },
+                "tool_choice": {
+                  "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
+                  "type": "function"
+                },
+                "tools": [
+                  {
+                    "description": "",
+                    "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
+                    "parameters": {
+                      "type": "object"
+                    },
+                    "strict": false,
+                    "type": "function"
+                  }
+                ]
+              },
+              "toolNames": {
+                "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool"
+              }
+            }
+          },
+          "fn": "codex.translateRequest"
+        }
+      ]
+    },
+    {
+      "from": "recorded: door.capabilityFromProxyAuthorization",
+      "id": "recorded.door.capabilityFromProxyAuthorization",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            " Basic YWdlbnQtc2hpbTpub3QtYS1saXZlLWNhcGFiaWxpdHk="
+          ],
+          "expect": {
+            "value": "not-a-live-capability"
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            " Basic Y29ubmVjdC10ZXN0LWNhcGFiaWxpdHk="
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            "Basic bm8tY29sb24="
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            "Basic dXNlcjo="
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            "Basic"
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            "Basic YWdlbnQtc2hpbTphOmJAYy9kP2UjZiVnIGg="
+          ],
+          "expect": {
+            "value": "a:b@c/d?e#f%g h"
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            " Basic YWdlbnQtc2hpbTpjb25uZWN0LXRlc3QtY2FwYWJpbGl0eQ=="
+          ],
+          "expect": {
+            "value": "connect-test-capability"
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            "basic YW55b25lOnRvaw=="
+          ],
+          "expect": {
+            "value": "tok"
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            " BASIC   dTp3aXRoOmNvbG9ucw== "
+          ],
+          "expect": {
+            "value": "with:colons"
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        },
+        {
+          "args": [
+            " Basic YWdlbnQtc2hpbTpjb25uZWN0LXRlc3QtbmF0aXZlLWNhcGFiaWxpdHk="
+          ],
+          "expect": {
+            "value": "connect-test-native-capability"
+          },
+          "fn": "door.capabilityFromProxyAuthorization"
+        }
+      ]
+    },
+    {
+      "from": "recorded: door.lineageOf",
+      "id": "recorded.door.lineageOf",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            "{\"model\":\"live-model\",\"max_tokens\":16,\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "cbf284e4425ffcabe90ae90011de03f90b4179458bd02d50327ee3f850c74de7"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":[{\"type\":\"text\",\"text\":\"s\"}],\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "77e4a4f92657d6e81a9f8c9afe6464d2902b909d1159fc5ffdf5ce9a7186247e",
+              "parentKey": "986ae56a71b5c0722bc2bd8b400e364110d7699154eae34531447d0bc0dbcb68"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":[{\"type\":\"text\",\"text\":\"s\",\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}}],\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "77e4a4f92657d6e81a9f8c9afe6464d2902b909d1159fc5ffdf5ce9a7186247e",
+              "parentKey": "986ae56a71b5c0722bc2bd8b400e364110d7699154eae34531447d0bc0dbcb68"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\",\"cache_control\":{\"type\":\"ephemeral\"}}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "8834b2fa56b5f2b797fc9b651f73fa7b4aa613ab6be59628d66f16536c5b2c01"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\",\"cache_control\":{\"type\":\"ephemeral\"}}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "f5589f72337098ab5b22376da8ce1b0185999160d58d9e4ab65addb5957c8824",
+              "parentKey": "8834b2fa56b5f2b797fc9b651f73fa7b4aa613ab6be59628d66f16536c5b2c01"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"he said \\\"a, b\\\": {c}\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "6ad67bc12e32c850f8c3cf125735f9d95b64a8af35c050f638785d3163dc82f2",
+              "parentKey": "2a0c22d82a9c34ece4efd4ec342881c1068dd069136223446fc9d8e08bae228f"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"he said \\\"a, b\\\": {d}\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "caa12f8f78d5f289b23e437d36c453f9b4173bda2c6201cbc8c38207ebdfa1d7",
+              "parentKey": "57616320b4a34404bd57b860707a164712128dfd5d61342645654a83f9f9f3a2"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"auto\",\"max_tokens\":16,\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "503ee5f3dc246d70b09c95d7631f9716bf15b32e6adc57067dd91928a630eae9"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"spark-main\",\"max_tokens\":16,\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "7b60202cbba5018540f03bed222801b32b1994548adc89770e1737266c0b90e5"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "8834b2fa56b5f2b797fc9b651f73fa7b4aa613ab6be59628d66f16536c5b2c01"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "f5589f72337098ab5b22376da8ce1b0185999160d58d9e4ab65addb5957c8824",
+              "parentKey": "8834b2fa56b5f2b797fc9b651f73fa7b4aa613ab6be59628d66f16536c5b2c01"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"d\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"e\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "5c31a4ab4e8d6edca38e2fdeb7ee4a9e7cfc74a26b1c454c0f177d0c9a4889f4",
+              "parentKey": "f5589f72337098ab5b22376da8ce1b0185999160d58d9e4ab65addb5957c8824"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"glm-5.3\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "f4687e2abb2a40e989480f6ec5e69ef9605809f64d515a64473a65022ed145fc"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"glm-4.5-air\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "caa9bbc9495aff36e5f15aae1f00a7a3cc83e1391a0d73d9dc101d59b46ff10a"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"claude-sonnet-4-5\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"metadata\":{\"user_id\":\"user-a\"}}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "1d357b5a824a010edc6bb6b9e719dd1c62c06df2f8eafd1f69101db78ef01f07"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"another prompt\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "0dcad4c640e4713cdae8b72b2cf6cc13d53c7cc1ffdb334b77ed692e57de2b8d",
+              "parentKey": "4fcce060c9732d82966e8438daf7f0df29be9fb37d54ef6352cf28ae72f008b8"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"fork one\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "f93dd1769d285960447ab26f495d2eb4a8bc89ed0dc8c11d0a4697e3d356080d",
+              "parentKey": "f5589f72337098ab5b22376da8ce1b0185999160d58d9e4ab65addb5957c8824"
+            }
+          },
+          "fn": "door.lineageOf"
+        },
+        {
+          "args": [
+            "{\"model\":\"m\",\"system\":\"s\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"a\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"b\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"c\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"x\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"fork two\"}]}]}"
+          ],
+          "expect": {
+            "value": {
+              "ownKey": "d44e8d62c81957b84c8c6a2693aa1b0c5f1f6f563dd5343cc83505e4281cac1a",
+              "parentKey": "f5589f72337098ab5b22376da8ce1b0185999160d58d9e4ab65addb5957c8824"
+            }
+          },
+          "fn": "door.lineageOf"
+        }
+      ]
+    },
+    {
+      "from": "recorded: headroom.diagnoseAllowlistDrift",
+      "id": "recorded.headroom.diagnoseAllowlistDrift",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "fileContent": " https://api.z.ai/api/anthropic,https://api.anthropic.com\n\nhttp://127.0.0.1:50123\n",
+              "recordedHash": "26847ea68dbca2bc34cca1bfd1a94f52dba6f62b2bc46392ff5ec37e6d8b8040"
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [],
+              "fileContent": "{ not json"
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "fileContent": "http://127.0.0.1:50999\nhttps://api.anthropic.com\nhttps://api.z.ai/api/anthropic\n",
+              "recordedHash": "5e9ec3c9e3b6554eb01ee4edaa3a30ab7cfd676416a7c44b018beeb6aec9c052"
+            }
+          ],
+          "expect": {
+            "value": {
+              "hashLags": false,
+              "missingFromFile": [
+                "http://127.0.0.1:50123"
+              ],
+              "staleInFile": [
+                "http://127.0.0.1:50999"
+              ]
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "earlierRelease": {
+                "admitsServingDoor": false
+              },
+              "recordedHash": "an-earlier-hash"
+            }
+          ],
+          "expect": {
+            "value": {
+              "startedByEarlierRelease": true
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "earlierRelease": {
+                "admitsServingDoor": true
+              },
+              "recordedHash": "an-earlier-hash"
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "fileContent": "http://127.0.0.1:50123\nhttps://api.anthropic.com\nhttps://api.z.ai/api/anthropic\n",
+              "recordedHash": "5e9ec3c9e3b6554eb01ee4edaa3a30ab7cfd676416a7c44b018beeb6aec9c052"
+            }
+          ],
+          "expect": {
+            "value": {
+              "hashLags": true,
+              "missingFromFile": [],
+              "staleInFile": []
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "fileContent": "http://127.0.0.1:50123\nhttps://api.anthropic.com\nhttps://api.z.ai/api/anthropic\n",
+              "recordedHash": "26847ea68dbca2bc34cca1bfd1a94f52dba6f62b2bc46392ff5ec37e6d8b8040"
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ]
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": []
+            }
+          ],
+          "expect": {
+            "value": {
+              "$undefined": true
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        },
+        {
+          "args": [
+            {
+              "allowlist": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "recordedHash": "26847ea68dbca2bc34cca1bfd1a94f52dba6f62b2bc46392ff5ec37e6d8b8040"
+            }
+          ],
+          "expect": {
+            "value": {
+              "hashLags": true,
+              "missingFromFile": [
+                "http://127.0.0.1:50123",
+                "https://api.anthropic.com",
+                "https://api.z.ai/api/anthropic"
+              ],
+              "staleInFile": []
+            }
+          },
+          "fn": "headroom.diagnoseAllowlistDrift"
+        }
+      ]
+    },
+    {
+      "from": "recorded: headroom.earlierReleaseAllowlistHash",
+      "id": "recorded.headroom.earlierReleaseAllowlistHash",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              {
+                "baseUrl": "https://api.z.ai/api/anthropic",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z"
+                    }
+                  ]
+                },
+                "displayName": "GLM"
+              }
+            ],
+            "http://127.0.0.1:50123"
+          ],
+          "expect": {
+            "value": "26847ea68dbca2bc34cca1bfd1a94f52dba6f62b2bc46392ff5ec37e6d8b8040"
+          },
+          "fn": "headroom.earlierReleaseAllowlistHash"
+        },
+        {
+          "args": [
+            [
+              {
+                "baseUrl": "https://api.z.ai/api/anthropic",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z"
+                    }
+                  ]
+                },
+                "displayName": "GLM"
+              }
+            ],
+            "http://127.0.0.1:50999"
+          ],
+          "expect": {
+            "value": "5e9ec3c9e3b6554eb01ee4edaa3a30ab7cfd676416a7c44b018beeb6aec9c052"
+          },
+          "fn": "headroom.earlierReleaseAllowlistHash"
+        },
+        {
+          "args": [
+            [
+              {
+                "baseUrl": "https://api.z.ai/api/anthropic",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z"
+                    }
+                  ]
+                },
+                "displayName": "GLM"
+              },
+              {
+                "credential": {
+                  "sources": [
+                    {
+                      "literal": "x"
+                    }
+                  ]
+                },
+                "displayName": "Codex",
+                "kind": "codex"
+              }
+            ],
+            "http://127.0.0.1:50123"
+          ],
+          "expect": {
+            "value": "26847ea68dbca2bc34cca1bfd1a94f52dba6f62b2bc46392ff5ec37e6d8b8040"
+          },
+          "fn": "headroom.earlierReleaseAllowlistHash"
+        },
+        {
+          "args": [
+            [],
+            "http://127.0.0.1:50123"
+          ],
+          "expect": {
+            "value": "85f13dfe69cdbb330d13438aeb5c3242dfa646d8a5e4e28ac81e7056b6ee2fb4"
+          },
+          "fn": "headroom.earlierReleaseAllowlistHash"
+        },
+        {
+          "args": [
+            [
+              {
+                "credential": {
+                  "sources": [
+                    {
+                      "literal": "x"
+                    }
+                  ]
+                },
+                "displayName": "Codex",
+                "kind": "codex"
+              }
+            ]
+          ],
+          "expect": {
+            "value": "85f13dfe69cdbb330d13438aeb5c3242dfa646d8a5e4e28ac81e7056b6ee2fb4"
+          },
+          "fn": "headroom.earlierReleaseAllowlistHash"
+        },
+        {
+          "args": [
+            [
+              {
+                "baseUrl": "https://api.z.ai/api/anthropic",
+                "credential": {
+                  "sources": [
+                    {
+                      "env": "Z_API_TOKEN"
+                    }
+                  ]
+                },
+                "displayName": "GLM"
+              }
+            ],
+            "http://127.0.0.1:50123"
+          ],
+          "expect": {
+            "value": "26847ea68dbca2bc34cca1bfd1a94f52dba6f62b2bc46392ff5ec37e6d8b8040"
+          },
+          "fn": "headroom.earlierReleaseAllowlistHash"
+        }
+      ]
+    },
+    {
+      "from": "recorded: headroom.hashAllowlist",
+      "id": "recorded.headroom.hashAllowlist",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            [
+              "http://127.0.0.1:50123",
+              "http://127.0.0.1:50999"
+            ]
+          ],
+          "expect": {
+            "value": "b31c9299322f3b3b03b60c9f386add457bb0da2605dce29a1a75aa77f5156b4e"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "expect": {
+            "value": "7e18f737311b2dc3b2f269dd78396b0351f14fb66efa879f768cb23181883c78"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            [
+              "b",
+              "a"
+            ]
+          ],
+          "expect": {
+            "value": "c4a78e5bdf318c857b19a6ae4678d9fc8ab0d9bf2b7dd11b41a06c4c1047d943"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            []
+          ],
+          "expect": {
+            "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            [
+              "https://api.anthropic.com"
+            ]
+          ],
+          "expect": {
+            "value": "85f13dfe69cdbb330d13438aeb5c3242dfa646d8a5e4e28ac81e7056b6ee2fb4"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            [
+              "http://127.0.0.1:50999",
+              "https://api.anthropic.com",
+              "https://api.z.ai/api/anthropic"
+            ]
+          ],
+          "expect": {
+            "value": "5e9ec3c9e3b6554eb01ee4edaa3a30ab7cfd676416a7c44b018beeb6aec9c052"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            [
+              "http://127.0.0.1:50999"
+            ]
+          ],
+          "expect": {
+            "value": "3ba9640604f83f689081bb6c1084679bf83aea7b58525a24d5256ac39adee238"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            [
+              "http://127.0.0.1:50123"
+            ]
+          ],
+          "expect": {
+            "value": "197d38f509aa6f5a3057d16c608cd4fe90ad51fc59161e1e2cd543329f8a85a2"
+          },
+          "fn": "headroom.hashAllowlist"
+        },
+        {
+          "args": [
+            [
+              "http://127.0.0.1:50123",
+              "https://api.anthropic.com",
+              "https://api.z.ai/api/anthropic"
+            ]
+          ],
+          "expect": {
+            "value": "26847ea68dbca2bc34cca1bfd1a94f52dba6f62b2bc46392ff5ec37e6d8b8040"
+          },
+          "fn": "headroom.hashAllowlist"
+        }
+      ]
+    },
+    {
+      "from": "recorded: headroom.hashSettings",
+      "id": "recorded.headroom.hashSettings",
+      "kind": "function",
+      "steps": [
+        {
+          "args": [
+            {
+              "ccr": "lossless",
+              "mode": "token"
+            }
+          ],
+          "expect": {
+            "value": "6493322a2f342c1dcec25e83b96a82ed3a620524a3e8a427d80d121765e670d9"
+          },
+          "fn": "headroom.hashSettings"
+        },
+        {
+          "args": [
+            {
+              "mode": "token"
+            }
+          ],
+          "expect": {
+            "value": "bbe6f82ab73231a8a618cdc15e3ed81ed6255347c451f7f0cfa80976a6c0776b"
+          },
+          "fn": "headroom.hashSettings"
+        },
+        {
+          "args": [
+            {
+              "mode": "cache"
+            }
+          ],
+          "expect": {
+            "value": "e5b85264f6c7e5b0de6bc3faf9ce1dbec90e90fdb2bdcdece43cae3c2a80bbc4"
+          },
+          "fn": "headroom.hashSettings"
+        },
+        {
+          "args": [
+            {
+              "rolloutChannel": "beta"
+            }
+          ],
+          "expect": {
+            "value": "04a8db0e7d07c45a79db952b5b0c055457ad1878293f4d9d0e92b5d4e966ea1c"
+          },
+          "fn": "headroom.hashSettings"
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expect": {
+            "value": "06d303a9b27b9a13deb84c837b84a50d7d4423393aae3f9b03a73543785ee0b3"
+          },
+          "fn": "headroom.hashSettings"
+        },
+        {
+          "args": [
+            {
+              "ccr": "lossless",
+              "mode": "token",
+              "targetRatio": 0.4
+            }
+          ],
+          "expect": {
+            "value": "e626ad6b838ff86a94696581e1a20f7d7fa9f6cc73d4cd7ce0fc4ded83420c30"
+          },
+          "fn": "headroom.hashSettings"
+        }
+      ]
+    }
+  ]
+}

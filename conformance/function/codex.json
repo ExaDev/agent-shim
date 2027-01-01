@@ -639,33 +639,6 @@
       ]
     },
     {
-      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > binds the stored model list to the credential that fetched it",
-      "id": "codex.binds-the-stored-model-list-to-the-credential-that-fetched-it",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            false,
-            "first-account"
-          ],
-          "expect": {
-            "value": "80b0778a980af18a135a4b078b23cc4d1ba39482b2ac34816cd0d1d2ad603528"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            false,
-            "second-account"
-          ],
-          "expect": {
-            "value": "d2112d28b9877226b8097fc2e88151bf15c221533c6bf82f68a3abb26637d68f"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
       "from": "codex/launch.test.ts: Codex native identities > checks Codex ambient authentication even without a selected identity",
       "id": "codex.checks-codex-ambient-authentication-even-without-a-selected-identity",
       "kind": "function",
@@ -673,20 +646,20 @@
         {
           "args": [
             {
-              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WXiGQn/home/.codex",
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WXiGQn/srvx/.codex",
               "CODEX_API_KEY": "test-secret"
             },
             "/tmp/h"
           ],
           "expect": {
-            "value": "/tmp/agent-shim-codex-launch-WXiGQn/home/.codex"
+            "value": "/tmp/agent-shim-codex-launch-WXiGQn/srvx/.codex"
           },
           "fn": "codex.canonicalCodexHome"
         },
         {
           "args": [
             {
-              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WXiGQn/home/.codex",
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WXiGQn/srvx/.codex",
               "CODEX_API_KEY": "test-secret"
             },
             false
@@ -710,21 +683,21 @@
         {
           "args": [
             {
-              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WlbLsq/home/.codex",
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WlbLsq/srvx/.codex",
               "CLAUDE_CONFIG_DIR": "irrelevant",
               "CODEX_API_KEY": "test-secret"
             },
             "/tmp/h"
           ],
           "expect": {
-            "value": "/tmp/agent-shim-codex-launch-WlbLsq/home/.codex"
+            "value": "/tmp/agent-shim-codex-launch-WlbLsq/srvx/.codex"
           },
           "fn": "codex.canonicalCodexHome"
         },
         {
           "args": [
             {
-              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WlbLsq/home/.codex",
+              "AGENT_SHIM_CODEX_HOME": "/tmp/agent-shim-codex-launch-WlbLsq/srvx/.codex",
               "CLAUDE_CONFIG_DIR": "irrelevant",
               "CODEX_API_KEY": "test-secret"
             },
@@ -764,104 +737,19 @@
       ]
     },
     {
-      "from": "frontdoor/realFrontDoorPort.inDoor.test.ts: a launch the front door plans for itself > does not apply an unbound Codex failure to a new account",
-      "id": "codex.does-not-apply-an-unbound-codex-failure-to-a-new-account",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "new-token",
-            "workspace"
-          ],
-          "expect": {
-            "value": "ede715ca4454c90aef386b582b200d68b08eb38368864be74d79060563b7681b"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
-      "from": "recorded: src/codex/catalogueCredential.ts (does not expose a catalogue whose supervisor is another process)",
-      "id": "codex.does-not-expose-a-catalogue-whose-supervisor-is-another-process",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "account",
-            "workspace"
-          ],
-          "expect": {
-            "value": "2ec9024091b538f9adcba674f690e999f83c8b1465fbae020b532ae71e32b3cf"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
-      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > does not publish a catalogue if the account changes during the request",
-      "id": "codex.does-not-publish-a-catalogue-if-the-account-changes-during-the-request",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            false,
-            "old-token"
-          ],
-          "expect": {
-            "value": "b27735feaa869144e68aecc3c15e7c501ca372cfe056351d697246d59cbac090"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            false,
-            "new-token"
-          ],
-          "expect": {
-            "value": "9514830890f0d05ca98a9309a30323fc3008956226f0eb68799ea48281fb8397"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
       "from": "launcherResolve.test.ts: resolveLaunch > does not report another Codex account's cached models in read-only resolution",
       "id": "codex.does-not-report-another-codex-account-s-cached-models-in-read-only-resolution",
       "kind": "function",
       "steps": [
         {
           "args": [
-            true,
-            "previous-account",
-            "workspace"
-          ],
-          "expect": {
-            "value": "0f472ba34f8df78d355dcee3a22ff4c378a54928cab53cd260f78699bc77f237"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            true,
-            "current-account",
-            "workspace"
-          ],
-          "expect": {
-            "value": "e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            "{\"fingerprint\":\"e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764\",\"source\":\"/home/testuser/.codex/auth.json\",\"revision\":\"current\"}"
+            "{\"fingerprint\":\"0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1\",\"source\":\"/srvx/testuser/.codex/auth.json\",\"revision\":\"current\"}"
           ],
           "expect": {
             "value": {
-              "fingerprint": "e9a43396c1162dc8380666f83f3506dadfa2e8a0cc1ba88800d4cc0803ce6764",
+              "fingerprint": "0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
               "revision": "current",
-              "source": "/home/testuser/.codex/auth.json"
+              "source": "/srvx/testuser/.codex/auth.json"
             }
           },
           "fn": "codex.parseCatalogueBinding"
@@ -876,7 +764,7 @@
         {
           "args": [
             "{\"registeredClientId\":\"fake-client\"}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {
@@ -894,13 +782,13 @@
       "steps": [
         {
           "args": [
-            "{\"fingerprint\":\"0f472ba34f8df78d355dcee3a22ff4c378a54928cab53cd260f78699bc77f237\",\"source\":\"/home/testuser/.codex/auth.json\",\"revision\":\"previous\"}"
+            "{\"fingerprint\":\"0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1\",\"source\":\"/srvx/testuser/.codex/auth.json\",\"revision\":\"previous\"}"
           ],
           "expect": {
             "value": {
-              "fingerprint": "0f472ba34f8df78d355dcee3a22ff4c378a54928cab53cd260f78699bc77f237",
+              "fingerprint": "0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
               "revision": "previous",
-              "source": "/home/testuser/.codex/auth.json"
+              "source": "/srvx/testuser/.codex/auth.json"
             }
           },
           "fn": "codex.parseCatalogueBinding"
@@ -1067,41 +955,6 @@
             "value": "low"
           },
           "fn": "codex.mapEffort"
-        }
-      ]
-    },
-    {
-      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > fetches the Codex CLI account's catalogue with its workspace identifier",
-      "id": "codex.fetches-the-codex-cli-account-s-catalogue-with-its-workspace-identifier",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "cli-token",
-            "workspace"
-          ],
-          "expect": {
-            "value": "e71a702965fddd38d6bf323ae04486bfa94f44f2ad59ad9d30510e289c0a7f51"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
-      "from": "catalogueRefresh.test.ts: refreshProviderCatalogue > fetches the signed-in account's visible models using its own grant",
-      "id": "codex.fetches-the-signed-in-account-s-visible-models-using-its-own-grant",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            false,
-            "test-token"
-          ],
-          "expect": {
-            "value": "cef9e55d542b5ac388272a01da428eca96f36ae6a8f27e3fcf85d344606b61a4"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
         }
       ]
     },
@@ -1392,62 +1245,6 @@
       ]
     },
     {
-      "from": "codex/catalogueCredential.test.ts: the login a Codex catalogue is bound to > is, for a Sign in with ChatGPT provider, the grant in the sign-in file, which differs with the grant, and none without one",
-      "id": "codex.is-for-a-sign-in-with-chatgpt-provider-the-grant-in-the-sign-in-file-which-diffe",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            false,
-            "token-one"
-          ],
-          "expect": {
-            "value": "f593921436bba1f0df214fa7cce6f02ede68badc691baa11fb06c7e7ec57a942"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            false,
-            "token-two"
-          ],
-          "expect": {
-            "value": "a5993d6ce3b64949a827dcd0aca720fb657318c60230a5e37b50a3f722e8781d"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
-      "from": "codex/catalogueCredential.test.ts: the login a Codex catalogue is bound to > is, for the CLI's own login, the account file of the Codex home the environment names, else of the home directory, and reads no other",
-      "id": "codex.is-for-the-cli-s-own-login-the-account-file-of-the-codex-home-the-environment-na",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "named",
-            "workspace"
-          ],
-          "expect": {
-            "value": "e7f0f83eac3dba322ea6b8b7ab07bff8134600866379638f08f270721ff03e03"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            true,
-            "home",
-            "workspace"
-          ],
-          "expect": {
-            "value": "d5f0a1b0f34b04dda98e58b2b93d45f8743cae9bddef89af15e5b0d5bee08656"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
       "from": "doctor.test.ts: runDoctor: Sign in with ChatGPT provider > is quiet when a grant with the plan scope exists",
       "id": "codex.is-quiet-when-a-grant-with-the-plan-scope-exists",
       "kind": "function",
@@ -1565,17 +1362,6 @@
             }
           },
           "fn": "codex.resolveCodexConfig"
-        },
-        {
-          "args": [
-            true,
-            "account-token",
-            "workspace"
-          ],
-          "expect": {
-            "value": "d01d55c72a4afcda1f9a190bedf49b68f63533b3ca9bd833aaeb3055be48cb4f"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
         }
       ]
     },
@@ -1587,7 +1373,7 @@
         {
           "args": [
             "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791201600000}}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {
@@ -1617,11 +1403,11 @@
       "steps": [
         {
           "args": [
-            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
             {}
           ],
           "expect": {
-            "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "value": "0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1"
           },
           "fn": "codex.shortToolName"
         },
@@ -1679,24 +1465,6 @@
             }
           },
           "fn": "codex.resolveCodexConfig"
-        }
-      ]
-    },
-    {
-      "from": "launcherProvider.test.ts: runLauncher /model picker > lists the provider's real models in /model through the launch's one --settings value",
-      "id": "codex.lists-the-provider-s-real-models-in-model-through-the-launch-s-one-settings-valu",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "cli-account",
-            "workspace"
-          ],
-          "expect": {
-            "value": "929b495195fafb2e62f820c6a25e4f5a9f331f0e7cc68b913a33a74d747be866"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
         }
       ]
     },
@@ -2815,7 +2583,7 @@
         {
           "args": [
             "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791201659999}}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {
@@ -2912,12 +2680,12 @@
         {
           "args": [
             "{\"tokens\":{}}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "throws": {
               "message": {
-                "startsWith": "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json is not a Sign in with ChatGPT file: run `agent-shim codex login` again"
+                "startsWith": "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json is not a Sign in with ChatGPT file: run `agent-shim codex login` again"
               },
               "name": "Error"
             }
@@ -2927,12 +2695,12 @@
         {
           "args": [
             "{not json",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "throws": {
               "message": {
-                "startsWith": "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json is not valid JSON: run `agent-shim codex login` again"
+                "startsWith": "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json is not valid JSON: run `agent-shim codex login` again"
               },
               "name": "Error"
             }
@@ -2949,7 +2717,7 @@
         {
           "args": [
             "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\"],\"expiresAt\":1791205200000}}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {
@@ -3342,24 +3110,13 @@
       "steps": [
         {
           "args": [
-            true,
-            "fake-access",
-            "workspace"
-          ],
-          "expect": {
-            "value": "cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            "{\"fingerprint\":\"cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d\",\"source\":\"/home/testuser/.codex/auth.json\",\"revision\":\"current\"}"
+            "{\"fingerprint\":\"0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1\",\"source\":\"/srvx/testuser/.codex/auth.json\",\"revision\":\"current\"}"
           ],
           "expect": {
             "value": {
-              "fingerprint": "cb5407d5ca989a219135444e9f6b64f23b168b97bd6d6b1b122c7f17af41470d",
+              "fingerprint": "0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
               "revision": "current",
-              "source": "/home/testuser/.codex/auth.json"
+              "source": "/srvx/testuser/.codex/auth.json"
             }
           },
           "fn": "codex.parseCatalogueBinding"
@@ -3457,7 +3214,7 @@
         {
           "args": [
             "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-elsewhere\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791205200000}}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {
@@ -3956,99 +3713,6 @@
       ]
     },
     {
-      "from": "codex/translate.test.ts: translateRequest > shortens long tool names identically in the tool list, the history and tool_choice, and records the originals",
-      "id": "codex.shortens-long-tool-names-identically-in-the-tool-list-the-history-and-tool-choic",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            {
-              "messages": [
-                {
-                  "content": [
-                    {
-                      "id": "t1",
-                      "input": {},
-                      "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool",
-                      "type": "tool_use"
-                    }
-                  ],
-                  "role": "assistant"
-                }
-              ],
-              "tool_choice": {
-                "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool",
-                "type": "tool"
-              },
-              "tools": [
-                {
-                  "input_schema": {
-                    "type": "object"
-                  },
-                  "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool"
-                }
-              ]
-            },
-            {
-              "defaultModel": "gpt-5.6-sol",
-              "effort": "low",
-              "login": "codex-cli",
-              "models": {
-                "fable": "gpt-5.6-sol",
-                "haiku": "gpt-5.6-luna",
-                "opus": "gpt-5.6-sol",
-                "sonnet": "gpt-5.6-terra"
-              }
-            }
-          ],
-          "expect": {
-            "value": {
-              "request": {
-                "input": [
-                  {
-                    "arguments": "{}",
-                    "call_id": "t1",
-                    "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
-                    "type": "function_call"
-                  }
-                ],
-                "instructions": "",
-                "model": "gpt-5.6-sol",
-                "reasoning": {
-                  "effort": "low",
-                  "summary": "auto"
-                },
-                "store": false,
-                "stream": true,
-                "text": {
-                  "verbosity": "medium"
-                },
-                "tool_choice": {
-                  "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
-                  "type": "function"
-                },
-                "tools": [
-                  {
-                    "description": "",
-                    "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac",
-                    "parameters": {
-                      "type": "object"
-                    },
-                    "strict": false,
-                    "type": "function"
-                  }
-                ]
-              },
-              "toolNames": {
-                "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bba755ac": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__tool"
-              }
-            }
-          },
-          "fn": "codex.translateRequest"
-        }
-      ]
-    },
-    {
       "from": "frontdoor/headroomHop.test.ts: the headroom hop > sits before the translator: headroom receives the Anthropic-shaped request, and the translator serves what headroom forwards back through the direct listener",
       "id": "codex.sits-before-the-translator-headroom-receives-the-anthropic-shaped-request-and-th",
       "kind": "function",
@@ -4134,24 +3798,6 @@
             }
           },
           "fn": "codex.parseCallback"
-        }
-      ]
-    },
-    {
-      "from": "frontdoor/realFrontDoorPort.inDoor.test.ts: a launch the front door plans for itself > takes a Codex provider's refresh failure recorded a moment ago as final: 0",
-      "id": "codex.takes-a-codex-provider-s-refresh-failure-recorded-a-moment-ago-as-final-0",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "token",
-            "workspace"
-          ],
-          "expect": {
-            "value": "13e2e16c146eaece2f5cf1df17ae6e26b5e15a21eb476b87cddd9469e956af6a"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
         }
       ]
     },
@@ -4649,7 +4295,7 @@
         {
           "args": [
             "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"fake-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-old\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791205200000}}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {
@@ -4673,7 +4319,7 @@
         {
           "args": [
             "{\"registeredClientId\":\"fake-client\",\"grant\":{\"clientId\":\"fake-client\",\"sub\":\"other-subject\",\"idToken\":\"fake-id\",\"accessToken\":\"fake-access-other\",\"refreshToken\":\"fake-refresh-old\",\"scopes\":[\"openid\",\"chatgpt.tokens.use.direct\"],\"expiresAt\":1791205200000}}",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {
@@ -4746,24 +4392,6 @@
       ]
     },
     {
-      "from": "recorded: src/codex/catalogueCredential.ts (uses the Codex CLI login and its installed version for a real catalogue refresh)",
-      "id": "codex.uses-the-codex-cli-login-and-its-installed-version-for-a-real-catalogue-refresh",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "cli-grant",
-            "workspace"
-          ],
-          "expect": {
-            "value": "bbe8eff4299fb2b4c64dc671df67d7a711857d8f635f88c52c420f91a6942355"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
       "from": "codex/translate.test.ts: mapModel > uses the configured default for a model that names no tier",
       "id": "codex.uses-the-configured-default-for-a-model-that-names-no-tier",
       "kind": "function",
@@ -4818,45 +4446,16 @@
       "steps": [
         {
           "args": [
-            true,
-            "local-token",
-            "workspace"
-          ],
-          "expect": {
-            "value": "1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            "{\"fingerprint\":\"1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075\",\"source\":\"/launcher/codex/auth.json\",\"revision\":\"current\"}"
+            "{\"fingerprint\":\"0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1\",\"source\":\"/launcher/codex/auth.json\",\"revision\":\"current\"}"
           ],
           "expect": {
             "value": {
-              "fingerprint": "1cc64c0e62950e23f014a188b3e6bb88bd26cb6708aeed270a5dd6a2ddeb6075",
+              "fingerprint": "0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
               "revision": "current",
               "source": "/launcher/codex/auth.json"
             }
           },
           "fn": "codex.parseCatalogueBinding"
-        }
-      ]
-    },
-    {
-      "from": "recorded: src/codex/catalogueCredential.ts (uses the local Codex account when the recorded front door has exited)",
-      "id": "codex.uses-the-local-codex-account-when-the-recorded-front-door-has-exited",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "local-account",
-            "workspace"
-          ],
-          "expect": {
-            "value": "ad2baf9239aa1fdc238b4638410f4bba127d6432013193b41d9c75f2574c8278"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
         }
       ]
     },
@@ -4931,63 +4530,17 @@
       ]
     },
     {
-      "from": "recorded: src/codex/catalogueCredential.ts (uses the selected Sign in with ChatGPT grant for a real catalogue refresh)",
-      "id": "codex.uses-the-selected-sign-in-with-chatgpt-grant-for-a-real-catalogue-refresh",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            false,
-            "selected-grant"
-          ],
-          "expect": {
-            "value": "a06a2ffe6fef9933c09fe2745533fb96955ceb2cb341bb1a0c6a597e37c866e0"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
-      "from": "recorded: src/codex/catalogueCredential.ts (uses the serving door's Codex account when the launch environment names another home)",
-      "id": "codex.uses-the-serving-door-s-codex-account-when-the-launch-environment-names-another",
-      "kind": "function",
-      "steps": [
-        {
-          "args": [
-            true,
-            "door-account",
-            "workspace"
-          ],
-          "expect": {
-            "value": "51eb39c46b8f024b456611084e019b15a973b7ab6bc9c7d96b9cb6fd7bc7e475"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        }
-      ]
-    },
-    {
       "from": "launcherResolve.test.ts: resolveLaunch > uses the serving front door's Codex account for the model picker",
       "id": "codex.uses-the-serving-front-door-s-codex-account-for-the-model-picker",
       "kind": "function",
       "steps": [
         {
           "args": [
-            true,
-            "door-token",
-            "workspace"
-          ],
-          "expect": {
-            "value": "27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d"
-          },
-          "fn": "codex.catalogueCredentialFingerprint"
-        },
-        {
-          "args": [
-            "{\"fingerprint\":\"27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d\",\"source\":\"/door/codex/auth.json\",\"revision\":\"current\"}"
+            "{\"fingerprint\":\"0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1\",\"source\":\"/door/codex/auth.json\",\"revision\":\"current\"}"
           ],
           "expect": {
             "value": {
-              "fingerprint": "27e2185011117067a6c644f4a54a01945f49d288f610212d1cc138cf040ecc3d",
+              "fingerprint": "0000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
               "revision": "current",
               "source": "/door/codex/auth.json"
             }
@@ -5053,7 +4606,7 @@
         {
           "args": [
             "{\n  \"registeredClientId\": \"fake-client\",\n  \"grant\": {\n    \"clientId\": \"fake-client\",\n    \"sub\": \"fake-subject\",\n    \"idToken\": \"fake-id\",\n    \"accessToken\": \"fake-access-old\",\n    \"refreshToken\": \"fake-refresh-old\",\n    \"scopes\": [\n      \"openid\",\n      \"chatgpt.tokens.use.direct\"\n    ],\n    \"expiresAt\": 1791205200000\n  }\n}\n",
-            "/home/testuser/.agent-shim/codex/chatgpt-sign-in.json"
+            "/srvx/testuser/.agent-shim/codex/chatgpt-sign-in.json"
           ],
           "expect": {
             "value": {

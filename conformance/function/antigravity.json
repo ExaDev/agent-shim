@@ -280,7 +280,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -289,7 +289,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -700,7 +700,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -709,7 +709,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -1289,7 +1289,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -1298,7 +1298,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -1878,7 +1878,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -1887,7 +1887,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -2927,7 +2927,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -2936,7 +2936,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -3516,7 +3516,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -3525,7 +3525,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -4105,7 +4105,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -4114,7 +4114,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -4678,7 +4678,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -4687,7 +4687,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -5098,7 +5098,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -5107,7 +5107,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -5687,7 +5687,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -5696,7 +5696,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -6276,7 +6276,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -6285,7 +6285,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -6865,7 +6865,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -6874,7 +6874,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -7454,7 +7454,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -7463,7 +7463,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -8043,7 +8043,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -8052,7 +8052,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -8632,7 +8632,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -8641,7 +8641,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -9205,7 +9205,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -9214,7 +9214,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -9625,7 +9625,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -9634,7 +9634,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -10214,7 +10214,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -10223,7 +10223,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -10803,7 +10803,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -10812,7 +10812,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -11392,7 +11392,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -11401,7 +11401,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -11981,7 +11981,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -11990,7 +11990,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -12570,7 +12570,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -12579,7 +12579,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -13159,7 +13159,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -13168,7 +13168,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -13732,7 +13732,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -13741,7 +13741,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -14152,7 +14152,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -14161,7 +14161,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -14741,7 +14741,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -14750,7 +14750,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -15330,7 +15330,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -15339,7 +15339,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -15919,7 +15919,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -15928,7 +15928,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -16508,7 +16508,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -16517,7 +16517,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -17097,7 +17097,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -17106,7 +17106,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -17686,7 +17686,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -17695,7 +17695,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -18259,7 +18259,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -18268,7 +18268,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -18679,7 +18679,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -18688,7 +18688,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -19268,7 +19268,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -19277,7 +19277,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -19857,7 +19857,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -19866,7 +19866,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -20446,7 +20446,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -20455,7 +20455,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -21035,7 +21035,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -21044,7 +21044,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -21624,7 +21624,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -21633,7 +21633,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -22213,7 +22213,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -22222,7 +22222,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -22786,7 +22786,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -22795,7 +22795,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -23206,7 +23206,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -23215,7 +23215,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -23795,7 +23795,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -23804,7 +23804,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -24384,7 +24384,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -24393,7 +24393,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -24973,7 +24973,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -24982,7 +24982,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -25562,7 +25562,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -25571,7 +25571,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -26151,7 +26151,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -26160,7 +26160,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -26740,7 +26740,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -26749,7 +26749,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -28432,19 +28432,19 @@
       ]
     },
     {
-      "from": "antigravity/cloudUpstream.test.ts: buildCloudHeaders > builds bearer authorization and user agent header for CCPA by default",
+      "from": "antigravity/cloudUpstream.test.ts: buildCloudHeaders > builds bearer token authorization and user agent header for CCPA by default",
       "id": "antigravity.builds-bearer-authorization-and-user-agent-header-for-ccpa-by-default",
       "kind": "function",
       "steps": [
         {
           "args": [
-            "my-bearer-token",
+            "FAKE1AAAAAAAAAA",
             "bearer"
           ],
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer my-bearer-token",
+              "Authorization": "Bearer FAKE1AAAAAAAAAA",
               "Content-Type": "application/json",
               "User-Agent": "antigravity/cli/1.3.5 (aidev_client; os_type=darwin; arch=arm64; cl=998863838; auth_method=consumer)"
             }
@@ -31660,7 +31660,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -31669,7 +31669,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -35426,7 +35426,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -35435,7 +35435,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -35846,7 +35846,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -35855,7 +35855,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -36266,7 +36266,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -36275,7 +36275,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -36686,7 +36686,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -36695,7 +36695,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -37106,7 +37106,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -37115,7 +37115,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -37526,7 +37526,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -37535,7 +37535,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -37946,7 +37946,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -37955,7 +37955,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -38366,7 +38366,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -38375,7 +38375,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -38786,7 +38786,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -38795,7 +38795,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -39206,7 +39206,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -39215,7 +39215,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -39626,7 +39626,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -39635,7 +39635,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -40046,7 +40046,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -40055,7 +40055,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -41977,7 +41977,7 @@
         },
         {
           "args": [
-            "test-key",
+            "FAKE1AAA",
             "apiKey",
             "https://generativelanguage.googleapis.com"
           ],
@@ -41985,7 +41985,7 @@
             "value": {
               "Accept": "text/event-stream",
               "Content-Type": "application/json",
-              "x-goog-api-key": "test-key"
+              "x-goog-api-key": "FAKE1AAA"
             }
           },
           "fn": "antigravity.buildCloudHeaders"
@@ -43212,7 +43212,7 @@
         },
         {
           "args": [
-            "ag-token",
+            "FAKE1AAA",
             {
               "$undefined": true
             },
@@ -43221,7 +43221,7 @@
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer ag-token",
+              "Authorization": "Bearer FAKE1AAA",
               "Content-Type": "application/json"
             }
           },
@@ -43570,7 +43570,7 @@
         },
         {
           "args": [
-            "dummy-key",
+            "FAKE1AAAA",
             "apiKey"
           ],
           "expect": {
@@ -43578,7 +43578,7 @@
               "Accept": "text/event-stream",
               "Content-Type": "application/json",
               "User-Agent": "antigravity/cli/1.3.5 (aidev_client; os_type=darwin; arch=arm64; cl=998863838; auth_method=consumer)",
-              "x-goog-api-key": "dummy-key"
+              "x-goog-api-key": "FAKE1AAAA"
             }
           },
           "fn": "antigravity.buildCloudHeaders"
@@ -44489,12 +44489,12 @@
       "steps": [
         {
           "args": [
-            "fake-token"
+            "FAKE1AAAAA"
           ],
           "expect": {
             "value": {
               "Accept": "text/event-stream",
-              "Authorization": "Bearer fake-token",
+              "Authorization": "Bearer FAKE1AAAAA",
               "Content-Type": "application/json",
               "User-Agent": "antigravity/cli/1.3.5 (aidev_client; os_type=darwin; arch=arm64; cl=998863838; auth_method=consumer)"
             }
@@ -44666,7 +44666,7 @@
         },
         {
           "args": [
-            "test-api-key",
+            "FAKE1AAAAAAA",
             "apiKey",
             "https://generativelanguage.googleapis.com"
           ],
@@ -44674,7 +44674,7 @@
             "value": {
               "Accept": "text/event-stream",
               "Content-Type": "application/json",
-              "x-goog-api-key": "test-api-key"
+              "x-goog-api-key": "FAKE1AAAAAAA"
             }
           },
           "fn": "antigravity.buildCloudHeaders"

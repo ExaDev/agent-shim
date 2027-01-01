@@ -3263,6 +3263,8 @@ fn main() -> ExitCode {
         }
     };
     files.sort();
+    // A digest and a `Basic` credential have no made-up form, which the public corpus asks of every value of their shape, so the recorded calls that turn on one are kept here.
+    files.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/recorded.json"));
     for file in files {
         let name = file
             .file_name()

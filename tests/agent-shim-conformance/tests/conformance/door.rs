@@ -45,6 +45,7 @@ use agent_shim_door::headroom_routing::{
 use agent_shim_door::keepers::HeadroomStateRecord;
 use serde_json::{Map, Value, json};
 
+mod catalogue;
 mod front_door;
 
 /// The functions [`call`] answers for.
@@ -63,6 +64,29 @@ pub const FUNCTIONS: &[&str] = &[
     "antigravity.systemToInstruction",
     "antigravity.translateRequest",
     "antigravity.unifiedAntigravityQuotaHeaders",
+    "catalogue.catalogueBindingPath",
+    "catalogue.catalogueCachePath",
+    "catalogue.catalogueGenerationDir",
+    "catalogue.catalogueHeaders",
+    "catalogue.catalogueMatchesSettings",
+    "catalogue.catalogueSettingsFingerprint",
+    "catalogue.catalogueSettingsPath",
+    "catalogue.catalogueSettingsText",
+    "catalogue.catalogueUrls",
+    "catalogue.couldNotConnectMessage",
+    "catalogue.displayBaseUrl",
+    "catalogue.fetchCatalogue",
+    "catalogue.filterCatalogue",
+    "catalogue.isCatalogueStale",
+    "catalogue.parseCatalogueBody",
+    "catalogue.parseCatalogueCache",
+    "catalogue.parseCatalogueSettings",
+    "catalogue.probeProviderReachabilities",
+    "catalogue.probeProviderReachability",
+    "catalogue.pushFrontDoor",
+    "catalogue.pushFrontDoorReadings",
+    "catalogue.redactUrlIn",
+    "catalogue.toolSurfaceOfPath",
     "codex.buildAuthorizeUrl",
     "codex.canonicalCodexHome",
     "codex.catalogueCredentialFingerprint",
@@ -254,6 +278,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Value> {
         ("codex", function) => codex_call(function, &args),
         ("antigravity", function) => antigravity_call(function, &args),
         ("headroom", function) => headroom_call(function, &args),
+        ("catalogue", function) => catalogue::call(function, &args),
         ("door", function) => front_door::call(function, &args),
         _ => None,
     }
