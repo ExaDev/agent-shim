@@ -1,3 +1,14 @@
+## [19.0.2](https://github.com/ExaDev/agent-shim/compare/v19.0.1...v19.0.2) (2027-01-02)
+
+### Bug Fixes
+
+* **hook:** run only the pre-push checks a push can break ([2fecb6c](https://github.com/ExaDev/agent-shim/commit/2fecb6cf478bfb50c3039800592528a92ed631f4))
+
+### Build System
+
+* **deps:** bump rustix from 1.1.6 to 1.1.7 ([86770a3](https://github.com/ExaDev/agent-shim/commit/86770a31056fb846d477fbb22ae6def2d60c08da))
+* **deps:** bump unicode-segmentation from 1.13.3 to 1.14.0 ([08df271](https://github.com/ExaDev/agent-shim/commit/08df27129823fbd4dd873f76e1b16b2fe517f9ee))
+
 ## [19.0.1](https://github.com/ExaDev/agent-shim/compare/v19.0.0...v19.0.1) (2027-01-02)
 
 ### Bug Fixes

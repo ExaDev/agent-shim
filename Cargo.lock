@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agent-shim"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim-claude-print",
  "agent-shim-core",
@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-claude-print"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim-core",
  "agent-shim-os",
@@ -36,7 +36,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-conformance"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim",
  "agent-shim-core",
@@ -49,7 +49,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-core"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "globset",
  "memchr",
@@ -61,7 +61,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-dev"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim",
  "agent-shim-core",
@@ -77,7 +77,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-door"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim-claude-print",
  "agent-shim-core",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-host"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim-core",
  "agent-shim-os",
@@ -112,7 +112,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-net"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim-core",
  "agent-shim-host",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "agent-shim-os"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "rustix",
 ]
@@ -1420,7 +1420,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "19.0.1"
+version = "19.0.2"
 dependencies = [
  "agent-shim-core",
  "serde_json",
