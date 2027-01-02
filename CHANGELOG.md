@@ -1,3 +1,13 @@
+## [19.0.4](https://github.com/ExaDev/agent-shim/compare/v19.0.3...v19.0.4) (2027-01-02)
+
+### Bug Fixes
+
+* **shim:** wait out a sharing violation when removing the claude shim ([ac30359](https://github.com/ExaDev/agent-shim/commit/ac30359382423fa6e4bdf2dd4a410f781029a65c))
+
+### Tests
+
+* **shim:** hold a file open while the shim removes it on Windows ([abad599](https://github.com/ExaDev/agent-shim/commit/abad59948cc98825c7fef2f98915aaf956b195c9))
+
 ## [19.0.3](https://github.com/ExaDev/agent-shim/compare/v19.0.2...v19.0.3) (2027-01-02)
 
 ### Bug Fixes
