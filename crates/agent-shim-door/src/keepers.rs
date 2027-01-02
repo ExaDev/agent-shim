@@ -825,25 +825,29 @@ pub fn catalogue_status_publisher(
     now_ms: Arc<dyn Fn() -> f64 + Send + Sync>,
 ) -> PublishStatusFn {
     Arc::new(move |name, status, fingerprint, reason, failure| {
-        write_catalogue_status(
-            fs.as_ref(),
-            &paths,
-            &owner,
-            name,
-            status,
-            fingerprint,
-            Some(now_ms()),
-        )?;
-        let is_failed = status == CatalogueRunStatus::Failed;
-        let empty = CatalogueFailureMeta::default();
-        write_catalogue_failure_reason(
-            fs.as_ref(),
-            &paths,
-            &owner,
-            name,
-            if is_failed { reason } else { None },
-            if is_failed { failure } else { &empty },
-        )
+        let say_status = || {
+            write_catalogue_status(
+                fs.as_ref(),
+                &paths,
+                &owner,
+                name,
+                status,
+                fingerprint,
+                Some(now_ms()),
+            )
+        };
+        let say_reason = |reason: Option<&str>, failure: &CatalogueFailureMeta| {
+            write_catalogue_failure_reason(fs.as_ref(), &paths, &owner, name, reason, failure)
+        };
+        // A reader looks for a reason only where the status says it failed, so the reason is there before that status and goes only after it. A reason that cannot be written does not keep the status back.
+        if status == CatalogueRunStatus::Failed {
+            let reason_written = say_reason(reason, failure);
+            say_status()?;
+            reason_written
+        } else {
+            say_status()?;
+            say_reason(None, &CatalogueFailureMeta::default())
+        }
     })
 }
 

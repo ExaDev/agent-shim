@@ -421,3 +421,35 @@ fn a_failures_reason_lasts_until_the_provider_runs_or_refreshes_again() {
         assert!(door.failure("spark").is_none());
     }
 }
+
+#[test]
+fn a_failure_has_its_reason_before_its_status_says_so() {
+    let door = Door::new(true, true);
+    let paths = door.paths.clone();
+    // The time of a status is read as the status is written.
+    let reason_was_there = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let seen = Arc::clone(&reason_was_there);
+    let publish = catalogue_status_publisher(
+        Arc::new(RealDoorFs),
+        door.paths.clone(),
+        owner(GENERATION),
+        Arc::new(move || {
+            let failure =
+                read_catalogue_failure(Arc::new(RealDoorFs), &paths, &owner(GENERATION), "spark");
+            seen.store(failure.is_some(), Ordering::SeqCst);
+            7.0
+        }),
+    );
+    let none = CatalogueFailureMeta::default();
+    publish(
+        "spark",
+        CatalogueRunStatus::Failed,
+        None,
+        Some("refused"),
+        &none,
+    )
+    .unwrap();
+    assert!(reason_was_there.load(Ordering::SeqCst));
+    publish("spark", CatalogueRunStatus::Ready, None, None, &none).unwrap();
+    assert!(door.failure("spark").is_none());
+}
