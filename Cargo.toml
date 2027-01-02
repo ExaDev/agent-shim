@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/agent-shim", "crates/agent-shim-claude-print", "crates/agent-shim-core", "crates/agent-shim-door", "crates/agent-shim-host", "crates/agent-shim-net", "crates/agent-shim-os", "crates/agent-shim-win", "tests/agent-shim-conformance", "tools/agent-shim-dev", "xtask"]
 
 [workspace.package]
-version = "19.0.2"
+version = "19.0.3"
 edition = "2024"
 rust-version = "1.99.1"
 license = "MIT"

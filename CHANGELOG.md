@@ -1,3 +1,9 @@
+## [19.0.3](https://github.com/ExaDev/agent-shim/compare/v19.0.2...v19.0.3) (2027-01-02)
+
+### Bug Fixes
+
+* **check-repo:** warn when the secrets filter names a missing file ([0d8a54f](https://github.com/ExaDev/agent-shim/commit/0d8a54fb934f319c2f7f6f51c3c9cfa9836f8b54))
+
 ## [19.0.2](https://github.com/ExaDev/agent-shim/compare/v19.0.1...v19.0.2) (2027-01-02)
 
 ### Bug Fixes
