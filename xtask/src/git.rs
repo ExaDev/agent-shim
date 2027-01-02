@@ -99,9 +99,14 @@ pub mod testing {
         }
     }
 
+    /// Runs git in a throwaway repository without the configuration of the person or the host, whose hooks would judge the test's commits.
     pub fn run(root: &Path, arguments: &[&str]) {
         let mut command = Command::new("git");
-        command.args(arguments).current_dir(root);
+        command
+            .args(arguments)
+            .current_dir(root)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1");
         let status = super::detach(&mut command).unwrap().status().unwrap();
         assert!(status.success(), "git {}", arguments.join(" "));
     }
