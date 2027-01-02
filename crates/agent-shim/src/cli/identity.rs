@@ -1541,7 +1541,7 @@ impl ProcessTable for RealProcessTable {
 #[cfg(any(unix, test))]
 /// Where `raw` really is, following links; a path that is not there is its own place. Any other failure leaves it unknown.
 fn real_place(raw: &str) -> Result<String, String> {
-    match std::fs::canonicalize(raw) {
+    match agent_shim_host::real_path(Path::new(raw)) {
         Ok(path) => Ok(path.to_string_lossy().into_owned()),
         Err(error) if is_gone(&error) => Ok(raw.to_owned()),
         Err(error) => Err(format!(
@@ -1679,7 +1679,8 @@ impl UsageLogPort for RealUsageLogPort<'_> {
 
 /// Where a path the rename rewrites references to really is; every such path sits under the state root, which has just been read.
 fn realpath_lossy(raw: &str) -> String {
-    std::fs::canonicalize(raw).map_or_else(|_| raw.to_owned(), |p| p.to_string_lossy().into_owned())
+    agent_shim_host::real_path(Path::new(raw))
+        .map_or_else(|_| raw.to_owned(), |p| p.to_string_lossy().into_owned())
 }
 
 fn cmd_rename(parsed: &Parsed, ctx: &mut CliContext<'_>) -> Result<(), CliError> {

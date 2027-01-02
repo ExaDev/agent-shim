@@ -79,6 +79,29 @@ pub fn file_revision(path: &std::path::Path) -> std::io::Result<Option<String>> 
     }
 }
 
+/// Where `path` really is, following links, written as a person or a configuration file writes it.
+///
+/// # Errors
+///
+/// Returns why the path could not be resolved, `NotFound` when nothing is there.
+pub fn real_path(path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+    std::fs::canonicalize(path).map(
+        |real| match real.to_str().and_then(without_verbatim_prefix) {
+            Some(plain) => plain.into(),
+            None => real,
+        },
+    )
+}
+
+/// A Windows path without the `\\?\` the system resolves one to: a path written that way equals none that a setting, the search path or a person writes, and takes no `/` as a separator. `None` when `path` has no such prefix.
+fn without_verbatim_prefix(path: &str) -> Option<String> {
+    let rest = path.strip_prefix(r"\\?\")?;
+    if let Some(share) = rest.strip_prefix(r"UNC\") {
+        return Some(format!(r"\\{share}"));
+    }
+    (rest.as_bytes().get(1) == Some(&b':')).then(|| rest.to_owned())
+}
+
 /// `path` as an absolute, normalised path: a relative one is resolved against the directory the process runs in, as JavaScript's `path.resolve` does, with nothing looked up on the file system. A process whose directory was removed resolves against the root.
 #[must_use]
 pub fn absolute(path: &str) -> String {
@@ -92,4 +115,30 @@ pub fn absolute(path: &str) -> String {
             .into_owned()
     };
     agent_shim_core::path_join::resolve_absolute(&joined)
+}
+
+#[cfg(test)]
+mod real_path_tests {
+    use super::{real_path, without_verbatim_prefix};
+
+    #[test]
+    fn a_resolved_windows_path_is_written_as_people_write_it() {
+        for (resolved, plain) in [
+            (r"\\?\C:\bin\agent-shim.exe", Some(r"C:\bin\agent-shim.exe")),
+            (r"\\?\UNC\server\share\bin", Some(r"\\server\share\bin")),
+            (r"\\?\Volume{1}\bin", None),
+            (r"C:\bin", None),
+            ("/usr/bin", None),
+        ] {
+            assert_eq!(without_verbatim_prefix(resolved).as_deref(), plain);
+        }
+    }
+
+    #[test]
+    fn the_working_directory_resolves_to_a_path_without_the_prefix() {
+        let here = std::env::current_dir().expect("a working directory");
+        let real = real_path(&here).expect("it exists");
+        assert!(real.is_absolute());
+        assert!(!real.to_string_lossy().starts_with(r"\\?\"));
+    }
 }

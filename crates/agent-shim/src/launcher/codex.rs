@@ -571,7 +571,7 @@ pub async fn run_codex(
 
     let home = resolve_home_dir(env);
     let cwd = std::env::current_dir()
-        .and_then(std::fs::canonicalize)
+        .and_then(|directory| agent_shim_host::real_path(&directory))
         .map_err(|_| LaunchError::refused("ENOENT: no such file or directory, uv_cwd"))?
         .to_string_lossy()
         .into_owned();

@@ -308,7 +308,7 @@ impl AgentFs for StdCorePorts {
     }
 
     fn realpath(&self, path: &Path) -> Option<PathBuf> {
-        std::fs::canonicalize(path).ok()
+        agent_shim_host::real_path(path).ok()
     }
 }
 
@@ -345,7 +345,7 @@ impl ShimFs for StdCorePorts {
     }
 
     fn realpath(&self, path: &Path) -> Result<PathBuf, String> {
-        std::fs::canonicalize(path).map_err(|e| e.to_string())
+        agent_shim_host::real_path(path).map_err(|e| e.to_string())
     }
 
     fn read_prefix_bytes(&self, path: &Path, max_bytes: usize) -> Result<Option<Vec<u8>>, String> {

@@ -483,7 +483,7 @@ impl ConfigFs for RealConfigFs {
     }
 
     fn realpath(&self, path: &Path) -> io::Result<Option<PathBuf>> {
-        match std::fs::canonicalize(path) {
+        match agent_shim_host::real_path(path) {
             Ok(p) => Ok(Some(p)),
             Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(err) => Err(err),
@@ -1212,7 +1212,7 @@ impl ShimFs for RealShimFs {
     }
 
     fn realpath(&self, path: &Path) -> Result<PathBuf, String> {
-        std::fs::canonicalize(path).map_err(|e| e.to_string())
+        agent_shim_host::real_path(path).map_err(|e| e.to_string())
     }
 
     fn read_prefix_bytes(&self, path: &Path, max_bytes: usize) -> Result<Option<Vec<u8>>, String> {

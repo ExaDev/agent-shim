@@ -211,7 +211,7 @@ impl Ports for RealPorts {
     }
 
     fn real_path(&self, path: &str) -> Option<String> {
-        text_of(&fs::canonicalize(path).ok()?)
+        text_of(&crate::real_path(Path::new(path)).ok()?)
     }
 
     fn read_range(&self, path: &str, start: u64, length: u64) -> Option<FileRange> {

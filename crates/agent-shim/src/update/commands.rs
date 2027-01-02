@@ -79,7 +79,7 @@ pub struct RealUpdateFsPort;
 
 impl UpdateFsPort for RealUpdateFsPort {
     fn realpath(&self, target: &str) -> Result<String, String> {
-        std::fs::canonicalize(target)
+        agent_shim_host::real_path(Path::new(target))
             .map(|p| p.to_string_lossy().into_owned())
             .map_err(|e| e.to_string())
     }

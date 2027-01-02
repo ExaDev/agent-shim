@@ -203,7 +203,7 @@ fn list_json_stems(dir: &Path) -> Vec<String> {
 }
 
 fn realpath_or_self(target: &Path) -> PathBuf {
-    std::fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf())
+    agent_shim_host::real_path(target).unwrap_or_else(|_| target.to_path_buf())
 }
 
 fn parse_exec_forwarding_script(script: &str) -> Option<String> {

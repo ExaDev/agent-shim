@@ -65,7 +65,7 @@ impl AgentFs for RealAgentFs {
     }
 
     fn realpath(&self, path: &Path) -> Option<PathBuf> {
-        std::fs::canonicalize(path).ok()
+        agent_shim_host::real_path(path).ok()
     }
 }
 

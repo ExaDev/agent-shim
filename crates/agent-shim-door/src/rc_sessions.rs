@@ -432,7 +432,7 @@ impl RcSessionRegistryFs for RealRcSessionRegistryFs {
     }
 
     fn realpath(&self, candidate: &Path) -> Option<PathBuf> {
-        std::fs::canonicalize(candidate).ok()
+        agent_shim_host::real_path(candidate).ok()
     }
 
     fn stat_entry(&self, candidate: &Path) -> io::Result<Option<RegistryStat>> {
