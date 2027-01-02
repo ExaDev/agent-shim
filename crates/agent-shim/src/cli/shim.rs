@@ -28,6 +28,31 @@ pub struct RealShimFs;
 #[cfg(unix)]
 const EXDEV_RAW: i32 = 18;
 
+/// Windows' `ERROR_SHARING_VIOLATION`: another process holds the file open without letting it be deleted, as a program still exiting or an antivirus scan does to an executable for a moment after it ran.
+#[cfg(windows)]
+const SHARING_VIOLATION_RAW: i32 = 32;
+
+/// How often a removal refused by a sharing violation is tried, with [`SHARING_PAUSE`] between tries, before the violation is reported.
+#[cfg(windows)]
+const SHARING_ATTEMPTS: u32 = 100;
+
+#[cfg(windows)]
+const SHARING_PAUSE: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Runs `remove`, trying again for a bounded time while Windows refuses it with a sharing violation. Moving the file aside instead would not help: a rename needs the same delete access the violation denies.
+fn remove_when_free(remove: impl Fn() -> io::Result<()>) -> io::Result<()> {
+    #[cfg(windows)]
+    for _ in 1..SHARING_ATTEMPTS {
+        match remove() {
+            Err(err) if err.raw_os_error() == Some(SHARING_VIOLATION_RAW) => {
+                std::thread::sleep(SHARING_PAUSE);
+            }
+            outcome => return outcome,
+        }
+    }
+    remove()
+}
+
 impl ShimFs for RealShimFs {
     fn lstat_exists(&self, path: &Path) -> Result<bool, String> {
         match std::fs::symlink_metadata(path) {
@@ -157,7 +182,7 @@ impl ShimFs for RealShimFs {
         let res = if meta.is_dir() && !meta.file_type().is_symlink() {
             std::fs::remove_dir_all(path)
         } else {
-            std::fs::remove_file(path)
+            remove_when_free(|| std::fs::remove_file(path))
         };
         match res {
             Ok(()) => Ok(()),
