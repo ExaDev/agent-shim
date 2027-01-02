@@ -1521,9 +1521,9 @@ pub fn current_ppid() -> u32 {
         agent_shim_os::process::process_comm_and_ppid(std::process::id())
             .map_or(0, |(_, ppid)| ppid)
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        0
+        agent_shim_win::process::parent_pid(std::process::id()).unwrap_or(0)
     }
 }
 

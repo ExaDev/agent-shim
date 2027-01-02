@@ -23,7 +23,11 @@ mod imp {
     use std::path::Path;
     use std::process::{Child, Command, Stdio};
 
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+        TH32CS_SNAPPROCESS,
+    };
     use windows_sys::Win32::System::Threading::{
         CREATE_NEW_PROCESS_GROUP, DETACHED_PROCESS, GetExitCodeProcess, OpenProcess,
         PROCESS_QUERY_LIMITED_INFORMATION,
@@ -57,6 +61,30 @@ mod imp {
         // SAFETY: `guard.0` is a valid non-null process handle and `exit_code` is stack-allocated.
         let ok = unsafe { GetExitCodeProcess(guard.0, &mut exit_code) };
         ok != 0 && is_exit_code_still_active(exit_code)
+    }
+
+    /// The process that started `pid`, or `None` when the process table does not list it. The starter may have ended since, and its number may name another process.
+    pub fn parent_pid(pid: u32) -> Option<u32> {
+        // SAFETY: a snapshot of the process table takes no pointers, and the process number is ignored for it.
+        let handle = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+        if handle == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let snapshot = OwnedHandle(handle);
+        let mut entry = PROCESSENTRY32W {
+            dwSize: u32::try_from(std::mem::size_of::<PROCESSENTRY32W>()).ok()?,
+            ..Default::default()
+        };
+        // SAFETY: `snapshot.0` is an open snapshot and `entry` is a live structure whose size is set.
+        let mut listed = unsafe { Process32FirstW(snapshot.0, &mut entry) };
+        while listed != 0 {
+            if entry.th32ProcessID == pid {
+                return Some(entry.th32ParentProcessID);
+            }
+            // SAFETY: as for the first entry.
+            listed = unsafe { Process32NextW(snapshot.0, &mut entry) };
+        }
+        None
     }
 
     /// Return the subset of `pids` that are currently active, deduplicated in
@@ -115,11 +143,27 @@ mod imp {
 }
 
 #[cfg(windows)]
-pub use imp::{SpawnDetachedSpec, is_pid_alive, running_among, spawn_detached};
+pub use imp::{SpawnDetachedSpec, is_pid_alive, parent_pid, running_among, spawn_detached};
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_child_names_this_process_as_its_parent() {
+        let mut child = std::process::Command::new("cmd")
+            .args(["/c", "pause"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("cmd starts");
+        let parent = parent_pid(child.id());
+        drop(child.stdin.take());
+        child.wait().expect("cmd ends");
+        assert_eq!(parent, Some(std::process::id()));
+        assert_eq!(parent_pid(u32::MAX), None);
+    }
 
     #[test]
     fn exit_code_and_creation_flags_match_win32_constants() {
