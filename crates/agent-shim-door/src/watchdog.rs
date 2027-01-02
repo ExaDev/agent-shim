@@ -474,17 +474,14 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn the_platforms_own_sampler_and_load_figures_are_read() {
-        let load_average = read_load_averages()[0];
-        assert!(load_average > 0.0);
-        // The sampler's budget is stretched by the load it runs under, as the door stretches it.
-        let share = processor_share(MachineLoadReading {
-            load_average,
-            cpus: std::thread::available_parallelism().map_or(1, std::num::NonZero::get),
-        });
+        assert!(read_load_averages()[0] > 0.0);
         let directory =
             std::env::temp_dir().join(format!("agent-shim-sampler-{}", std::process::id()));
-        let sample = native_sample(&directory.join("frontdoor.log")).expect("macOS has a sampler");
-        let said = take_native_sample(&sample, std::process::id(), share);
+        let mut sample =
+            native_sample(&directory.join("frontdoor.log")).expect("macOS has a sampler");
+        // This asks whether the sampler writes a stack, not how soon: the tests beside it take the processor from it sooner than the load average shows.
+        sample.overhead = Duration::from_secs(60);
+        let said = take_native_sample(&sample, std::process::id(), 1.0);
         assert!(
             said.starts_with("native stack of the blocked main thread written to "),
             "{said}"
