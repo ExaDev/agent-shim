@@ -419,3 +419,51 @@ pub fn handle_shim_with_ports(
         ))),
     }
 }
+
+#[cfg(all(test, windows))]
+mod tests {
+    use std::fs::{File, OpenOptions};
+    use std::os::windows::fs::OpenOptionsExt as _;
+    use std::path::PathBuf;
+    use std::time::Duration;
+
+    use agent_shim_core::claude_shim::ShimFs as _;
+
+    use super::RealShimFs;
+
+    /// A file held open by a handle that lets nobody else read, write or delete it.
+    fn held(name: &str) -> (PathBuf, File) {
+        let path =
+            std::env::temp_dir().join(format!("agent-shim-{name}-{}.exe", std::process::id()));
+        std::fs::write(&path, b"shim").expect("write the file");
+        let holder = OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)
+            .expect("hold the file open");
+        (path, holder)
+    }
+
+    #[test]
+    fn shim_removal_waits_for_a_holder_to_let_go() {
+        let (path, holder) = held("shim-removal-brief");
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(500));
+            drop(holder);
+        });
+        RealShimFs.remove_entry(&path).expect("remove the file");
+        release.join().expect("the holder's thread");
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn shim_removal_gives_up_on_a_holder_that_stays() {
+        let (path, holder) = held("shim-removal-held");
+        let refused = RealShimFs
+            .remove_entry(&path)
+            .expect_err("the file is held");
+        assert!(refused.contains("os error 32"), "{refused}");
+        drop(holder);
+        std::fs::remove_file(&path).expect("clean up");
+    }
+}
