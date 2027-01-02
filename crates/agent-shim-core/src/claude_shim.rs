@@ -1007,7 +1007,10 @@ mod tests {
         assert_eq!(
             shadowed,
             PathShadowStatus::Shadowed {
-                by: "/first/bin/claude".to_owned()
+                by: Path::new("/first/bin")
+                    .join("claude")
+                    .to_string_lossy()
+                    .into_owned()
             }
         );
 
