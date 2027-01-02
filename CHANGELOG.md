@@ -1,3 +1,18 @@
+## [19.0.1](https://github.com/ExaDev/agent-shim/compare/v19.0.0...v19.0.1) (2027-01-02)
+
+### Bug Fixes
+
+* **door:** write why a model list failed before saying that it did ([45b3c1b](https://github.com/ExaDev/agent-shim/commit/45b3c1b2aaa9eff290fcbe1e160e9f163c19a1c2))
+* **launcher:** refuse a launch loop on Windows ([99295c7](https://github.com/ExaDev/agent-shim/commit/99295c781ffa3cb716f8747d516bc24d5b7aeb8a))
+* **paths:** write a resolved Windows path without its verbatim prefix ([5ce99ff](https://github.com/ExaDev/agent-shim/commit/5ce99ff10c4de06da1c102610da13ec86f8fee01))
+* **shim:** find programs on the Windows search path ([dba7b5f](https://github.com/ExaDev/agent-shim/commit/dba7b5f14fd2d27c0eb84131a93efaef29ba7ce2)), closes [ExaDev/agent-shim#1188](https://github.com/ExaDev/agent-shim/issues/1188)
+
+### Tests
+
+* **door:** judge the native sampler by the stack it writes ([2ee5fe4](https://github.com/ExaDev/agent-shim/commit/2ee5fe46f406dfda2a3b0f8ca963cdd1300e0c97))
+* **shim:** expect the separator the platform joins a path with ([a3324e1](https://github.com/ExaDev/agent-shim/commit/a3324e16cc69f7cb8c242932bad84d139677a968))
+* **xtask:** run git in the throwaway repositories without the host's configuration ([74b35ce](https://github.com/ExaDev/agent-shim/commit/74b35ce9f1523de81d2fc08b04b1d1a7305269f9))
+
 ## [19.0.0](https://github.com/ExaDev/agent-shim/compare/v18.3.3...v19.0.0) (2027-01-01)
 
 ### ⚠ BREAKING CHANGES
