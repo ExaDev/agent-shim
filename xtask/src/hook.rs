@@ -2,11 +2,12 @@
 //!
 //! - `commit-msg <file>` refuses a `Claude-Session:` line and a message commitlint's `config-conventional` rules refuse.
 //! - `pre-commit` refuses a merge commit on `main`, a squash merge and a mass deletion, then checks what is staged.
-//! - `pre-push` refuses a push that deletes many files, then runs the checks the pushed changes can break.
+//! - `pre-push` refuses a push that deletes many files, then runs the checks the pushed changes can break, chosen in [`select`].
 //! - `filter-clean <path>` is the git clean filter that redacts secrets from what enters the object store.
 
 mod commit_msg;
 mod filter;
+mod select;
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use std::process::Command;
 
 use crate::error::TaskError;
 use crate::git;
+use select::{Rust, Selection};
 
 /// The most files one commit or push may delete: more usually means a sparse checkout or a partial worktree rather than a deliberate change.
 const DELETION_LIMIT: usize = 100;
@@ -72,27 +74,72 @@ fn is_rust(path: &str) -> bool {
         || path.ends_with("rust-toolchain.toml")
 }
 
-/// The checks of `pre-push` for the paths changed since the branch left `main`. The repository checks and the schema drift check read files no import graph reaches, so they run on every push.
-fn pre_push_checks(changed: &[String]) -> Vec<Check> {
-    let under = |prefix: &str| changed.iter().any(|path| path.starts_with(prefix));
-    let rust = changed.iter().any(|path| is_rust(path));
+/// The checks of `pre-push` for a selection. The repository checks and the schema drift check read files no import graph reaches, so they run on every push.
+fn pre_push_checks(selection: &Selection) -> Vec<Check> {
     let mut checks = vec![
         Check::rust(&["xtask", "check-repo"]),
         Check::rust(&["xtask", "schema", "--check"]),
         Check::rust(&["xtask", "lint-config"]),
     ];
-    if rust {
-        checks.push(Check::rust(&["clippy"]));
+    let packages: Option<Vec<&str>> = match &selection.rust {
+        Rust::Workspace => Some(Vec::new()),
+        Rust::Packages(names) if !names.is_empty() => Some(
+            names
+                .iter()
+                .flat_map(|name| ["--package", name.as_str()])
+                .collect(),
+        ),
+        Rust::Packages(_) => None,
+    };
+    let narrowed = |check: &str| {
+        packages
+            .as_ref()
+            .map(|arguments| Check::rust(&[&[check][..], arguments.as_slice()].concat()))
+    };
+    checks.extend(narrowed("clippy"));
+    if selection.deny {
         checks.push(Check::rust(&["deny"]));
         checks.push(Check::rust(&["deny-boundaries"]));
     }
-    if under("conformance/") {
+    if selection.corpus {
         checks.push(Check::rust(&["xtask", "corpus", "scrub-check"]));
     }
-    if rust || under("conformance/") || under("schema/") {
-        checks.push(Check::rust(&["test"]));
-    }
+    checks.extend(narrowed("test"));
     checks
+}
+
+/// What to run for the commits since the branch left `main`, which is everything when the changed paths or the workspace's members cannot be read.
+fn selection(root: &Path) -> Result<Selection, TaskError> {
+    let changed = git::output(root, &["merge-base", "origin/main", "HEAD"]).and_then(|base| {
+        git::lines(
+            root,
+            &["diff", "--no-renames", "--name-only", base.trim(), "HEAD"],
+        )
+    });
+    let changed = match changed {
+        Ok(changed) => changed,
+        Err(fault) => {
+            eprintln!("hook: running every check, since the change set is unknown: {fault}");
+            return Ok(Selection::EVERYTHING);
+        }
+    };
+    let mut command = Command::new("sh");
+    command
+        .args(["scripts/rust.sh", "metadata"])
+        .current_dir(root);
+    let metadata = git::detach(&mut command)?.output().map_err(spawned("sh"))?;
+    let members = metadata
+        .status
+        .success()
+        .then(|| select::members(&String::from_utf8_lossy(&metadata.stdout)))
+        .flatten();
+    Ok(members.map_or_else(
+        || {
+            eprintln!("hook: running every check, since the workspace's members are unknown");
+            Selection::EVERYTHING
+        },
+        |members| select::select(&changed, &members),
+    ))
 }
 
 fn spawned(program: &str) -> impl FnOnce(std::io::Error) -> TaskError {
@@ -213,12 +260,7 @@ pub fn pre_push() -> Result<Vec<String>, TaskError> {
     if !refused.is_empty() {
         return Ok(refused);
     }
-    let base = git::output(&root, &["merge-base", "origin/main", "HEAD"])?;
-    let changed = git::lines(
-        &root,
-        &["diff", "--no-renames", "--name-only", base.trim(), "HEAD"],
-    )?;
-    run_checks(&root, &pre_push_checks(&changed))
+    run_checks(&root, &pre_push_checks(&selection(&root)?))
 }
 
 /// `commit-msg <file>`: git names the file relative to the worktree root, or absolutely.
@@ -341,23 +383,41 @@ mod tests {
     }
 
     #[test]
-    fn pre_push_adds_the_checks_the_changes_can_break() {
-        let names = |changed: &[&str]| {
-            pre_push_checks(&paths(changed))
+    fn pre_push_narrows_the_compiler_and_the_tests_to_the_selection() {
+        let run = |rust: Rust, deny, corpus| {
+            lines(&pre_push_checks(&Selection { rust, deny, corpus }))
                 .iter()
-                .map(|check| check.arguments[1..].join(" "))
+                .map(|line| line.trim_start_matches("sh scripts/rust.sh ").to_owned())
                 .collect::<Vec<_>>()
         };
+        let always = [
+            "xtask check-repo",
+            "xtask schema --check",
+            "xtask lint-config",
+        ];
+        assert_eq!(run(Rust::Packages([].into()), false, false), always);
         assert_eq!(
-            names(&["README.md"]),
+            run(
+                Rust::Packages(["a".to_owned(), "b".to_owned()].into()),
+                true,
+                false
+            )[3..],
             [
-                "xtask check-repo",
-                "xtask schema --check",
-                "xtask lint-config"
+                "clippy --package a --package b",
+                "deny",
+                "deny-boundaries",
+                "test --package a --package b"
             ]
         );
-        assert!(names(&["xtask/src/main.rs"]).contains(&"test".to_owned()));
-        assert!(names(&["conformance/a.json"]).contains(&"xtask corpus scrub-check".to_owned()));
-        assert!(names(&["schema/a.schema.json"]).contains(&"test".to_owned()));
+        assert_eq!(
+            lines(&pre_push_checks(&Selection::EVERYTHING))[3..],
+            [
+                "sh scripts/rust.sh clippy",
+                "sh scripts/rust.sh deny",
+                "sh scripts/rust.sh deny-boundaries",
+                "sh scripts/rust.sh xtask corpus scrub-check",
+                "sh scripts/rust.sh test"
+            ]
+        );
     }
 }

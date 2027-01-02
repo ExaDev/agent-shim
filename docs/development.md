@@ -24,7 +24,7 @@ Never run a test or an experiment against a real `~/.agent-shim`, `~/.claude-use
 
 - `commit-msg` requires a Conventional Commit message and refuses a `Claude-Session:` line.
 - `pre-commit` refuses a merge commit on `main`, a squash merge and a mass deletion, and checks formatting and lints when Rust is staged.
-- `pre-push` refuses a push that deletes many files, then runs the checks the pushed changes can break.
+- `pre-push` refuses a push that deletes many files, then runs the checks the pushed changes can break. The repository rules, the schema drift check and the lint configuration run on every push. A change to documentation, workflows or configuration adds nothing to them. A change inside a workspace member runs lints and tests for that member and the members that depend on it, with the dependency checks, and a file a member's tests read from elsewhere counts as a change to that member. A change to the workspace manifest, the lockfile, the toolchain or any path the hook does not know runs everything, which CI does for every pull request.
 
 ## Secret-redaction filter
 
