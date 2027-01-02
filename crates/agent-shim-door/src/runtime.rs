@@ -221,10 +221,6 @@ pub fn scrub_supervisor_env(env: &BTreeMap<String, String>) -> BTreeMap<String, 
     cleaned
 }
 
-fn current_process_env_map() -> BTreeMap<String, String> {
-    std::env::vars().collect()
-}
-
 fn parse_u32_env(env: &BTreeMap<String, String>, key: &str) -> Option<u32> {
     env.get(key)
         .and_then(|v| v.trim().parse::<u32>().ok())
@@ -1138,7 +1134,7 @@ impl FrontDoorRuntimeConfig {
         Self {
             paths,
             home_dir: real_home_dir(),
-            env: current_process_env_map(),
+            env: agent_shim_host::process_environment(),
             hooks,
         }
     }

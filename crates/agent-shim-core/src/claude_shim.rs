@@ -333,6 +333,27 @@ pub fn is_launcher_script(head: &[u8]) -> bool {
     })
 }
 
+/// Whether two absolute paths name one place, by their text alone.
+fn same_path(left: &Path, right: &Path) -> bool {
+    same_path_on(
+        &left.to_string_lossy(),
+        &right.to_string_lossy(),
+        cfg!(windows),
+    )
+}
+
+/// Windows takes either separator and ignores case, so a shim recorded as `claude.exe` is the `claude.EXE` a search by `PATHEXT` finds.
+fn same_path_on(left: &str, right: &str, is_windows: bool) -> bool {
+    let comparable = |path: &str| {
+        if is_windows {
+            resolve_absolute(&path.replace('\\', "/")).to_lowercase()
+        } else {
+            resolve_absolute(path)
+        }
+    };
+    comparable(left) == comparable(right)
+}
+
 /// Checks whether a `claude` candidate on `PATH` is actually this tool (`claude-shim.json` target,
 /// same inode via `stat`, or a wrapper script execing `agent-shim run`).
 #[must_use]
@@ -342,12 +363,8 @@ pub fn is_own_binary(
     own_source: &Path,
     recorded_target: Option<&Path>,
 ) -> bool {
-    if let Some(target) = recorded_target {
-        let cand_abs = resolve_absolute(&candidate.to_string_lossy());
-        let rec_abs = resolve_absolute(&target.to_string_lossy());
-        if cand_abs == rec_abs {
-            return true;
-        }
+    if recorded_target.is_some_and(|target| same_path(candidate, target)) {
+        return true;
     }
     if let (Some(own_id), Some(cand_id)) = (fs.stat_file_id(own_source), fs.stat_file_id(candidate))
         && own_id.1 != 0
@@ -468,9 +485,9 @@ pub fn enable_claude_shim(
         let own_id = fs.stat_file_id(&real_content);
         let state = read_claude_shim_state(fs, shim_file);
         let same_inode = matches!((existing_id, own_id), (Some(e), Some(o)) if e == o);
-        let marker_matches = state.as_ref().is_some_and(|s| {
-            resolve_absolute(&s.target_path) == resolve_absolute(&target_path.to_string_lossy())
-        });
+        let marker_matches = state
+            .as_ref()
+            .is_some_and(|s| same_path(Path::new(&s.target_path), &target_path));
         if !same_inode && !marker_matches && !force {
             return Err(ClaudeShimError::ForeignClaudeEntry {
                 path: target_path,
@@ -560,9 +577,9 @@ pub fn disable_claude_shim(
     let existing_id = fs.lstat_file_id(&target_path);
     let own_id = fs.stat_file_id(&real_content);
     let same_inode = matches!((existing_id, own_id), (Some(e), Some(o)) if e == o);
-    let marker_matches = state.as_ref().is_some_and(|s| {
-        resolve_absolute(&s.target_path) == resolve_absolute(&target_path.to_string_lossy())
-    });
+    let marker_matches = state
+        .as_ref()
+        .is_some_and(|s| same_path(Path::new(&s.target_path), &target_path));
     if !same_inode && !marker_matches && !force {
         return Err(ClaudeShimError::ForeignClaudeEntry {
             path: target_path,
@@ -594,10 +611,9 @@ pub fn find_path_shadow(
     target_filename: &str,
     find_executable_in_dir: &dyn Fn(&Path, &str) -> Option<PathBuf>,
 ) -> PathShadowStatus {
-    let resolved_target = resolve_absolute(&target_dir.to_string_lossy());
     for dir in path_dirs {
         if let Some(found) = find_executable_in_dir(dir, target_filename) {
-            if resolve_absolute(&dir.to_string_lossy()) == resolved_target {
+            if same_path(dir, target_dir) {
                 return PathShadowStatus::Ok;
             }
             return PathShadowStatus::Shadowed {
@@ -605,10 +621,7 @@ pub fn find_path_shadow(
             };
         }
     }
-    if path_dirs
-        .iter()
-        .any(|dir| resolve_absolute(&dir.to_string_lossy()) == resolved_target)
-    {
+    if path_dirs.iter().any(|dir| same_path(dir, target_dir)) {
         PathShadowStatus::Ok
     } else {
         PathShadowStatus::NotOnPath
@@ -942,6 +955,46 @@ mod tests {
         .expect("disable");
         assert_eq!(disabled.action, DisableShimAction::Disabled);
         assert!(!fs.lstat_exists(Path::new("/other/claude")).unwrap());
+    }
+
+    #[test]
+    fn windows_paths_are_one_place_whatever_their_case_and_separators() {
+        for (left, right) in [
+            (r"C:\shims\claude.EXE", r"C:\shims\claude.exe"),
+            (r"C:\shims\", r"C:\shims"),
+            ("C:/shims", r"c:\Shims"),
+            (r"C:\apps\..\shims", r"C:\shims"),
+        ] {
+            assert!(same_path_on(left, right, true), "{left} {right}");
+            assert!(!same_path_on(left, right, false), "{left} {right}");
+        }
+        assert!(!same_path_on(r"C:\shims", r"D:\shims", true));
+        assert!(same_path_on("/own/bin/", "/own/bin", false));
+        assert!(!same_path_on("/own/Bin", "/own/bin", false));
+    }
+
+    #[test]
+    fn the_shim_goes_beside_the_program_on_path_and_links_the_real_executable() {
+        let fs = FakeShimFs::default();
+        let state = Path::new("/state/claude-shim.json");
+        let forwarder = r"C:\scoop\shims\agent-shim.exe";
+        let real = r"C:\scoop\apps\agent-shim\current\agent-shim.exe";
+        fs.put_file(forwarder, b"forwarder");
+        fs.put_file(real, b"real");
+
+        let enabled = enable_claude_shim(&fs, state, forwarder, real, true, None, false, 1.0)
+            .expect("enabled");
+        let shim = Path::new(r"C:\scoop\shims\claude.exe");
+        assert_eq!(enabled.target_path, shim);
+        assert_eq!(fs.lstat_file_id(shim), fs.lstat_file_id(Path::new(real)));
+        assert!(is_own_binary(&fs, shim, Path::new(real), None));
+
+        // Without the record the shared contents still say whose it is.
+        fs.remove_entry(state).expect("removed");
+        let disabled =
+            disable_claude_shim(&fs, state, forwarder, real, true, None, false).expect("disabled");
+        assert_eq!(disabled.action, DisableShimAction::Disabled);
+        assert!(!fs.lstat_exists(shim).expect("looked up"));
     }
 
     #[test]

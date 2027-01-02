@@ -60,6 +60,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: sh scripts/rust.sh test
 
+  # The tests of what only Windows does: the search path's spelling, the layouts Scoop and npm leave, the comparison of paths and the process table. The build jobs run no tests and the verification of a Scoop install runs only after a release, so without this a fault there is published first.
+  test-windows:
+    name: Tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Windows system calls
+        run: sh scripts/rust.sh test -p agent-shim-win
+      - name: The shim's ownership and path rules, and the process environment
+        run: sh scripts/rust.sh test -p agent-shim-core -- claude_shim process_env
+      - name: Install layouts
+        run: sh scripts/rust.sh test -p agent-shim -- install_layout
+
   # The deny check (bans, licences and sources) fails on any crate not allowlisted in deny.toml, on a licence outside its list and on a source other than crates.io, and a second run confines each third-party crate to the workspace crates that may use it. Advisories are left out on purpose: the database changes without any change here, so a required check that read it would turn every open pull request red at once; .github/workflows/advisories.yml runs them on a schedule and when the lock file changes. The job name contains cargo-deny on purpose: it is how a check on main's head is recognised as the one enforcing the allowlist. The tool is pinned to an exact release and installed as a prebuilt binary, so a new cargo-deny cannot change what passes without a change here.
   cargo-deny:
     name: cargo-deny
@@ -94,7 +114,7 @@ jobs:
   semantic-release:
     name: Release version
     if: github.ref == 'refs/heads/main'
-    needs: [rust, test-macos, cargo-deny, conformance-scrub]
+    needs: [rust, test-macos, test-windows, cargo-deny, conformance-scrub]
     runs-on: ubuntu-latest
     # The deploy key lives in this environment, whose deployment branches are limited to main, so no other branch's workflow can read it.
     environment: release
@@ -414,6 +434,18 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "claude.exe answered as agent-shim: $claudeOutput" }
           if ($claudeOutput -notmatch '(?i)Could not find a claude binary') { throw "claude.exe failed for an unexpected reason: $claudeOutput" }
           & .\extracted\agent-shim.exe shim disable
+          # Scoop keeps the executable off the search path and puts a program of its own on it that starts it: the claude shim goes beside that program, and a bare `claude` reaches the launcher.
+          $shims = Join-Path $env:RUNNER_TEMP 'shims'
+          New-Item -ItemType Directory -Path $shims | Out-Null
+          Copy-Item "$env:SystemRoot\System32\where.exe" (Join-Path $shims 'agent-shim.exe')
+          $env:Path = "$shims;$env:Path"
+          & .\extracted\agent-shim.exe shim enable
+          $found = (Get-Command claude).Source
+          if ($found -ne (Join-Path $shims 'claude.exe')) { throw "a bare claude is $found" }
+          $claudeOutput = claude --version 2>&1 | Out-String
+          if ($claudeOutput -notmatch '(?i)Could not find a claude binary') { throw "claude failed for an unexpected reason: $claudeOutput" }
+          & .\extracted\agent-shim.exe shim disable
+          if (Test-Path (Join-Path $shims 'claude.exe')) { throw 'shim disable left claude.exe' }
       # The door's own dial, from a reserved source port, against a loopback listener: Windows refuses a bind inside an excluded port range, which no other platform's run can show.
       - uses: ./.github/actions/dial-smoke
         with:
@@ -448,6 +480,18 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "claude.exe answered as agent-shim: $claudeOutput" }
           if ($claudeOutput -notmatch '(?i)Could not find a claude binary') { throw "claude.exe failed for an unexpected reason: $claudeOutput" }
           & .\extracted\agent-shim.exe shim disable
+          # Scoop keeps the executable off the search path and puts a program of its own on it that starts it: the claude shim goes beside that program, and a bare `claude` reaches the launcher.
+          $shims = Join-Path $env:RUNNER_TEMP 'shims'
+          New-Item -ItemType Directory -Path $shims | Out-Null
+          Copy-Item "$env:SystemRoot\System32\where.exe" (Join-Path $shims 'agent-shim.exe')
+          $env:Path = "$shims;$env:Path"
+          & .\extracted\agent-shim.exe shim enable
+          $found = (Get-Command claude).Source
+          if ($found -ne (Join-Path $shims 'claude.exe')) { throw "a bare claude is $found" }
+          $claudeOutput = claude --version 2>&1 | Out-String
+          if ($claudeOutput -notmatch '(?i)Could not find a claude binary') { throw "claude failed for an unexpected reason: $claudeOutput" }
+          & .\extracted\agent-shim.exe shim disable
+          if (Test-Path (Join-Path $shims 'claude.exe')) { throw 'shim disable left claude.exe' }
       # The door's own dial, from a reserved source port, against a loopback listener: Windows refuses a bind inside an excluded port range, which no other platform's run can show.
       - uses: ./.github/actions/dial-smoke
         with:
@@ -1230,7 +1274,7 @@ jobs:
   required-checks:
     name: Required checks
     if: always()
-    needs: [rust, test-macos, cargo-deny, conformance-scrub, semantic-release, build-arm64, build-macos-x64, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64, publish-npm, publish-github-packages, release, update-tap, update-scoop, verify-tap-macos, verify-tap-macos-x64, verify-tap-linux, verify-scoop, verify-npm, verify-install-script]
+    needs: [rust, test-macos, test-windows, cargo-deny, conformance-scrub, semantic-release, build-arm64, build-macos-x64, build-linux-x64, build-linux-arm64, build-windows-x64, build-windows-arm64, smoke-test-macos-arm64, smoke-test-macos-x64, smoke-test-linux-x64, smoke-test-linux-arm64, smoke-test-windows-x64, smoke-test-windows-arm64, publish-npm, publish-github-packages, release, update-tap, update-scoop, verify-tap-macos, verify-tap-macos-x64, verify-tap-linux, verify-scoop, verify-npm, verify-install-script]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded or was skipped

@@ -16,9 +16,7 @@ const OWN_RESPAWNS: [&[&str]; 2] = [&["update", "--restart-door"], &["frontdoor"
 
 /// The process's environment with each `CLAUDE_USE_*` variable also under its `AGENT_SHIM_*` name, unless that is set.
 pub fn environment() -> BTreeMap<String, String> {
-    let mut env: BTreeMap<String, String> = std::env::vars_os()
-        .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
-        .collect();
+    let mut env = agent_shim_host::process_environment();
     alias_legacy_env(&mut env);
     env
 }

@@ -723,12 +723,6 @@ fn epoch_ms_f64() -> f64 {
         .map_or(0.0, |d| (d.as_secs_f64() * 1000.0).floor())
 }
 
-fn environment_map() -> BTreeMap<String, String> {
-    std::env::vars_os()
-        .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
-        .collect()
-}
-
 fn spawn_headroom_child(
     paths: &LayoutPaths,
     socket_path: &str,
@@ -736,7 +730,7 @@ fn spawn_headroom_child(
     settings: &HeadroomSettings,
     tracker: &Arc<OwnedHeadroomTracker>,
 ) -> Result<u32, String> {
-    let parent_env = environment_map();
+    let parent_env = agent_shim_host::process_environment();
     let trust = resolve_headroom_trust_bundle(
         Path::new(&paths.frontdoor_ca_cert_file),
         Path::new(&paths.frontdoor_ca_bundles_dir),

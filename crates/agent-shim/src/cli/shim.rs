@@ -13,7 +13,9 @@ use agent_shim_core::claude_shim::{
 };
 use agent_shim_core::config_store::ConfigFs as _;
 
-use crate::launcher::real_ports::{RealConfigFs, find_executable_in_dir, now_epoch_ms};
+use crate::launcher::real_ports::{
+    RealConfigFs, find_executable_in_dir, now_epoch_ms, search_path,
+};
 use crate::parse::Parsed;
 
 use super::error::CliError;
@@ -232,10 +234,7 @@ pub fn resolve_own_executable_path(
     env: &BTreeMap<String, String>,
     find_exec: &dyn Fn(&Path, &str) -> Option<PathBuf>,
 ) -> String {
-    let path_dirs: Vec<PathBuf> = env
-        .get("PATH")
-        .map(|s| std::env::split_paths(s).collect())
-        .unwrap_or_default();
+    let path_dirs = search_path(env);
 
     let exec_str = exec_path.to_string_lossy().into_owned();
     if let Some(raw) = argv0
@@ -362,11 +361,7 @@ pub fn handle_shim_with_ports(
                 .file_name()
                 .and_then(|s| s.to_str())
                 .unwrap_or(&fallback_filename);
-            let path_dirs: Vec<PathBuf> = ports
-                .env
-                .get("PATH")
-                .map(|s| std::env::split_paths(s).collect())
-                .unwrap_or_default();
+            let path_dirs = search_path(&ports.env);
             let status = find_path_shadow(
                 &path_dirs,
                 target_dir,

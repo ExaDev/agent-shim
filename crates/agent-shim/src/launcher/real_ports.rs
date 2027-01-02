@@ -1,7 +1,6 @@
 //! Real OS, disk, process, credential, hold, lock, executable discovery, and reachability ports.
 
 use std::collections::BTreeMap;
-use std::ffi::OsStr;
 use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -121,11 +120,6 @@ pub fn resolve_home_dir(env: &BTreeMap<String, String>) -> String {
     std::env::var("HOME")
         .or_else(|_| std::env::var("USERPROFILE"))
         .unwrap_or_else(|_| ".".to_owned())
-}
-
-#[must_use]
-pub fn real_env_map() -> BTreeMap<String, String> {
-    std::env::vars().collect()
 }
 
 fn ensure_private_dir_real(dir: &Path) -> io::Result<()> {
@@ -1432,11 +1426,7 @@ pub fn resolve_real_claude_binary(
         .map(PathBuf::from)
         .unwrap_or_else(|| default_versions_dir(&home));
     let entries = list_versions_dir(&versions_dir);
-    let path_dirs: Vec<PathBuf> = env
-        .get("PATH")
-        .map(OsStr::new)
-        .map(|p| std::env::split_paths(p).collect())
-        .unwrap_or_default();
+    let path_dirs = search_path(env);
     discover_claude_binary(
         &versions_dir,
         &entries,
@@ -1447,9 +1437,16 @@ pub fn resolve_real_claude_binary(
     )
 }
 
-/// The directories a `PATH` value names, the empty entries that would mean the working directory left out.
-fn named_path_entries(path: &str) -> impl Iterator<Item = PathBuf> + '_ {
-    std::env::split_paths(OsStr::new(path)).filter(|dir| !dir.as_os_str().is_empty())
+/// The directories `PATH` names, the empty entries that would mean the working directory left out: read as that, they would run whatever a project holds.
+#[must_use]
+pub fn search_path(env: &BTreeMap<String, String>) -> Vec<PathBuf> {
+    env.get("PATH")
+        .map(|path| {
+            std::env::split_paths(path)
+                .filter(|dir| !dir.as_os_str().is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Discovers the real `codex` binary (`AGENT_SHIM_CODEX_BIN`, resolved against `cwd`, or else `PATH`), skipping own binaries.
@@ -1471,9 +1468,8 @@ pub fn resolve_real_codex_binary(
         if !is_own_shim_binary(paths, Path::new(&candidate)) {
             return Ok(candidate);
         }
-    } else if let Some(path_val) = env.get("PATH") {
-        // An empty entry names no directory: read as the working directory it would run whatever `codex` a project holds.
-        for dir in named_path_entries(path_val) {
+    } else {
+        for dir in search_path(env) {
             if let Some(candidate) = find_executable_in_dir(&dir, "codex", env)
                 && !is_own_shim_binary(paths, &candidate)
             {
@@ -1882,8 +1878,14 @@ mod tests {
 
     #[test]
     fn an_empty_path_entry_names_no_directory() {
-        let named: Vec<PathBuf> = named_path_entries(":/usr/bin::./tools:").collect();
-        assert_eq!(named, [PathBuf::from("/usr/bin"), PathBuf::from("./tools")]);
+        let listed = ["", "/usr/bin", "", "./tools", ""];
+        let value = std::env::join_paths(listed).expect("a search path");
+        let env = BTreeMap::from([("PATH".to_owned(), value.to_string_lossy().into_owned())]);
+        assert_eq!(
+            search_path(&env),
+            [PathBuf::from("/usr/bin"), PathBuf::from("./tools")]
+        );
+        assert!(search_path(&BTreeMap::new()).is_empty());
     }
 
     #[test]

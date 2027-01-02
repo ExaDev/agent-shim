@@ -646,7 +646,7 @@ fn try_source(source: &CredentialSource, params: &ResolveCredentialParams<'_>) -
     }
 
     match source {
-        CredentialSource::Env { env } => match params.env.get(env) {
+        CredentialSource::Env { env } => match crate::process_env::value_of(params.env, env) {
             Some(v) if !v.is_empty() => SourceOutcome::Token(unpack_keyring_token(v)),
             _ => SourceOutcome::Declined {
                 reason: "is unset or empty".to_owned(),

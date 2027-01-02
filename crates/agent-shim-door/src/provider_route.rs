@@ -516,7 +516,10 @@ fn credential_coalesce_key(block: &Value, subject: &str, env: &BTreeMap<String, 
     if let Some(arr) = block.get("sources").and_then(Value::as_array) {
         for s in arr {
             if let Some(var) = s.get("env").and_then(Value::as_str) {
-                env_pairs.push((var.to_owned(), env.get(var).cloned()));
+                env_pairs.push((
+                    var.to_owned(),
+                    agent_shim_core::process_env::value_of(env, var).cloned(),
+                ));
             }
             if s.get("op").is_some() {
                 env_pairs.push((

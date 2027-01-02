@@ -71,6 +71,7 @@ use crate::headroom::supervisor::{current_headroom_allowlist_inputs, undetermine
 use crate::launcher::real_ports::{
     CommandRunOptions, RealConfigFs, RealCredentialPort, RealFarmFs, RealRunPort,
     default_versions_dir, find_executable_in_dir, resolve_home_dir, resolve_real_claude_binary,
+    search_path,
 };
 use crate::parse::Parsed;
 
@@ -592,15 +593,7 @@ pub fn collect_doctor_report(
         problem: shim_problem,
     };
 
-    let path_dirs: Vec<PathBuf> = ctx
-        .env
-        .get("PATH")
-        .map(|s| {
-            std::env::split_paths(s)
-                .filter(|p| !p.as_os_str().is_empty())
-                .collect()
-        })
-        .unwrap_or_default();
+    let path_dirs = search_path(&ctx.env);
     let find_exec = |dir: &Path, name: &str| find_executable_in_dir(dir, name, &ctx.env);
     let own_exe_path = Path::new(&own_executable_path);
     let is_win = ports.platform == "win32";

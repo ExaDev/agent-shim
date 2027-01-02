@@ -740,7 +740,8 @@ pub fn build_env(params: &BuildEnvParams<'_>) -> BTreeMap<String, String> {
         let mut bypassed: Vec<String> = LOOPBACK_HOSTS.iter().map(|s| (*s).to_owned()).collect();
         bypassed.extend(params.proxy_bypass.iter().cloned());
         for list in ["NO_PROXY", "no_proxy"] {
-            let existing = recorder.env.get(list).cloned();
+            // Both spellings are one variable on Windows, where the second would otherwise replace the first and the hosts the person listed in it.
+            let existing = crate::process_env::value_of(&recorder.env, list).cloned();
             let appended = appended_bypass_hosts(existing.as_deref(), &bypassed);
             let appended_refs: Vec<&str> = appended.iter().map(String::as_str).collect();
             let updated = with_bypass_hosts(existing.as_deref(), &bypassed);

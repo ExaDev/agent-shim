@@ -205,15 +205,13 @@ impl SyncResolvers<()> for Facts<'_> {
                 value: context.branch_detached,
             }),
             other => match other.strip_prefix("env.") {
-                Some(name) => {
-                    context
-                        .env
-                        .iter()
-                        .find(|(known, _)| known == name)
-                        .map(|(_, value)| ComputedValue::Text {
-                            value: value.clone(),
-                        })
-                }
+                Some(name) => context
+                    .env
+                    .iter()
+                    .find(|(known, _)| crate::process_env::same_variable(known, name))
+                    .map(|(_, value)| ComputedValue::Text {
+                        value: value.clone(),
+                    }),
                 None => context
                     .named
                     .iter()

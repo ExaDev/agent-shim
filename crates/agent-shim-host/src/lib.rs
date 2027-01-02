@@ -79,6 +79,17 @@ pub fn file_revision(path: &std::path::Path) -> std::io::Result<Option<String>> 
     }
 }
 
+/// This process's environment, each variable under the name the code reads it by. A variable that is not text is left out.
+#[must_use]
+pub fn process_environment() -> std::collections::BTreeMap<String, String> {
+    agent_shim_core::process_env::collect(
+        std::env::vars_os().filter_map(|(name, value)| {
+            Some((name.into_string().ok()?, value.into_string().ok()?))
+        }),
+        cfg!(windows),
+    )
+}
+
 /// Where `path` really is, following links, written as a person or a configuration file writes it.
 ///
 /// # Errors
