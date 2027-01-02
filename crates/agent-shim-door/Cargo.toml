@@ -13,7 +13,7 @@ agent-shim-claude-print = { path = "../agent-shim-claude-print" }
 agent-shim-core = { path = "../agent-shim-core" }
 agent-shim-host = { path = "../agent-shim-host" }
 agent-shim-net = { path = "../agent-shim-net" }
-brotli-decompressor = "5"
+brotli-decompressor = "6"
 bytes = "1"
 http = "1"
 http-body-util = "0.1"
