@@ -5,7 +5,7 @@
 //! - agent-shim sends a model request only from the sites that are configured to.
 //! - The CI workflow keeps the properties the merge and the release depend on.
 //!
-//! It also fails on any tracked JavaScript, TypeScript or package manifest. `--tool-pins` checks the one tool version Dependabot cannot bump, which needs the network.
+//! It also fails on any tracked JavaScript, TypeScript or package manifest, and warns, without failing, when the clone's secrets filter names a file that does not exist. `--tool-pins` checks the one tool version Dependabot cannot bump, which needs the network.
 
 mod ci;
 mod sources;
@@ -49,6 +49,23 @@ fn javascript(files: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// What is wrong with the clone's `filter.secrets.clean`: a word of the command that is a path, relative to `root` unless absolute, and names nothing. `None` when every such word exists or the clone sets no filter. This is about the clone and not the repository's files, so it warns and never fails the check.
+fn stale_filter(root: &Path) -> Option<String> {
+    // git exits with a failure when the setting is absent.
+    let command = git::output(
+        root,
+        &["config", "--local", "--get", "filter.secrets.clean"],
+    )
+    .ok()?;
+    let missing = command
+        .split_whitespace()
+        .map(|word| word.trim_matches(['"', '\'']))
+        .find(|word| word.contains('/') && !word.starts_with('-') && !root.join(word).exists())?;
+    Some(format!(
+        "check-repo: warning: filter.secrets.clean names {missing}, which does not exist; run `just install-hooks` (see docs/development.md)"
+    ))
+}
+
 pub fn run() -> Result<Vec<String>, TaskError> {
     let root = git::root()?;
     let files = tracked(&root)?;
@@ -57,6 +74,9 @@ pub fn run() -> Result<Vec<String>, TaskError> {
     problems.extend(sources::inference_sites(&root, &files)?);
     problems.extend(ci::problems(&root)?);
     problems.extend(javascript(&files));
+    if let Some(warning) = stale_filter(&root) {
+        eprintln!("{warning}");
+    }
     Ok(problems)
 }
 
@@ -67,6 +87,22 @@ pub fn tool_pins() -> Result<Vec<String>, TaskError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::git::testing::{Scratch, run as git_run};
+
+    #[test]
+    fn a_secrets_filter_naming_a_missing_file_is_warned_about() {
+        let scratch = Scratch::repository("filter");
+        assert_eq!(stale_filter(&scratch.0), None);
+        let set = |command: &str| git_run(&scratch.0, &["config", "filter.secrets.clean", command]);
+        set("python3 .githooks/git-filter-clean %f");
+        let warning = stale_filter(&scratch.0).unwrap();
+        assert!(warning.contains(".githooks/git-filter-clean"), "{warning}");
+        scratch.write("scripts/rust.sh", "");
+        set("sh scripts/rust.sh xtask hook filter-clean %f");
+        assert_eq!(stale_filter(&scratch.0), None);
+        set("sh 'scripts/rust.sh' --root=/nowhere/at/all %f");
+        assert_eq!(stale_filter(&scratch.0), None);
+    }
 
     #[test]
     fn javascript_and_manifests_are_found_wherever_they_are() {
